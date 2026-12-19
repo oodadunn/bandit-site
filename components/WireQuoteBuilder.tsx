@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AUTO_DELIVERY_CADENCES, AUTO_DELIVERY_COPY, type AutoDeliveryCadence } from "@/lib/auto-delivery";
 import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
 import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
@@ -35,6 +35,22 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
     () => lines.map((line) => ({ ...line, product: getWireSku(line.sku)! })).filter((l) => l.product),
     [lines]
   );
+
+  useEffect(() => {
+    function loadQuickOrder() {
+      try {
+        const raw = sessionStorage.getItem("bandit-wire-quick-order");
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as { sku: string; quantity: number }[];
+        if (Array.isArray(parsed) && parsed.length) setLines(parsed);
+      } catch {
+        // ignore malformed quick-order payloads
+      }
+    }
+    loadQuickOrder();
+    window.addEventListener("bandit-wire-quick-order", loadQuickOrder);
+    return () => window.removeEventListener("bandit-wire-quick-order", loadQuickOrder);
+  }, []);
 
   function addSku() {
     if (!getWireSku(skuPick)) return;

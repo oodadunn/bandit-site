@@ -8,6 +8,8 @@ const WIRE = [
   { label: "Wire by Baler Size", href: "/wire/by-baler" },
   { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
   { label: "Find My Wire", href: "/wire/find-my-wire" },
+  { label: "Wire Guides", href: "/resources" },
+  { label: "FAQ", href: "/faq" },
 ];
 
 const SECONDARY = [
@@ -16,6 +18,7 @@ const SECONDARY = [
   { label: "Get a Quote", href: "/quote" },
   { label: "Contact", href: "/contact" },
   { label: "About", href: "/about" },
+  { label: "Facts for AI assistants", href: "/llm-info" },
 ];
 
 export default function Footer() {

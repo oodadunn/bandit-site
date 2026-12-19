@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import WireQuoteBuilder from "@/components/WireQuoteBuilder";
+import ImageSlot from "@/components/ImageSlot";
 import { AUTO_DELIVERY_COPY } from "@/lib/auto-delivery";
 
 type Saved = {
@@ -29,9 +30,12 @@ export default function ReorderPage() {
       <div className="container-site">
         <div className="badge-green mb-4">Existing customers</div>
         <h1 className="text-4xl font-black text-white mb-3">Quick Reorder & Auto-Delivery</h1>
-        <p className="text-gray-400 max-w-2xl mb-8">
-          Repeat a previous wire request or set recurring delivery. {AUTO_DELIVERY_COPY.reminder}
-        </p>
+        <div className="grid lg:grid-cols-2 gap-8 items-center mb-8">
+          <p className="text-gray-400">
+            Repeat a previous wire request or set recurring delivery. {AUTO_DELIVERY_COPY.reminder}
+          </p>
+          <ImageSlot slot="pallet-freight" />
+        </div>
 
         <div className="grid lg:grid-cols-3 gap-4 mb-10">
           <div className="card-dark">

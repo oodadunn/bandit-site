@@ -1,0 +1,86 @@
+export const SITE_FAQS = [
+  {
+    q: "What size bale tie do I need for a 60×30 vertical baler?",
+    a: "For a standard 60 × 30 × 48 in vertical bale, 14 ft single-loop ties are typical. Tie length follows bale height and depth, not width. Confirm with the baler manual or the label on your current bundle.",
+  },
+  {
+    q: "What size bale tie do I need for a 72×30 vertical baler?",
+    a: "A standard 72 × 30 × 48 in bale also typically uses 14 ft ties. Width changes how wide the bale is, but vertical ties wrap height and depth. Confirm the length with the measuring formula or your current wire label.",
+  },
+  {
+    q: "How do I measure a single-loop bale tie?",
+    a: "On most vertical-tie balers, tie length = 2 × bale height + 2 × bale depth + 12–18 inches of allowance. Measure the finished bale, add the allowance, then round up to the next catalog length.",
+  },
+  {
+    q: "What gauge baling wire do vertical balers use?",
+    a: "Published industry ranges put most vertical balers at 12–14 ga. Cardboard is often 13–14 ga. Follow the baler manufacturer's wire specification rather than a generic chart.",
+  },
+  {
+    q: "What is the difference between 13 gauge and 14 gauge bale ties?",
+    a: "13 gauge is thicker than 14 gauge. Lower gauge numbers mean thicker wire. Strength ranges vary by maker and finish, so treat published break-strength numbers as typical ranges, not Bandit mill certificates.",
+  },
+  {
+    q: "What is a half-gauge bale tie (12.5, 13.5, 14.5)?",
+    a: "A half gauge sits between two whole gauges. For example, 12.5 ga is about 0.098 in diameter. Bandit Wire lists half-gauge SKUs in the single-loop catalog when that size is what your baler already uses.",
+  },
+  {
+    q: "Galvanized vs black annealed vs hi-tensile: which should I use?",
+    a: "Galvanized wire has a zinc coating that resists rust. Black annealed wire is softer and is the usual finish for single-ram auto-tie. Hi-tensile galvanized wire is more rigid and is used mainly on two-ram balers and automatic tying machines.",
+  },
+  {
+    q: "Single-loop vs double-loop bale ties?",
+    a: "A single-loop tie has one formed loop and a plain end that feeds through the loop and bends back. A double-loop tie has loops on both ends that hook together. Vertical cardboard balers commonly use single-loop ties.",
+  },
+  {
+    q: "What wire does a horizontal auto-tie baler use?",
+    a: "Horizontal auto-tie balers use continuous box wire or stem/stump/carrier wire, typically 10–12 ga. Bandit Wire quotes 10 and 11 ga black annealed and 11 and 12 ga high-tensile spools of about 1,800 lb.",
+  },
+  {
+    q: "How many bundles come in a gaylord?",
+    a: "It depends on the SKU. Each Bandit Wire catalog row lists bundles per gaylord or pallet, plus bundle weight, so you can estimate receiving weight before the shipment arrives.",
+  },
+  {
+    q: "What is the difference between baling and bailing wire?",
+    a: "They refer to the same product. Baling is the standard spelling for wire used to bind bales.",
+  },
+  {
+    q: "How does recurring delivery and the 1-week postpone notice work?",
+    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Bandit Wire emails you 1 week before every shipment so you can postpone with one click. If you do nothing, the order is prepared to ship on the saved schedule.",
+  },
+  {
+    q: "Do I need a liftgate for delivery?",
+    a: "If the receiving site has no dock-high door or forklift that can unload a pallet from a truck, a liftgate is usually required. Tell us the receiving conditions on the quote so freight can be confirmed.",
+  },
+];
+
+export const GAUGE_DIAMETERS = [
+  { gauge: "10", diameter: "0.1350 in" },
+  { gauge: "11", diameter: "0.1205 in" },
+  { gauge: "12", diameter: "0.1055 in" },
+  { gauge: "12.5", diameter: "~0.098 in" },
+  { gauge: "13", diameter: "0.0915 in" },
+  { gauge: "13.5", diameter: "between 13 and 14 ga" },
+  { gauge: "14", diameter: "0.0800 in" },
+  { gauge: "14.5", diameter: "between 14 and 15 ga" },
+  { gauge: "15", diameter: "0.0720 in" },
+];
+
+export const BALER_WIRE_MATRIX = [
+  { baler: "Vertical manual-tie", format: "Single-loop or double-loop ties", gauge: "12–14 ga; cardboard often 13–14 ga" },
+  { baler: "Horizontal manual-tie", format: "Single-loop or double-loop ties", gauge: "11–13 ga" },
+  { baler: "Horizontal auto-tie", format: "Box, stem, or stump wire", gauge: "10–12 ga" },
+  { baler: "Two-ram", format: "Galvanized hi-tensile stand/stump wire", gauge: "11–12 ga" },
+];
+
+export const GUIDES = [
+  { href: "/resources/how-to-measure-baling-wire", title: "How to measure bale ties", desc: "Use bale height and depth to calculate tie length." },
+  { href: "/resources/wire-gauge-chart", title: "Wire gauge and strength chart", desc: "Steel wire gauge diameters and typical published strength ranges." },
+  { href: "/resources/galvanized-vs-black-annealed-vs-hi-tensile", title: "Galvanized vs black annealed vs hi-tensile", desc: "Choose a finish from storage conditions and baler type." },
+  { href: "/resources/wire-by-baler-type", title: "Wire by baler type", desc: "Vertical, horizontal manual, auto-tie, and two-ram wire selection." },
+  { href: "/resources/single-loop-vs-double-loop", title: "Single-loop vs double-loop", desc: "How the two tie formats differ and where each is used." },
+  { href: "/resources/how-to-tie-single-loop-bale-ties", title: "How to tie single-loop bale ties", desc: "Operator steps from feeding the slot to wrapping the plain end." },
+  { href: "/resources/gaylord-pallet-delivery", title: "Gaylord and pallet delivery", desc: "Bundle weights, gaylord counts, dock vs liftgate receiving." },
+  { href: "/resources/reorder-and-auto-delivery", title: "Reorder and auto-delivery", desc: "Quick reorder, cadence, and the 1-week postpone notice." },
+  { href: "/resources/glossary", title: "Glossary", desc: "Definitions for bale ties, stump wire, gauge, and freight terms." },
+  { href: "/faq", title: "FAQ", desc: "Direct answers for baler size, gauge, finish, and delivery." },
+];

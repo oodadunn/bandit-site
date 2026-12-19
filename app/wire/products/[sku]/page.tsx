@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import SiteImage from "@/components/SiteImage";
+import JsonLd from "@/components/JsonLd";
 import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
+import { AUTHENTIC_IMAGES } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
+import { breadcrumbJsonLd } from "@/lib/jsonld";
 
 export function generateStaticParams() {
   return WIRE_CATALOG.map((p) => ({ sku: p.sku }));
@@ -14,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
   const product = getWireSku(sku);
   if (!product) return { title: "Wire SKU not found" };
   return {
-    title: `${product.gaugeLabel} Gauge × ${product.lengthLabel} Bale Ties | ${product.sku}`,
+    title: `${product.lengthLabel} × ${product.gaugeLabel} ga Galvanized Single-Loop Bale Ties (${product.tiesPerBundle}/bundle)`,
     description: `${product.tiesPerBundle} galvanized single-loop ties per bundle, ${product.weightLb} lb, ${product.packaging}.`,
     alternates: { canonical: `/wire/products/${product.sku}` },
   };
@@ -28,18 +32,32 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
+    name: `${product.lengthLabel} × ${product.gaugeLabel} ga galvanized single-loop bale ties (${product.tiesPerBundle} per bundle)`,
     sku: product.sku,
     brand: { "@type": "Brand", name: BRAND.name },
+    material: "Galvanized steel",
+    image: `${BRAND.siteUrl}${AUTHENTIC_IMAGES.wrappedBundle.src}`,
     description: `${product.tiesPerBundle} galvanized single-loop bale ties, ${product.lengthLabel}, ${product.gaugeLabel} gauge.`,
-    weight: { "@type": "QuantitativeValue", value: product.weightLb, unitCode: "LBR" },
+    additionalProperty: [
+      { "@type": "PropertyValue", name: "Gauge", value: product.gaugeLabel },
+      { "@type": "PropertyValue", name: "Length", value: String(product.lengthFt), unitText: "ft" },
+      { "@type": "PropertyValue", name: "Ties per bundle", value: String(product.tiesPerBundle) },
+      { "@type": "PropertyValue", name: "Bundle weight", value: String(product.weightLb), unitCode: "LBR" },
+      { "@type": "PropertyValue", name: "Bundles per gaylord", value: product.bundlesPerGaylord == null ? "Straight bundle" : String(product.bundlesPerGaylord) },
+      { "@type": "PropertyValue", name: "Finish", value: "Galvanized" },
+      { "@type": "PropertyValue", name: "Loop type", value: "Single loop" },
+    ],
   };
 
   return (
     <div className="bg-[#0A0A0A] py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Catalog", path: "/wire/order" }, { name: product.sku, path: `/wire/products/${product.sku}` }])} />
       <div className="container-site grid lg:grid-cols-2 gap-10 items-start">
-        <img src="/wire/wrapped-tie-bundle-approved.png" alt="" className="w-full max-w-md mx-auto" />
+        <div className="space-y-4">
+          <SiteImage {...AUTHENTIC_IMAGES.wrappedBundle} className="rounded-xl" />
+          <SiteImage {...AUTHENTIC_IMAGES.singleTie} className="rounded-xl max-w-[220px] mx-auto" />
+        </div>
         <div>
           <div className="badge-green mb-4">Galvanized single-loop bale tie</div>
           <h1 className="text-4xl font-black text-white mb-2">

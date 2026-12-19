@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, Package, RefreshCw, Ruler, Search } from "lucide-react";
+import ImageSlot from "@/components/ImageSlot";
 import { BALER_SIZES } from "@/lib/baler-match";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 
@@ -62,6 +63,7 @@ export default function HomePage() {
                   href={`/wire/by-baler/${baler.id}`}
                   className="rounded-xl border border-[#39FF14]/30 bg-[#39FF14]/5 p-4 hover:border-[#39FF14] transition-colors"
                 >
+                  <ImageSlot slot={baler.imageSlot} className="mb-3" />
                   <div className="text-2xl font-black text-[#39FF14]">{baler.label}</div>
                   <div className="text-sm text-white font-semibold mt-1">{baler.title}</div>
                   <div className="text-xs text-gray-400 mt-2">{baler.summary}</div>
@@ -114,10 +116,11 @@ export default function HomePage() {
           <div className="grid md:grid-cols-3 gap-4">
             {[
               { href: "/wire/order", title: "Single-Loop Bale Ties", desc: "118 galvanized SKUs with gauge, length, ties per bundle, weight, and gaylord quantity." },
-              { href: "/wire/stump", title: "Stump / Auto-Tie Wire", desc: "High tensile and black annealed ~1,800 lb spools for horizontal auto-tie balers." },
+              { href: "/wire/stump", title: "Stump / Auto-Tie Wire", desc: "High tensile and black annealed ~1,800 lb spools for horizontal auto-tie balers.", slot: "horizontal-autotie-stump" as const },
               { href: "/wire/by-baler", title: "Wire by Baler Size", desc: "Start with 60×30 or 72×30 vertical balers and land on matching single-loop ties." },
             ].map((card) => (
               <Link key={card.href} href={card.href} className="card-dark hover:border-[#39FF14]/40 transition-colors">
+                {"slot" in card && card.slot ? <ImageSlot slot={card.slot} className="mb-4" /> : null}
                 <h3 className="font-bold text-white mb-2">{card.title}</h3>
                 <p className="text-sm text-gray-400 leading-relaxed mb-4">{card.desc}</p>
                 <span className="text-xs text-[#39FF14] font-medium flex items-center gap-1">

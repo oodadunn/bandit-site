@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { markdownToHtml } from "@/lib/markdown";
+import { correctedBlogContent } from "@/lib/blog-corrections";
 import { Clock, Tag, ArrowLeft, ArrowRight } from "lucide-react";
 
 interface Post {
@@ -94,7 +95,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   if (!post) notFound();
 
-  const htmlContent = markdownToHtml(post.content);
+  const htmlContent = markdownToHtml(correctedBlogContent(post.slug, post.content));
   const pubDate = new Date(post.published_at).toLocaleDateString("en-US", {
     month: "long", day: "numeric", year: "numeric",
   });

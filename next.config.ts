@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       },
       { source: "/wire/single-loop", destination: "/wire/order", permanent: true },
       { source: "/wire/catalog", destination: "/wire/order", permanent: true },
+      { source: "/resources/choose-bale-wire", destination: "/resources/wire-by-baler-type", permanent: true },
+      { source: "/resources/plan-bale-wire-reorders", destination: "/resources/reorder-and-auto-delivery", permanent: true },
     ];
   },
 };

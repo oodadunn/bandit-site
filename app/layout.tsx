@@ -62,6 +62,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               telephone: BRAND.phoneTel,
               email: BRAND.email,
               areaServed: "United States",
+              logo: `${BRAND.siteUrl}/bandit-circle.png`,
+              contactPoint: {
+                "@type": "ContactPoint",
+                telephone: BRAND.phoneTel,
+                email: BRAND.email,
+                contactType: "sales",
+              },
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: BRAND.name,
+              url: BRAND.siteUrl,
             }),
           }}
         />

@@ -16,6 +16,7 @@ const NAV_LINKS = [
     ],
   },
   { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
+  { label: "Guides", href: "/resources" },
   { label: "Get a Quote", href: "/quote" },
   {
     label: "Baler Services",
