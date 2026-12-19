@@ -1,21 +1,21 @@
 import Link from "next/link";
 import { Phone, Mail, MapPin } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 
-const SERVICES = [
-  { label: "Baler Repair", href: "/services/baler-repair" },
-  { label: "Emergency Repair", href: "/services/emergency-repair" },
-  { label: "Preventive Maintenance", href: "/services/preventive-maintenance" },
-  { label: "Equipment Sales & Leasing", href: "/equipment" },
-  { label: "Bale Wire Supply", href: "/wire" },
+const WIRE = [
+  { label: "Single-Loop Bale Ties", href: "/wire/order" },
+  { label: "Stump / Auto-Tie Wire", href: "/wire/stump" },
+  { label: "Wire by Baler Size", href: "/wire/by-baler" },
+  { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
+  { label: "Find My Wire", href: "/wire/find-my-wire" },
 ];
 
-const COVERAGE = [
-  { label: "All 50 States", href: "/service-area" },
-  { label: "Southeast", href: "/service-area#southeast" },
-  { label: "Northeast", href: "/service-area#northeast" },
-  { label: "Midwest", href: "/service-area#midwest" },
-  { label: "West", href: "/service-area#west" },
-  { label: "Become a Partner", href: "/partners" },
+const SECONDARY = [
+  { label: "Baler Sales & Leasing", href: "/equipment" },
+  { label: "Baler Repair", href: "/services/baler-repair" },
+  { label: "Get a Quote", href: "/quote" },
+  { label: "Contact", href: "/contact" },
+  { label: "About", href: "/about" },
 ];
 
 export default function Footer() {
@@ -23,7 +23,6 @@ export default function Footer() {
     <footer className="bg-[#050505] border-t border-[#1F2937] mt-24">
       <div className="container-site py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          {/* Brand */}
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
               <img
@@ -35,23 +34,22 @@ export default function Footer() {
               />
               <div>
                 <div className="text-2xl font-black text-white tracking-tighter leading-none group-hover:text-[#39FF14] transition-colors">BANDIT</div>
-                <div className="text-xs text-gray-500 font-mono tracking-widest leading-tight">RECYCLING</div>
+                <div className="text-xs text-gray-500 font-mono tracking-widest leading-tight">WIRE</div>
               </div>
             </Link>
             <p className="text-sm text-gray-400 leading-relaxed mb-4">
-              Automated B2B recycling partner. Baler repair, preventive maintenance, and bale wire supply nationwide across all 50 states.
+              {BRAND.legalName}. Galvanized single-loop bale ties, stump wire, and recurring delivery for baling operations.
             </p>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#39FF14]/10 border border-[#39FF14]/20 rounded-full">
               <span className="w-2 h-2 rounded-full bg-[#39FF14] animate-pulse" />
-              <span className="text-xs font-mono text-[#39FF14]">24/7 Emergency Service</span>
+              <span className="text-xs font-mono text-[#39FF14]">Nationwide wire supply</span>
             </div>
           </div>
 
-          {/* Services */}
           <div>
-            <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Services</h3>
+            <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Shop Wire</h3>
             <ul className="space-y-2">
-              {SERVICES.map((s) => (
+              {WIRE.map((s) => (
                 <li key={s.href}>
                   <Link href={s.href} className="text-sm text-gray-400 hover:text-white transition-colors">
                     {s.label}
@@ -61,11 +59,10 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Service Area */}
           <div>
-            <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Service Area</h3>
+            <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">More</h3>
             <ul className="space-y-2">
-              {COVERAGE.map((s) => (
+              {SECONDARY.map((s) => (
                 <li key={s.href}>
                   <Link href={s.href} className="text-sm text-gray-400 hover:text-white transition-colors">
                     {s.label}
@@ -75,32 +72,31 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Contact */}
           <div>
             <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Contact</h3>
             <ul className="space-y-3">
               <li>
-                <a href="tel:+18574226348" className="flex items-center gap-2 text-sm text-gray-400 hover:text-[#39FF14] transition-colors">
+                <a href={`tel:${BRAND.phoneTel}`} className="flex items-center gap-2 text-sm text-gray-400 hover:text-[#39FF14] transition-colors">
                   <Phone size={14} />
-                  <span className="font-mono">857-422-6348</span>
+                  <span className="font-mono">{BRAND.phoneDisplay}</span>
                 </a>
               </li>
               <li>
-                <a href="mailto:service@banditrecycling.com" className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
+                <a href={`mailto:${BRAND.email}`} className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors">
                   <Mail size={14} />
-                  service@banditrecycling.com
+                  {BRAND.email}
                 </a>
               </li>
               <li>
                 <div className="flex items-start gap-2 text-sm text-gray-400">
                   <MapPin size={14} className="mt-0.5 shrink-0" />
-                  <span>Nationwide Coverage<br />All 50 States</span>
+                  <span>Nationwide delivery<br />banditwire.com</span>
                 </div>
               </li>
             </ul>
             <div className="mt-6">
               <Link href="/quote" className="btn-primary text-xs px-4 py-2 w-full justify-center">
-                Request a Quote
+                Get a Quote
               </Link>
             </div>
           </div>
@@ -108,7 +104,7 @@ export default function Footer() {
 
         <div className="mt-12 pt-6 border-t border-[#1F2937] flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-gray-600">
-            © {new Date().getFullYear()} Bandit Recycling. All rights reserved.
+            © {new Date().getFullYear()} {BRAND.legalName}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="text-xs text-gray-600 hover:text-gray-400 transition-colors">Privacy Policy</Link>

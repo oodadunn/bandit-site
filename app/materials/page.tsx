@@ -6,7 +6,7 @@ import { MATERIALS, CATEGORY_META } from "./data";
 import HeroMascot from "@/components/HeroMascot";
 
 export const metadata: Metadata = {
-  title: "Recyclable Materials Glossary — ISRI Grades & Specs | Bandit Recycling",
+  title: "Recyclable Materials Glossary — ISRI Grades & Specs | Bandit Wire",
   description:
     "Complete guide to recyclable materials: ISRI codes, specifications, value ranges, common sources, and end buyers for fiber, plastics, and metals. Reference for recyclers nationwide.",
   keywords: [

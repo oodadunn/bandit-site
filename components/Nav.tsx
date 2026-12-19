@@ -3,33 +3,31 @@ import { useState } from "react";
 import Link from "next/link";
 import { Menu, X, Phone } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { BRAND } from "@/lib/brand";
 
 const NAV_LINKS = [
   {
-    label: "Services",
-    href: "/services",
+    label: "Shop Wire",
+    href: "/wire",
     sub: [
-      { label: "Baler Repair", href: "/services/baler-repair" },
-      { label: "Emergency Repair", href: "/services/emergency-repair" },
-      { label: "Preventive Maintenance", href: "/services/preventive-maintenance" },
-      { label: "Vertical Balers", href: "/services/vertical-baler-repair" },
-      { label: "Horizontal Balers", href: "/services/horizontal-baler-repair" },
-      { label: "Site Survey Form", href: "/site-survey" },
+      { label: "Single-Loop Bale Ties", href: "/wire/order" },
+      { label: "Stump / Auto-Tie Wire", href: "/wire/stump" },
+      { label: "Wire by Baler Size", href: "/wire/by-baler" },
     ],
   },
-  { label: "Equipment", href: "/equipment" },
-  { label: "Bale Wire", href: "/wire" },
-  { label: "Service Area", href: "/service-area" },
-  { label: "Partners", href: "/partners" },
+  { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
+  { label: "Get a Quote", href: "/quote" },
   {
-    label: "Resources",
-    href: "/materials",
+    label: "Baler Services",
+    href: "/services",
+    secondary: true,
     sub: [
-      { label: "Materials Glossary", href: "/materials" },
-      { label: "Baler Database", href: "/balers" },
-      { label: "Blog", href: "/blog" },
+      { label: "Baler Sales & Leasing", href: "/equipment" },
+      { label: "Baler Repair", href: "/services/baler-repair" },
+      { label: "Preventive Maintenance", href: "/services/preventive-maintenance" },
     ],
   },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Nav() {
@@ -40,7 +38,6 @@ export default function Nav() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-[#0A0A0A]/95 backdrop-blur-sm border-b border-[#1F2937]">
       <div className="container-site">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 group">
             <img
               src="/bandit-circle.png"
@@ -51,15 +48,14 @@ export default function Nav() {
             />
             <div className="flex items-baseline gap-1.5">
               <span className="text-xl font-black text-white tracking-tighter group-hover:text-[#39FF14] transition-colors">
-                BANDIT
+                {BRAND.shortName}
               </span>
-              <span className="hidden sm:block text-xs text-gray-500 font-mono tracking-widest">
-                RECYCLING
+              <span className="text-xs text-gray-500 font-mono tracking-widest">
+                {BRAND.wordmark}
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
             {NAV_LINKS.map((link) => (
               <div
@@ -70,12 +66,14 @@ export default function Nav() {
               >
                 <Link
                   href={link.href}
-                  className="px-3 py-2 text-xs text-gray-300 hover:text-white font-medium transition-colors rounded-md hover:bg-white/5"
+                  className={`px-3 py-2 text-xs font-medium transition-colors rounded-md hover:bg-white/5 ${
+                    link.secondary ? "text-gray-500 hover:text-gray-300" : "text-gray-300 hover:text-white"
+                  }`}
                 >
                   {link.label}
                 </Link>
                 {link.sub && activeDropdown === link.label && (
-                  <div className="absolute top-full left-0 pt-2 w-52">
+                  <div className="absolute top-full left-0 pt-2 w-60">
                     <div className="bg-[#111111] border border-[#1F2937] rounded-xl p-2 shadow-2xl">
                       {link.sub.map((s) => (
                         <Link
@@ -93,30 +91,27 @@ export default function Nav() {
             ))}
           </nav>
 
-          {/* Right side */}
           <div className="hidden xl:flex items-center gap-3">
             <a
-              href="tel:+18574226348"
+              href={`tel:${BRAND.phoneTel}`}
               className="flex items-center gap-2 text-xs text-gray-400 hover:text-[#39FF14] transition-colors"
             >
               <Phone size={14} />
-              <span className="font-mono">857-422-6348</span>
+              <span className="font-mono">{BRAND.phoneDisplay}</span>
             </a>
             <ThemeToggle size={14} />
-            <Link href="/quote" className="btn-primary text-xs px-4 py-2">
-              Get a Quote
+            <Link href="/wire/order" className="btn-primary text-xs px-4 py-2">
+              Shop Wire
             </Link>
           </div>
 
-          {/* Right side for lg (without phone) */}
           <div className="hidden lg:flex xl:hidden items-center gap-2">
             <ThemeToggle size={14} />
-            <Link href="/quote" className="btn-primary text-xs px-4 py-2">
-              Get a Quote
+            <Link href="/wire/order" className="btn-primary text-xs px-4 py-2">
+              Shop Wire
             </Link>
           </div>
 
-          {/* Mobile menu button */}
           <button
             onClick={() => setOpen(!open)}
             className="lg:hidden p-2 text-gray-400 hover:text-white transition-colors"
@@ -127,7 +122,6 @@ export default function Nav() {
         </div>
       </div>
 
-      {/* Mobile menu */}
       {open && (
         <div className="lg:hidden bg-[#0A0A0A] border-t border-[#1F2937] px-4 py-4 space-y-1">
           {NAV_LINKS.map((link) => (
@@ -160,11 +154,14 @@ export default function Nav() {
               <span className="text-xs text-gray-400">Theme</span>
               <ThemeToggle />
             </div>
-            <a href="tel:+18574226348" className="btn-secondary text-sm">
+            <a href={`tel:${BRAND.phoneTel}`} className="btn-secondary text-sm">
               <Phone size={14} /> Call Us Now
             </a>
-            <Link href="/quote" onClick={() => setOpen(false)} className="btn-primary text-sm">
-              Get a Free Quote
+            <Link href="/reorder" onClick={() => setOpen(false)} className="btn-ghost-green text-sm">
+              Quick Reorder
+            </Link>
+            <Link href="/wire/order" onClick={() => setOpen(false)} className="btn-primary text-sm">
+              Shop Wire
             </Link>
           </div>
         </div>

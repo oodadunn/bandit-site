@@ -59,9 +59,9 @@ async function getRelated(category: string, currentSlug: string): Promise<Pick<P
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) return { title: "Post Not Found | Bandit Recycling" };
+  if (!post) return { title: "Post Not Found | Bandit Wire" };
   return {
-    title: post.seo_title ?? `${post.title} | Bandit Recycling`,
+    title: post.seo_title ?? `${post.title} | Bandit Wire`,
     description: post.seo_description ?? post.excerpt,
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
@@ -109,9 +109,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     description: post.seo_description ?? post.excerpt,
     image: post.image_url ? [post.image_url] : undefined,
     datePublished: post.published_at,
-    author: { "@type": "Organization", name: "Bandit Recycling", url: "https://www.banditrecycling.com" },
-    publisher: { "@type": "Organization", name: "Bandit Recycling", url: "https://www.banditrecycling.com" },
-    mainEntityOfPage: `https://www.banditrecycling.com/blog/${post.slug}`,
+    author: { "@type": "Organization", name: "Bandit Wire", url: "https://www.banditwire.com" },
+    publisher: { "@type": "Organization", name: "Bandit Wire", url: "https://www.banditwire.com" },
+    mainEntityOfPage: `https://www.banditwire.com/blog/${post.slug}`,
   };
 
   return (

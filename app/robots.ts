@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { BRAND } from '@/lib/brand';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/admin', '/api/'],
       },
     ],
-    sitemap: 'https://www.banditrecycling.com/sitemap.xml',
+    sitemap: `${BRAND.siteUrl}/sitemap.xml`,
   };
 }

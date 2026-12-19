@@ -1,0 +1,68 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import WireQuoteBuilder from "@/components/WireQuoteBuilder";
+import { AUTO_DELIVERY_COPY } from "@/lib/auto-delivery";
+
+type Saved = {
+  lines: { sku: string; quantity: number }[];
+  fulfillment?: string;
+  cadence?: string;
+  savedAt?: string;
+};
+
+export default function ReorderPage() {
+  const [saved, setSaved] = useState<Saved | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("bandit-wire-last-order");
+      if (raw) setSaved(JSON.parse(raw) as Saved);
+    } catch {
+      setSaved(null);
+    }
+  }, []);
+
+  return (
+    <div className="bg-[#0A0A0A] py-16">
+      <div className="container-site">
+        <div className="badge-green mb-4">Existing customers</div>
+        <h1 className="text-4xl font-black text-white mb-3">Quick Reorder & Auto-Delivery</h1>
+        <p className="text-gray-400 max-w-2xl mb-8">
+          Repeat a previous wire request or set recurring delivery. {AUTO_DELIVERY_COPY.reminder}
+        </p>
+
+        <div className="grid lg:grid-cols-3 gap-4 mb-10">
+          <div className="card-dark">
+            <h2 className="text-white font-bold mb-2">Last request on this device</h2>
+            {saved?.lines?.length ? (
+              <ul className="text-sm text-gray-400 space-y-1 mb-4">
+                {saved.lines.map((l) => (
+                  <li key={l.sku}>{l.quantity} × {l.sku}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500 mb-4">No saved request on this browser yet.</p>
+            )}
+            <Link href={saved?.lines?.[0] ? `/wire/order?sku=${saved.lines[0].sku}` : "/wire/order"} className="btn-ghost-green text-sm">
+              Reload catalog
+            </Link>
+          </div>
+          <div className="card-dark">
+            <h2 className="text-white font-bold mb-2">Account order history</h2>
+            <p className="text-sm text-gray-400 mb-4">Signed-in customers can review prior wire requests.</p>
+            <Link href="/account/orders" className="btn-secondary text-sm">View orders</Link>
+          </div>
+          <div className="card-dark">
+            <h2 className="text-white font-bold mb-2">Need a new size?</h2>
+            <p className="text-sm text-gray-400 mb-4">Match 60×30 or 72×30 balers, or shop stump wire.</p>
+            <Link href="/wire/by-baler" className="btn-secondary text-sm">Wire by baler size</Link>
+          </div>
+        </div>
+
+        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} />
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Bandit Recycling — Baler Database
+// Bandit Wire — Baler Database
 // Wire specs keyed to Bandit product catalog:
 //   "single-loop"   → Single Loop Bale Ties  (11ga or 13ga, black annealed)
 //   "double-loop"   → Double Loop Bale Ties  (11ga, black annealed)
@@ -1166,7 +1166,7 @@ export const BALERS: Baler[] = [
 ];
 
 // ─── DERIVED DATA ──────────────────────────────────────────────────────────────
-export const ALL_MAKES = [...new Set(BALERS.map((b) => b.make))].sort();
+export const ALL_MAKES = Array.from(new Set(BALERS.map((b) => b.make))).sort();
 export const WIRE_FORMAT_LABELS: Record<WireFormat, string> = {
   "single-loop": "Single Loop Bale Ties",
   "double-loop": "Double Loop Bale Ties",

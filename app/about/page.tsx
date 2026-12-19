@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Phone, CheckCircle, ChevronRight, Wrench, Shield, Package, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Bandit Recycling — Why a Raccoon Runs a Recycling Company",
+  title: "About Bandit Wire — Why a Raccoon Runs a Recycling Company",
   description:
     "Meet Bandit — the recycling-obsessed raccoon behind America's fastest nationwide baler repair and maintenance service. Our story, mission, and why we exist.",
 };
@@ -67,7 +67,7 @@ export default function AboutPage() {
                 Turns out, raccoons are the original recycling advocates — just for completely selfish reasons.
               </p>
               <p className="text-gray-400 leading-relaxed mb-8">
-                Bandit Recycling exists to keep baler infrastructure running across all 50 states, so recyclable material ends up where it belongs: in bales, in commodity markets, and in the circular economy. Not in dumpsters, landfills, or the side of a road.
+                Bandit Wire exists to keep baler infrastructure running across all 50 states, so recyclable material ends up where it belongs: in bales, in commodity markets, and in the circular economy. Not in dumpsters, landfills, or the side of a road.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a href="tel:+18574226348" className="btn-primary">
@@ -133,7 +133,7 @@ export default function AboutPage() {
               {/* Chapter 2 */}
               <div className="card-dark border-l-2 border-[#39FF14]">
                 <div className="text-[#39FF14] text-xs font-mono font-bold mb-3 uppercase tracking-widest">The Solution</div>
-                <h3 className="text-white font-bold text-lg mb-3">What Bandit Recycling actually does.</h3>
+                <h3 className="text-white font-bold text-lg mb-3">What Bandit Wire actually does.</h3>
                 <p className="text-gray-400 text-sm leading-relaxed mb-3">
                   We&apos;re a B2B baler lifecycle service company. That means we repair broken balers, prevent future breakdowns through scheduled maintenance, supply the bale wire you need to keep running, and sell or lease equipment to operations that need to start baling or upgrade.
                 </p>

@@ -4,9 +4,9 @@ import { supabase } from "@/lib/supabase";
 import { Clock, Tag, ArrowRight, Rss } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Blog — Baler Tips, Recycling Industry News | Bandit Recycling",
+  title: "Blog — Baler Tips, Recycling Industry News | Bandit Wire",
   description:
-    "Baler maintenance guides, recycling industry tips, wire selection help, and nationwide recycling news from the Bandit Recycling team.",
+    "Baler maintenance guides, recycling industry tips, wire selection help, and nationwide recycling news from the Bandit Wire team.",
   keywords: [
     "baler maintenance tips", "recycling industry news", "bale wire guide",
     "baler repair tips", "OCC recycling", "nationwide recycling",

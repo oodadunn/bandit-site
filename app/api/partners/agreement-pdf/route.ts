@@ -140,7 +140,7 @@ export async function GET(request: NextRequest) {
   });
   y -= 28;
 
-  const ndaText = `This Mutual Nondisclosure Agreement ("Agreement") is entered into between Bandit Recycling LLC, a Mississippi limited liability company ("Company"), and ${partner.company_name} ("Partner").`;
+  const ndaText = `This Mutual Nondisclosure Agreement ("Agreement") is entered into between Bandit Wire LLC, a Mississippi limited liability company ("Company"), and ${partner.company_name} ("Partner").`;
   y = drawWrappedText(page, ndaText, margin, y, contentWidth, 10, font, 14);
   y -= 10;
 
@@ -196,7 +196,7 @@ export async function GET(request: NextRequest) {
   });
   y -= 28;
 
-  const msaIntro = `This Master Service Agreement ("Agreement") is entered into between Bandit Recycling LLC, a Mississippi limited liability company ("Company"), and ${partner.company_name} ("Partner").`;
+  const msaIntro = `This Master Service Agreement ("Agreement") is entered into between Bandit Wire LLC, a Mississippi limited liability company ("Company"), and ${partner.company_name} ("Partner").`;
   y = drawWrappedText(page, msaIntro, margin, y, contentWidth, 10, font, 14);
   y -= 10;
 
@@ -204,7 +204,7 @@ export async function GET(request: NextRequest) {
     ["1. SCOPE OF SERVICES", "Partner agrees to provide repair, maintenance, moving, refurbishment, and other services as assigned by Company through work orders. Services shall be performed in a professional and workmanlike manner."],
     ["2. WORK ORDERS", "Company shall issue work orders to Partner for specific jobs. Partner shall accept or decline within four (4) hours of receipt. Acceptance of a work order constitutes a binding obligation to perform."],
     ["3. PRICING & PAYMENT", "Pricing shall be according to Partner's agreed rate card. Payment terms are Net-30 days from invoice date. Partner shall submit itemized invoices with work order reference numbers."],
-    ["4. INSURANCE REQUIREMENTS", "Partner shall maintain minimum coverage: General Liability $1,000,000 per occurrence / $2,000,000 aggregate; Auto Liability $500,000; Workers Compensation as required by state law. Bandit Recycling LLC must be named as Additional Insured on all policies."],
+    ["4. INSURANCE REQUIREMENTS", "Partner shall maintain minimum coverage: General Liability $1,000,000 per occurrence / $2,000,000 aggregate; Auto Liability $500,000; Workers Compensation as required by state law. Bandit Wire LLC must be named as Additional Insured on all policies."],
     ["5. INDEPENDENT CONTRACTOR STATUS", "Partner is an independent contractor, not an employee of Company. Partner is solely responsible for taxes, insurance, and compliance with all applicable laws."],
     ["6. QUALITY STANDARDS", "Partner warrants all work for ninety (90) days from completion. Any defective work shall be corrected at no additional charge."],
     ["7. TERM & TERMINATION", "This Agreement shall be for an initial term of one (1) year and shall automatically renew annually unless terminated by either party with thirty (30) days written notice."],

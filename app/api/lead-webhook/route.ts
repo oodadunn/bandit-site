@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
             account_id: convert?.account_id,
             deal_id: convert?.deal_id,
             source: "banditrecycling.com",
+            site: "banditwire.com",
             timestamp: new Date().toISOString(),
           }),
         });

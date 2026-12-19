@@ -86,17 +86,17 @@ export async function GET(req: NextRequest) {
   }
 
   return new NextResponse(
-    approvalPage("✅ Published!", `"${data.title}" is now live on banditrecycling.com.`, true, data.slug),
+    approvalPage("✅ Published!", `"${data.title}" is now live on banditwire.com.`, true, data.slug),
     { headers: { "Content-Type": "text/html" } }
   );
 }
 
 function approvalPage(heading: string, message: string, success: boolean, slug?: string) {
   const blogLink = slug
-    ? `<a href="https://banditrecycling.com/blog/${slug}" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#39FF14;color:#000;font-weight:700;border-radius:8px;text-decoration:none;">View Live Post →</a>`
-    : `<a href="https://banditrecycling.com/blog" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#333;color:#fff;font-weight:700;border-radius:8px;text-decoration:none;">Back to Blog</a>`;
+    ? `<a href="https://banditwire.com/blog/${slug}" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#39FF14;color:#000;font-weight:700;border-radius:8px;text-decoration:none;">View Live Post →</a>`
+    : `<a href="https://banditwire.com/blog" style="display:inline-block;margin-top:16px;padding:10px 24px;background:#333;color:#fff;font-weight:700;border-radius:8px;text-decoration:none;">Back to Blog</a>`;
 
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading} — Bandit Recycling</title></head>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${heading} — Bandit Wire</title></head>
 <body style="margin:0;padding:0;background:#0a0a0a;font-family:system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;">
   <div style="text-align:center;padding:40px;max-width:480px;">
     <div style="font-size:48px;margin-bottom:16px;">${success ? "🦝" : "✕"}</div>
