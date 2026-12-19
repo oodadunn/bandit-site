@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Bandit Recycling",
-  description: "Privacy Policy for Bandit Recycling — how we collect, use, and protect your personal information, including SMS/text message data.",
+  title: "Privacy Policy | Bandit Wire",
+  description: "Privacy Policy for Bandit Wire — how we collect, use, and protect your personal information, including SMS/text message data.",
   robots: { index: true, follow: true },
 };
 
 const EFFECTIVE_DATE = "April 4, 2026";
-const COMPANY = "Bandit Recycling LLC";
-const WEBSITE = "https://banditrecycling.com";
-const EMAIL = "service@banditrecycling.com";
+const COMPANY = "Bandit Wire LLC";
+const WEBSITE = "https://banditwire.com";
+const EMAIL = "orders@banditwire.com";
 const PHONE = "857-422-6348";
 
 export default function PrivacyPage() {
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
           <div className="mb-8 p-4 bg-[#39FF14]/5 border border-[#39FF14]/20 rounded-xl">
             <p className="text-sm text-[#39FF14] font-semibold mb-1">Summary</p>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Bandit Recycling collects information you provide to get you quotes and service. We do <strong>not</strong> sell your personal information or share it with third parties for their marketing purposes. SMS opt-in data is never shared with third parties.
+              Bandit Wire collects information you provide to get you quotes and service. We do <strong>not</strong> sell your personal information or share it with third parties for their marketing purposes. SMS opt-in data is never shared with third parties.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
             <Section title="4. SMS / Text Message Communications">
               <Subsection title="4.1 Opt-In Consent">
                 <p>
-                  By providing your mobile phone number and submitting a form on our Site (or otherwise expressly opting in), you consent to receive SMS text messages from Bandit Recycling at the mobile number provided. Messages may include service updates, appointment reminders, technician dispatch notifications, and responses to your service requests.
+                  By providing your mobile phone number and submitting a form on our Site (or otherwise expressly opting in), you consent to receive SMS text messages from Bandit Wire at the mobile number provided. Messages may include service updates, appointment reminders, technician dispatch notifications, and responses to your service requests.
                 </p>
               </Subsection>
 
@@ -155,10 +155,10 @@ export default function PrivacyPage() {
                   <strong>Legal Requirements:</strong> We may disclose your information if required to do so by law or in response to valid requests from public authorities (e.g., court orders, government agencies).
                 </li>
                 <li>
-                  <strong>Business Transfers:</strong> If Bandit Recycling is involved in a merger, acquisition, or sale of all or a portion of its assets, your information may be transferred as part of that transaction.
+                  <strong>Business Transfers:</strong> If Bandit Wire is involved in a merger, acquisition, or sale of all or a portion of its assets, your information may be transferred as part of that transaction.
                 </li>
                 <li>
-                  <strong>Protection of Rights:</strong> We may disclose information to protect the rights, property, or safety of Bandit Recycling, our customers, or others.
+                  <strong>Protection of Rights:</strong> We may disclose information to protect the rights, property, or safety of Bandit Wire, our customers, or others.
                 </li>
               </ul>
               <p>

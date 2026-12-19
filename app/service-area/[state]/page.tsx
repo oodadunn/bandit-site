@@ -30,9 +30,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ state: string }> }): Promise<Metadata> {
   const { state } = await params;
   const area = await getArea(state);
-  if (!area) return { title: "Service Area Not Found | Bandit Recycling" };
+  if (!area) return { title: "Service Area Not Found | Bandit Wire" };
   return {
-    title: area.meta_title ?? `Baler Repair ${area.state} | Bandit Recycling`,
+    title: area.meta_title ?? `Baler Repair ${area.state} | Bandit Wire`,
     description:
       area.meta_description ??
       `Professional baler repair, preventive maintenance, and bale wire supply across ${area.state}. 24/7 emergency dispatch.`,
@@ -96,12 +96,12 @@ export default async function StatePage({ params }: { params: Promise<{ state: s
         serviceType: "Baler Repair & Maintenance",
         provider: {
           "@type": "LocalBusiness",
-          name: "Bandit Recycling",
+          name: "Bandit Wire",
           telephone: "+18574226348",
-          url: "https://www.banditrecycling.com",
+          url: "https://www.banditwire.com",
         },
         areaServed: { "@type": "State", name: area.state },
-        url: `https://www.banditrecycling.com/service-area/${state}`,
+        url: `https://www.banditwire.com/service-area/${state}`,
       },
       {
         "@type": "FAQPage",
@@ -114,8 +114,8 @@ export default async function StatePage({ params }: { params: Promise<{ state: s
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Service Area", item: "https://www.banditrecycling.com/service-area" },
-          { "@type": "ListItem", position: 2, name: area.state, item: `https://www.banditrecycling.com/service-area/${state}` },
+          { "@type": "ListItem", position: 1, name: "Service Area", item: "https://www.banditwire.com/service-area" },
+          { "@type": "ListItem", position: 2, name: area.state, item: `https://www.banditwire.com/service-area/${state}` },
         ],
       },
     ],

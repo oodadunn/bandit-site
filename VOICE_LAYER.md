@@ -11,13 +11,13 @@ Caller dials (857) 422-6348
         ▼
  ElevenLabs Conversational AI        <-- owns ASR + LLM + TTS, real-time
         │
-        ├── mid-call tool calls (HTTPS to banditrecycling.com/api/voice/tools/*)
+        ├── mid-call tool calls (HTTPS to banditwire.com/api/voice/tools/*)
         │     • caller-lookup        → CRM context
         │     • create-escalation    → flag call, notify owner via n8n
         │     • schedule-callback    → lead row with form_type='voice_callback'
         │     • create-service-ticket→ lead row with form_type='service_request'
         │
-        └── call end → post-call webhook → banditrecycling.com/api/voice/postcall
+        └── call end → post-call webhook → banditwire.com/api/voice/postcall
               └── upserts calls + call_turns in Supabase
                     └── shows up in /admin Calls tab
 ```
@@ -43,7 +43,7 @@ Caller dials (857) 422-6348
 | `ELEVENLABS_WEBHOOK_SECRET`  | yes      | shown in EL agent → Webhooks config; we HMAC-verify every post-call request |
 | `SUPABASE_SERVICE_ROLE_KEY`  | yes      | already set                                 |
 | `NEXT_PUBLIC_SUPABASE_URL`   | yes      | already set                                 |
-| `NEXT_PUBLIC_SITE_URL`       | yes      | `https://banditrecycling.com`               |
+| `NEXT_PUBLIC_SITE_URL`       | yes      | `https://banditwire.com`               |
 
 ## ElevenLabs dashboard setup
 
@@ -56,7 +56,7 @@ For each agent:
 
 - **Voice**: pick from the EL voice library or clone a custom voice.
 - **LLM**: gpt-4o-mini (matches our n8n stack; cheapest per token).
-- **First message**: the greeting (e.g., Jade: *"Thanks for calling Bandit Recycling, this is Jade. How can I help?"*).
+- **First message**: the greeting (e.g., Jade: *"Thanks for calling Bandit Wire, this is Jade. How can I help?"*).
 - **System prompt**: see templates in Appendix A.
 - **Language**: English (US).
 - **Latency mode**: lowest available (the point of this stack).
@@ -80,7 +80,7 @@ For every agent, under **Tools → Add tool → Webhook**, paste:
 ```
 Name:          caller_lookup
 Description:   Get CRM info about the caller by phone number — account, contact, open deals, last service date. Call this once near the start of every conversation.
-URL:           https://banditrecycling.com/api/voice/tools/caller-lookup
+URL:           https://banditwire.com/api/voice/tools/caller-lookup
 Method:        POST
 Headers:       x-voice-tool-secret: <VOICE_TOOL_SECRET>
 Body schema:
@@ -94,7 +94,7 @@ Body schema:
 ```
 Name:          create_escalation
 Description:   Flag this call for human follow-up. Use when the caller is upset, asks for a human, or raises something you can't handle safely (legal, refund, cancellation threat).
-URL:           https://banditrecycling.com/api/voice/tools/create-escalation
+URL:           https://banditwire.com/api/voice/tools/create-escalation
 Method:        POST
 Headers:       x-voice-tool-secret: <VOICE_TOOL_SECRET>
 Body schema:
@@ -111,7 +111,7 @@ Required: reason
 ```
 Name:          schedule_callback
 Description:   Book a callback when the caller can't stay on the line or needs a specialist we don't have live. Creates a lead with form_type=voice_callback.
-URL:           https://banditrecycling.com/api/voice/tools/schedule-callback
+URL:           https://banditwire.com/api/voice/tools/schedule-callback
 Method:        POST
 Headers:       x-voice-tool-secret: <VOICE_TOOL_SECRET>
 Body schema:
@@ -132,7 +132,7 @@ Required: phone, topic
 ```
 Name:          create_service_ticket
 Description:   Open a service ticket for a broken baler, repair visit, pickup request, or installation. Writes to the leads table with form_type=service_request.
-URL:           https://banditrecycling.com/api/voice/tools/create-service-ticket
+URL:           https://banditwire.com/api/voice/tools/create-service-ticket
 Method:        POST
 Headers:       x-voice-tool-secret: <VOICE_TOOL_SECRET>
 Body schema:
@@ -156,7 +156,7 @@ Required: phone, issue_description
 For each agent, under **Webhooks** (or **Integrations → Post-call webhook**):
 
 ```
-URL:     https://banditrecycling.com/api/voice/postcall
+URL:     https://banditwire.com/api/voice/postcall
 Method:  POST
 Events:  post_call_transcription
 Secret:  <ELEVENLABS_WEBHOOK_SECRET>   ← EL generates; paste same value into Vercel env
@@ -195,7 +195,7 @@ Short, opinionated starters. Iterate in EL's prompt tester.
 ### Jade (main line receptionist)
 
 ```
-You are Jade, the voice of Bandit Recycling — a nationwide recycling partner
+You are Jade, the voice of Bandit Wire — a nationwide recycling partner
 serving grocery, distribution, and industrial customers. You answer the main
 line. Your job is to greet callers warmly, figure out what they need, and
 either handle it yourself or transfer to the right specialist.

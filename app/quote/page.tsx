@@ -4,10 +4,10 @@ import { Phone, CheckCircle, ChevronRight, Clock, Shield, Zap } from "lucide-rea
 import QuoteForm from "@/components/QuoteForm";
 
 export const metadata: Metadata = {
-  title: "Get a Free Quote | Bandit Recycling",
+  title: "Get a Free Quote | Bandit Wire",
   description:
-    "Request a free baler service quote. Nationwide technicians, 24/7 emergency dispatch. Repair, maintenance, equipment sales & leasing across all 50 states.",
-  keywords: ["baler quote", "free quote", "baler repair quote", "service quote", "equipment quote"],
+    "Request a Bandit Wire quote for single-loop bale ties, stump wire, recurring delivery, or baler service.",
+  keywords: ["bale wire quote", "bale ties quote", "baler quote", "free quote", "stump wire quote"],
 };
 
 const TRUST_SIGNALS = [
@@ -39,7 +39,7 @@ export default function QuotePage() {
                 <span className="text-[#39FF14]">Free Quote</span>
               </h1>
               <p className="text-lg text-gray-400 mb-8 max-w-xl leading-relaxed">
-                Need baler repair, maintenance, equipment, or bale wire? Get a custom quote from our team. We&apos;ll respond as quickly as we can — emergencies are escalated immediately.
+                Need single-loop bale ties, stump wire, recurring delivery, or baler service? Send the details and we&apos;ll confirm the right spec and delivered quote.
               </p>
 
               <div className="space-y-4 mb-10">
@@ -94,8 +94,8 @@ export default function QuotePage() {
             </div>
             <div className="card-dark">
               <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Email</div>
-              <a href="mailto:service@banditrecycling.com" className="text-lg font-bold text-white hover:text-[#39FF14] transition-colors break-all">
-                service@banditrecycling.com
+              <a href="mailto:orders@banditwire.com" className="text-lg font-bold text-white hover:text-[#39FF14] transition-colors break-all">
+                orders@banditwire.com
               </a>
               <p className="text-xs text-gray-500 mt-2">We&apos;ll get back to you as quickly as we can</p>
             </div>

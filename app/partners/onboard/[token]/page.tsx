@@ -7,7 +7,7 @@ import USMap from './USMap';
 // Legal text constants
 const NDA_TEXT = `MUTUAL NONDISCLOSURE AGREEMENT
 
-This Mutual Nondisclosure Agreement (the "Agreement") is entered into as of the date of acceptance by and between Bandit Recycling LLC, a Mississippi limited liability company ("Disclosing Party"), and the signing party below ("Receiving Party").
+This Mutual Nondisclosure Agreement (the "Agreement") is entered into as of the date of acceptance by and between Bandit Wire LLC, a Mississippi limited liability company ("Disclosing Party"), and the signing party below ("Receiving Party").
 
 WHEREAS, the parties desire to explore a business relationship concerning the provision of equipment repair, maintenance, and related services, and in connection with this purpose, one or both parties may disclose to the other party certain confidential and proprietary information that the disclosing party desires the receiving party to treat as confidential.
 
@@ -42,7 +42,7 @@ This Agreement, together with any other agreements between the parties, constitu
 
 const MSA_TEXT = `MASTER SERVICE AGREEMENT
 
-This Master Service Agreement (this "Agreement") is entered into as of the date of acceptance between Bandit Recycling LLC, a Mississippi limited liability company ("Company"), and the signing party below ("Partner").
+This Master Service Agreement (this "Agreement") is entered into as of the date of acceptance between Bandit Wire LLC, a Mississippi limited liability company ("Company"), and the signing party below ("Partner").
 
 1. SERVICES
 Partner agrees to provide equipment repair, maintenance, and related services as described in individual work orders issued by Company. Services may include but are not limited to baler repair, wire delivery, preventive maintenance, equipment moving, and equipment refurbishment. The specific services to be provided and pricing shall be set forth in work orders executed by both parties and shall be governed by Partner's rate card on file with Company.
@@ -65,7 +65,7 @@ This Agreement shall commence on the date of acceptance and continue for a perio
   (a) Commercial General Liability: minimum $1,000,000 per occurrence
   (b) Auto Liability: minimum $500,000 per occurrence
   (c) Workers Compensation: as required by applicable state law
-5.2 All policies must list Bandit Recycling LLC as an Additional Insured.
+5.2 All policies must list Bandit Wire LLC as an Additional Insured.
 5.3 Partner shall provide evidence of such insurance upon request and no less than annually.
 
 6. INDEPENDENT CONTRACTOR STATUS
@@ -603,7 +603,7 @@ export default function PartnerOnboardPage() {
         Welcome, {partner?.company_name}
       </h1>
       <p style={{ fontSize: '16px', color: '#9CA3AF', marginBottom: '32px', lineHeight: '1.6' }}>
-        Complete the steps below to join the Bandit Recycling partner network. This should take about 10 minutes.
+        Complete the steps below to join the Bandit Wire partner network. This should take about 10 minutes.
       </p>
 
       <div
@@ -1539,7 +1539,7 @@ export default function PartnerOnboardPage() {
           <li style={{ color: '#9CA3AF', fontSize: '14px' }}>Workers Compensation: As required by state law</li>
         </ul>
         <div style={{ marginTop: '16px', color: '#9CA3AF', fontSize: '13px', fontStyle: 'italic' }}>
-          All policies must list Bandit Recycling LLC as an Additional Insured
+          All policies must list Bandit Wire LLC as an Additional Insured
         </div>
       </div>
 
@@ -1642,7 +1642,7 @@ export default function PartnerOnboardPage() {
             style={{ width: '18px', height: '18px', cursor: 'pointer', marginTop: '2px' }}
           />
           <span style={{ color: '#FFFFFF', fontSize: '14px', lineHeight: '1.5' }}>
-            I confirm our insurance meets or exceeds these requirements and Bandit Recycling LLC is listed as Additional Insured
+            I confirm our insurance meets or exceeds these requirements and Bandit Wire LLC is listed as Additional Insured
           </span>
         </label>
         {validationErrors.insurance_confirm && (
@@ -1772,7 +1772,7 @@ export default function PartnerOnboardPage() {
           }}
         >
           If you have trouble uploading, you can also email your documents to{' '}
-          <span style={{ color: '#39FF14', fontWeight: '500' }}>partners@banditrecycling.com</span>
+          <span style={{ color: '#39FF14', fontWeight: '500' }}>partners@banditwire.com</span>
         </div>
       </div>
 
@@ -1979,7 +1979,7 @@ export default function PartnerOnboardPage() {
         }}
       >
         <p style={{ color: '#9CA3AF', fontSize: '14px', lineHeight: '1.6', margin: 0 }}>
-          I authorize Bandit Recycling LLC to initiate ACH credit payments to the account listed above for services rendered.
+          I authorize Bandit Wire LLC to initiate ACH credit payments to the account listed above for services rendered.
         </p>
       </div>
 
@@ -2149,8 +2149,8 @@ export default function PartnerOnboardPage() {
         >
           <div style={{ marginBottom: '8px', fontWeight: '500', color: '#FFFFFF' }}>Questions?</div>
           Contact us at{' '}
-          <a href="mailto:partners@banditrecycling.com" style={{ color: '#39FF14', textDecoration: 'none' }}>
-            partners@banditrecycling.com
+          <a href="mailto:partners@banditwire.com" style={{ color: '#39FF14', textDecoration: 'none' }}>
+            partners@banditwire.com
           </a>
           {' '}or call{' '}
           <a href="tel:+1234567890" style={{ color: '#39FF14', textDecoration: 'none' }}>

@@ -5,7 +5,7 @@ import QuoteForm from "@/components/QuoteForm";
 import HeroMascot from "@/components/HeroMascot";
 
 export const metadata: Metadata = {
-  title: "Baler Equipment Sales & Leasing | Bandit Recycling",
+  title: "Baler Equipment Sales & Leasing | Bandit Wire",
   description:
     "Buy or lease vertical balers, horizontal balers, waste compactors, and conveyor systems. New and used equipment nationwide. Flexible leasing terms available.",
   keywords: ["baler equipment", "vertical baler", "horizontal baler", "baler sales", "baler leasing", "waste compactor", "conveyor system"],

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Get a Free Quote | Bandit Recycling",
+  title: "Get a Free Quote | Bandit Wire",
   description:
-    "Request a free baler service quote. Nationwide technicians, 24/7 emergency dispatch. Repair, maintenance, equipment sales & leasing across all 50 states.",
+    "Request a Bandit Wire quote for bale ties, stump wire, recurring delivery, or baler service.",
 };
 
 export default function QuoteLayout({

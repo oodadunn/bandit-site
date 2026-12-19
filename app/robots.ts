@@ -1,14 +1,29 @@
-import { MetadataRoute } from 'next';
+import { MetadataRoute } from "next";
+import { BRAND } from "@/lib/brand";
+
+const DISALLOW = ["/admin", "/api/", "/account"];
 
 export default function robots(): MetadataRoute.Robots {
+  const aiAgents = [
+    "Googlebot",
+    "Bingbot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "GPTBot",
+    "PerplexityBot",
+    "ClaudeBot",
+    "Google-Extended",
+  ];
+
   return {
     rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: ['/admin', '/api/'],
-      },
+      { userAgent: "*", allow: "/", disallow: DISALLOW },
+      ...aiAgents.map((userAgent) => ({
+        userAgent,
+        allow: "/",
+        disallow: DISALLOW,
+      })),
     ],
-    sitemap: 'https://www.banditrecycling.com/sitemap.xml',
+    sitemap: `${BRAND.siteUrl}/sitemap.xml`,
   };
 }

@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Bandit Recycling",
-  description: "Terms of Service for Bandit Recycling, including SMS messaging terms, service agreements, and usage policies.",
+  title: "Terms of Service | Bandit Wire",
+  description: "Terms of Service for Bandit Wire, including SMS messaging terms, service agreements, and usage policies.",
   robots: { index: true, follow: true },
 };
 
 const EFFECTIVE_DATE = "April 4, 2026";
-const COMPANY = "Bandit Recycling LLC";
-const WEBSITE = "https://banditrecycling.com";
-const EMAIL = "service@banditrecycling.com";
+const COMPANY = "Bandit Wire LLC";
+const WEBSITE = "https://banditwire.com";
+const EMAIL = "orders@banditwire.com";
 const PHONE = "857-422-6348";
 
 export default function TermsPage() {
@@ -41,17 +41,17 @@ export default function TermsPage() {
 
             <Section title="2. Services">
               <p>
-                Bandit Recycling provides baler repair and maintenance services, equipment sales and leasing, bale wire supply, and related recycling industry services in the United States. Specific terms applicable to individual service agreements will be set forth in separate written contracts or service orders.
+                Bandit Wire provides baler repair and maintenance services, equipment sales and leasing, bale wire supply, and related recycling industry services in the United States. Specific terms applicable to individual service agreements will be set forth in separate written contracts or service orders.
               </p>
             </Section>
 
             <Section title="3. SMS / Text Message Communications">
               <p>
-                By providing your mobile phone number and submitting a quote request, contact form, or otherwise opting in to receive text messages from Bandit Recycling, you consent to receive recurring automated and non-automated SMS text messages from us at the mobile number provided, including messages sent via an automatic telephone dialing system.
+                By providing your mobile phone number and submitting a quote request, contact form, or otherwise opting in to receive text messages from Bandit Wire, you consent to receive recurring automated and non-automated SMS text messages from us at the mobile number provided, including messages sent via an automatic telephone dialing system.
               </p>
 
               <Subsection title="3.1 Types of Messages">
-                <p>Bandit Recycling may send you SMS messages related to:</p>
+                <p>Bandit Wire may send you SMS messages related to:</p>
                 <ul>
                   <li>Responses to service and quote requests you have submitted</li>
                   <li>Appointment confirmations, reminders, and technician dispatch notifications</li>
@@ -66,13 +66,13 @@ export default function TermsPage() {
 
               <Subsection title="3.2 Message and Data Rates">
                 <p>
-                  <strong>Message and data rates may apply.</strong> Check with your mobile carrier for applicable rates. Bandit Recycling is not responsible for any charges applied by your mobile carrier.
+                  <strong>Message and data rates may apply.</strong> Check with your mobile carrier for applicable rates. Bandit Wire is not responsible for any charges applied by your mobile carrier.
                 </p>
               </Subsection>
 
               <Subsection title="3.3 How to Opt Out">
                 <p>
-                  You may opt out of receiving SMS messages from Bandit Recycling at any time by replying <strong>STOP</strong> to any text message you receive from us. After sending STOP, you will receive a one-time confirmation message and will no longer receive SMS messages from Bandit Recycling, except as required by law.
+                  You may opt out of receiving SMS messages from Bandit Wire at any time by replying <strong>STOP</strong> to any text message you receive from us. After sending STOP, you will receive a one-time confirmation message and will no longer receive SMS messages from Bandit Wire, except as required by law.
                 </p>
                 <p>
                   You may also opt out by emailing us at <strong>{EMAIL}</strong> or calling <strong>{PHONE}</strong> and requesting removal from our SMS communications.
@@ -87,7 +87,7 @@ export default function TermsPage() {
 
               <Subsection title="3.5 Consent Not Required for Purchase">
                 <p>
-                  Consent to receive SMS messages is not a condition of purchasing any goods or services from Bandit Recycling. You may contact us by phone or email without providing SMS consent.
+                  Consent to receive SMS messages is not a condition of purchasing any goods or services from Bandit Wire. You may contact us by phone or email without providing SMS consent.
                 </p>
               </Subsection>
 
@@ -100,7 +100,7 @@ export default function TermsPage() {
 
             <Section title="4. Quotes and Pricing">
               <p>
-                All quotes provided through our website, by phone, or by email are estimates only and are subject to change based on on-site inspection, parts availability, and the actual scope of work required. A final price will be confirmed in writing before any work is performed. Bandit Recycling reserves the right to modify pricing without notice for services not yet confirmed.
+                All quotes provided through our website, by phone, or by email are estimates only and are subject to change based on on-site inspection, parts availability, and the actual scope of work required. A final price will be confirmed in writing before any work is performed. Bandit Wire reserves the right to modify pricing without notice for services not yet confirmed.
               </p>
             </Section>
 
@@ -112,7 +112,7 @@ export default function TermsPage() {
 
             <Section title="6. Disclaimer of Warranties">
               <p>
-                THE SITE AND SERVICES ARE PROVIDED ON AN &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE&rdquo; BASIS WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. BANDIT RECYCLING DOES NOT WARRANT THAT THE SITE WILL BE UNINTERRUPTED, ERROR-FREE, OR FREE OF VIRUSES OR OTHER HARMFUL COMPONENTS.
+                THE SITE AND SERVICES ARE PROVIDED ON AN &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE&rdquo; BASIS WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. BANDIT WIRE DOES NOT WARRANT THAT THE SITE WILL BE UNINTERRUPTED, ERROR-FREE, OR FREE OF VIRUSES OR OTHER HARMFUL COMPONENTS.
               </p>
             </Section>
 

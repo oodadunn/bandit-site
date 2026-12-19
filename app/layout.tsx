@@ -3,23 +3,28 @@ import Script from "next/script";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.banditrecycling.com"),
+  metadataBase: new URL(BRAND.siteUrl),
   title: {
-    default: "Bandit Recycling — Baler Repair & Bale Wire Supply | Nationwide Service",
-    template: "%s | Bandit Recycling",
+    default: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
+    template: "%s | Bandit Wire",
   },
   description:
-    "Professional baler repair, preventive maintenance, and bale wire supply nationwide across all 50 states. 24/7 emergency service available. All makes and models.",
+    "Shop galvanized single-loop bale ties by gauge, length, or baler size. Quick reorder and auto-delivery for existing customers. Bandit Wire LLC.",
   keywords: [
-    "baler repair", "bale wire", "baler maintenance", "vertical baler repair",
-    "horizontal baler repair", "emergency baler repair", "baler service nationwide",
+    "bale ties", "single loop bale ties", "baling wire", "galvanized bale ties",
+    "stump wire", "auto-tie wire", "60x30 baler wire", "72x30 baler wire",
   ],
+  alternates: { canonical: "/" },
   openGraph: {
-    siteName: "Bandit Recycling",
+    siteName: BRAND.name,
     type: "website",
     locale: "en_US",
+    url: BRAND.siteUrl,
+    title: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
+    description: "Find the right bale ties fast. Reorder or set recurring delivery in a few clicks.",
   },
   robots: {
     index: true,
@@ -48,14 +53,33 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "LocalBusiness",
-              name: "Bandit Recycling",
-              description: "B2B baler repair, maintenance, and bale wire supply nationwide.",
-              url: "https://www.banditrecycling.com",
-              telephone: "+18574226348",
-              email: "service@banditrecycling.com",
+              "@type": "Organization",
+              "@id": `${BRAND.siteUrl}/#organization`,
+              name: BRAND.name,
+              legalName: BRAND.legalName,
+              description: BRAND.tagline,
+              url: BRAND.siteUrl,
+              telephone: BRAND.phoneTel,
+              email: BRAND.email,
               areaServed: "United States",
-              serviceType: ["Baler Repair", "Baler Maintenance", "Bale Wire Supply", "Equipment Leasing"],
+              logo: `${BRAND.siteUrl}/bandit-circle.png`,
+              contactPoint: {
+                "@type": "ContactPoint",
+                telephone: BRAND.phoneTel,
+                email: BRAND.email,
+                contactType: "sales",
+              },
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: BRAND.name,
+              url: BRAND.siteUrl,
             }),
           }}
         />

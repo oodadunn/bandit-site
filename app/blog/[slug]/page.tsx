@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { markdownToHtml } from "@/lib/markdown";
+import { correctedBlogContent } from "@/lib/blog-corrections";
 import { Clock, Tag, ArrowLeft, ArrowRight } from "lucide-react";
 
 interface Post {
@@ -59,9 +60,9 @@ async function getRelated(category: string, currentSlug: string): Promise<Pick<P
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPost(slug);
-  if (!post) return { title: "Post Not Found | Bandit Recycling" };
+  if (!post) return { title: "Post Not Found | Bandit Wire" };
   return {
-    title: post.seo_title ?? `${post.title} | Bandit Recycling`,
+    title: post.seo_title ?? `${post.title} | Bandit Wire`,
     description: post.seo_description ?? post.excerpt,
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
@@ -94,7 +95,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   if (!post) notFound();
 
-  const htmlContent = markdownToHtml(post.content);
+  const htmlContent = markdownToHtml(correctedBlogContent(post.slug, post.content));
   const pubDate = new Date(post.published_at).toLocaleDateString("en-US", {
     month: "long", day: "numeric", year: "numeric",
   });
@@ -109,9 +110,9 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     description: post.seo_description ?? post.excerpt,
     image: post.image_url ? [post.image_url] : undefined,
     datePublished: post.published_at,
-    author: { "@type": "Organization", name: "Bandit Recycling", url: "https://www.banditrecycling.com" },
-    publisher: { "@type": "Organization", name: "Bandit Recycling", url: "https://www.banditrecycling.com" },
-    mainEntityOfPage: `https://www.banditrecycling.com/blog/${post.slug}`,
+    author: { "@type": "Organization", name: "Bandit Wire", url: "https://www.banditwire.com" },
+    publisher: { "@type": "Organization", name: "Bandit Wire", url: "https://www.banditwire.com" },
+    mainEntityOfPage: `https://www.banditwire.com/blog/${post.slug}`,
   };
 
   return (

@@ -189,7 +189,7 @@ export default function AdminSidebar() {
             Log out
           </button>
           <p className="text-[10px] text-gray-600 px-3 pt-3">
-            Bandit Recycling · v{new Date().getFullYear()}
+            Bandit Wire · v{new Date().getFullYear()}
           </p>
         </div>
       </aside>

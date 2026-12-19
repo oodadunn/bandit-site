@@ -1,0 +1,68 @@
+import catalog from "./wire-catalog-data.json";
+
+export type WireSku = {
+  sku: string;
+  gauge: number;
+  gaugeLabel: string;
+  lengthFt: number;
+  lengthLabel: string;
+  tiesPerBundle: number;
+  weightLb: number;
+  bundlesPerGaylord: number | null;
+  packaging: string;
+  finish: "Galvanized";
+  format: "single-loop";
+  name: string;
+};
+
+export const WIRE_CATALOG = catalog as WireSku[];
+
+export const PRIMARY_GAUGES = [11, 12, 13, 14] as const;
+export const ALL_GAUGES = Array.from(new Set(WIRE_CATALOG.map((p) => p.gauge))).sort((a, b) => a - b);
+export const ALL_LENGTHS = Array.from(new Set(WIRE_CATALOG.map((p) => p.lengthFt))).sort((a, b) => a - b);
+export const ALL_COUNTS = Array.from(new Set(WIRE_CATALOG.map((p) => p.tiesPerBundle))).sort((a, b) => a - b);
+
+export function getWireSku(sku: string): WireSku | undefined {
+  return WIRE_CATALOG.find((p) => p.sku.toLowerCase() === sku.toLowerCase());
+}
+
+export function filterWireCatalog(filters: {
+  gauge?: number | null;
+  lengthFt?: number | null;
+  tiesPerBundle?: number | null;
+  query?: string;
+}): WireSku[] {
+  const q = filters.query?.trim().toLowerCase() ?? "";
+  return WIRE_CATALOG.filter((p) => {
+    if (filters.gauge != null && p.gauge !== filters.gauge) return false;
+    if (filters.lengthFt != null && p.lengthFt !== filters.lengthFt) return false;
+    if (filters.tiesPerBundle != null && p.tiesPerBundle !== filters.tiesPerBundle) return false;
+    if (!q) return true;
+    return (
+      p.sku.toLowerCase().includes(q) ||
+      p.name.toLowerCase().includes(q) ||
+      p.gaugeLabel.includes(q) ||
+      p.lengthLabel.includes(q)
+    );
+  });
+}
+
+export type StumpSpool = {
+  id: string;
+  name: string;
+  gauge: number;
+  finish: "High Tensile" | "Black Annealed";
+  weightLb: number;
+  format: "stump-spool";
+};
+
+export const STUMP_SPOOLS: StumpSpool[] = [
+  { id: "HT-11-1800", name: "11 GA High Tensile Spool", gauge: 11, finish: "High Tensile", weightLb: 1800, format: "stump-spool" },
+  { id: "HT-12-1800", name: "12 GA High Tensile Spool", gauge: 12, finish: "High Tensile", weightLb: 1800, format: "stump-spool" },
+  { id: "BA-10-1800", name: "10 GA Black Annealed Spool", gauge: 10, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
+  { id: "BA-11-1800", name: "11 GA Black Annealed Spool", gauge: 11, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
+];
+
+export function getStumpSpool(id: string): StumpSpool | undefined {
+  return STUMP_SPOOLS.find((s) => s.id.toLowerCase() === id.toLowerCase());
+}

@@ -5,7 +5,7 @@ import BalersClient from "./BalersClient";
 import { BALERS, ALL_MAKES } from "./data";
 
 export const metadata: Metadata = {
-  title: "Baler Database — Makes, Models, Specs & Wire Guide | Bandit Recycling",
+  title: "Baler Database — Makes, Models, Specs & Wire Guide | Bandit Wire",
   description:
     "Find your baler by make and model. Harmony, Harris, International Baler, Maren, Bramidan, Marathon, Bollegraaf, and more. Wire compatibility, specs, and Bandit repair services for every baler.",
   keywords: [
