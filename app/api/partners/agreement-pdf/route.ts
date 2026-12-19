@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
   let y = pageHeight - 120;
 
   // Title
-  const titleText = "BANDIT RECYCLING";
+  const titleText = "BANDIT WIRE";
   const titleWidth = fontBold.widthOfTextAtSize(titleText, 28);
   page.drawText(titleText, {
     x: (pageWidth - titleWidth) / 2, y, size: 28, font: fontBold, color: GREEN
@@ -319,7 +319,7 @@ export async function GET(request: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="Bandit_Recycling_Partnership_${partner.company_name.replace(/[^a-zA-Z0-9]/g, "_")}.pdf"`,
+      "Content-Disposition": `inline; filename="Bandit_Wire_Partnership_${partner.company_name.replace(/[^a-zA-Z0-9]/g, "_")}.pdf"`,
     },
   });
 }

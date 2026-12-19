@@ -146,7 +146,7 @@ function FilterRow({
               value === opt.value
                 ? "border-[#39FF14] text-[#39FF14] bg-[#39FF14]/10"
                 : highlight.includes(opt.value)
-                  ? "border-[#39FF14]/30 text-gray-200"
+                  ? "border-[#39FF14]/40 text-gray-300"
                   : "border-[#1F2937] text-gray-400"
             }`}
           >

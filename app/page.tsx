@@ -27,11 +27,11 @@ export default function HomePage() {
               <p className="text-lg text-gray-400 mb-8 max-w-xl leading-relaxed">
                 Shop {WIRE_CATALOG.length} galvanized single-loop SKUs by baler size, gauge, or length. Existing customers can reorder or manage recurring delivery without starting over.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Link href="/wire/order" className="btn-primary">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+                <Link href="/wire/order" className="btn-primary w-full sm:w-auto">
                   Shop single-loop ties <ChevronRight size={16} />
                 </Link>
-                <Link href="/reorder" className="btn-ghost-green">
+                <Link href="/reorder" className="btn-ghost-green w-full sm:w-auto text-center">
                   Quick Reorder / Manage Recurring Delivery
                 </Link>
               </div>
