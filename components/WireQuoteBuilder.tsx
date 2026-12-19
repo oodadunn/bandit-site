@@ -2,9 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AUTO_DELIVERY_CADENCES, AUTO_DELIVERY_COPY, type AutoDeliveryCadence } from "@/lib/auto-delivery";
-import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
+import {
+  formatUsdFromCents,
+  FREIGHT_CHECKOUT_NOTE,
+  MIN_BUNDLES_PER_SKU,
+  retailQuoteForSku,
+} from "@/lib/pricing";
 import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
+import { ActiveLinePrice } from "@/components/RetailPrice";
 
 type Line = { sku: string; quantity: number };
 
@@ -14,8 +20,9 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
   const [skuPick, setSkuPick] = useState(initialSku ?? WIRE_CATALOG[0]?.sku ?? "");
   const [fulfillment, setFulfillment] = useState<"one_time" | "recurring">("one_time");
   const [cadence, setCadence] = useState<AutoDeliveryCadence>("monthly");
+  const [customWeeks, setCustomWeeks] = useState(6);
   const [customCadence, setCustomCadence] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "checkout" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({
     customer_name: "",
@@ -32,9 +39,18 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
   });
 
   const selected = useMemo(
-    () => lines.map((line) => ({ ...line, product: getWireSku(line.sku)! })).filter((l) => l.product),
+    () =>
+      lines
+        .map((line) => {
+          const product = getWireSku(line.sku);
+          if (!product) return null;
+          return { ...line, product, quote: retailQuoteForSku(product, line.quantity) };
+        })
+        .filter((l): l is NonNullable<typeof l> => Boolean(l)),
     [lines]
   );
+
+  const subtotalCents = selected.reduce((sum, line) => sum + line.quote.lineTotalCents, 0);
 
   useEffect(() => {
     function loadQuickOrder() {
@@ -61,6 +77,41 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
     });
   }
 
+  async function startCheckout() {
+    setStatus("checkout");
+    setMessage("");
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: fulfillment === "recurring" ? "subscription" : "payment",
+          items: lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
+          cadence: fulfillment === "recurring" ? cadence : null,
+          customWeeks: fulfillment === "recurring" && cadence === "custom" ? customWeeks : null,
+          email: form.email || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || "Checkout is unavailable. Request a quote instead.");
+      localStorage.setItem(
+        "bandit-wire-last-order",
+        JSON.stringify({
+          lines,
+          fulfillment,
+          cadence,
+          customWeeks,
+          customCadence,
+          savedAt: new Date().toISOString(),
+        })
+      );
+      window.location.href = data.url;
+    } catch (err) {
+      setStatus("error");
+      setMessage(err instanceof Error ? err.message : "Checkout failed. Call " + BRAND.phoneDisplay);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
@@ -72,7 +123,10 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
           ...form,
           fulfillment,
           cadence: fulfillment === "recurring" ? cadence : null,
-          custom_cadence: fulfillment === "recurring" && cadence === "custom" ? customCadence : null,
+          custom_cadence:
+            fulfillment === "recurring" && cadence === "custom"
+              ? customCadence || `every ${customWeeks} weeks`
+              : null,
           items: lines.map((l) => ({ productId: l.sku, quantity: l.quantity })),
         }),
       });
@@ -80,7 +134,7 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
       if (!res.ok) throw new Error(data.error || "Quote request failed.");
       localStorage.setItem(
         "bandit-wire-last-order",
-        JSON.stringify({ lines, fulfillment, cadence, customCadence, savedAt: new Date().toISOString() })
+        JSON.stringify({ lines, fulfillment, cadence, customWeeks, customCadence, savedAt: new Date().toISOString() })
       );
       setStatus("success");
       setMessage(`Request ${data.order_id ?? ""} received. We will confirm freight and the delivered total.`);
@@ -122,9 +176,13 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
                 <div className="text-sm text-white font-mono">{line.sku}</div>
                 <div className="text-xs text-gray-500">
                   {line.product.weightLb} lb · {line.product.packaging}
+                  {line.product.bundlesPerGaylord
+                    ? ` · full-pallet tier at ${line.product.bundlesPerGaylord} bundles`
+                    : ""}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <ActiveLinePrice quote={line.quote} />
                 <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: Math.max(MIN_BUNDLES_PER_SKU, l.quantity - 1) } : l))}>−</button>
                 <span className="text-sm text-white w-8 text-center">{line.quantity}</span>
                 <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: l.quantity + 1 } : l))}>+</button>
@@ -133,6 +191,12 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
             </div>
           ))}
           {selected.length === 0 && <p className="text-sm text-gray-500">Add at least one SKU. Minimum {MIN_BUNDLES_PER_SKU} bundles per size.</p>}
+          {selected.length > 0 && (
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-sm text-gray-400">Wire subtotal before freight</span>
+              <span className="text-white font-bold">{formatUsdFromCents(subtotalCents)}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -140,12 +204,12 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
         <h3 className="text-lg font-bold text-white">2. One-time or recurring delivery</h3>
         <div className="grid sm:grid-cols-2 gap-3">
           <button type="button" onClick={() => setFulfillment("one_time")} className={`rounded-xl border p-4 text-left ${fulfillment === "one_time" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
-            <div className="text-white font-semibold">One-time delivery</div>
-            <div className="text-xs text-gray-400 mt-1">Ship this request once after we confirm the quote.</div>
+            <div className="text-white font-semibold">One-time order</div>
+            <div className="text-xs text-gray-400 mt-1">Pay now with card or ACH Direct Debit. Stripe collects shipping, phone, and optional company name.</div>
           </button>
           <button type="button" onClick={() => setFulfillment("recurring")} className={`rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
-            <div className="text-white font-semibold">Recurring delivery</div>
-            <div className="text-xs text-gray-400 mt-1">Bi-Weekly, Monthly, Quarterly, or Custom cadence.</div>
+            <div className="text-white font-semibold">Recurring auto-delivery</div>
+            <div className="text-xs text-gray-400 mt-1">Save card or ACH and ship on a Bi-Weekly, Monthly, Quarterly, or Custom cadence.</div>
           </button>
         </div>
         {fulfillment === "recurring" && (
@@ -158,16 +222,45 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
               ))}
             </div>
             {cadence === "custom" && (
-              <input className="input-field" placeholder="Describe your cadence, e.g. every 6 weeks" value={customCadence} onChange={(e) => setCustomCadence(e.target.value)} />
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="input-label">Custom cadence (weeks)</label>
+                  <input
+                    className="input-field"
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={customWeeks}
+                    onChange={(e) => setCustomWeeks(Math.min(12, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
+                  />
+                </div>
+                <div>
+                  <label className="input-label">Quote note (optional)</label>
+                  <input className="input-field" placeholder="e.g. every 6 weeks" value={customCadence} onChange={(e) => setCustomCadence(e.target.value)} />
+                </div>
+              </div>
             )}
             <p className="text-xs text-gray-400 leading-relaxed">{AUTO_DELIVERY_COPY.reminder}</p>
-            <p className="text-xs text-gray-500 leading-relaxed">{AUTO_DELIVERY_COPY.paymentPending}</p>
+            <p className="text-xs text-gray-500 leading-relaxed">{AUTO_DELIVERY_COPY.paymentReady}</p>
           </div>
         )}
+        <p className="text-xs text-gray-400 leading-relaxed">{FREIGHT_CHECKOUT_NOTE}</p>
+        {status === "error" && <p className="text-sm text-red-400">{message}</p>}
+        <button
+          type="button"
+          onClick={startCheckout}
+          disabled={status === "checkout" || selected.length === 0}
+          className="btn-primary w-full justify-center disabled:opacity-60"
+        >
+          {status === "checkout" ? "Starting checkout..." : fulfillment === "recurring" ? "Start auto-delivery checkout" : "Checkout with card or ACH"}
+        </button>
       </div>
 
       <div className="card-dark space-y-4">
-        <h3 className="text-lg font-bold text-white">3. Delivery details</h3>
+        <h3 className="text-lg font-bold text-white">3. Request a quote instead</h3>
+        <p className="text-sm text-gray-400">
+          Use this path for custom freight, stump wire, multi-pallet quotes, or if you want Bandit Wire to confirm the delivered total before you pay.
+        </p>
         <div className="grid sm:grid-cols-2 gap-4">
           {[
             ["customer_name", "Name *"],
@@ -196,9 +289,8 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
           <label className="input-label">Notes</label>
           <textarea className="input-field resize-none" rows={3} value={form.customer_notes} onChange={(e) => setForm((prev) => ({ ...prev, customer_notes: e.target.value }))} />
         </div>
-        {status === "error" && <p className="text-sm text-red-400">{message}</p>}
-        <button type="submit" disabled={status === "loading" || selected.length === 0} className="btn-primary w-full justify-center disabled:opacity-60">
-          {status === "loading" ? "Sending..." : "Request delivered quote"}
+        <button type="submit" disabled={status === "loading" || selected.length === 0} className="btn-secondary w-full justify-center disabled:opacity-60">
+          {status === "loading" ? "Sending..." : "Request Quote"}
         </button>
       </div>
     </form>

@@ -1,43 +1,47 @@
 /**
- * Stripe / ACH hooks for Bandit Wire LLC.
+ * Stripe client for Bandit Wire LLC checkout, billing portal, and webhooks.
  *
- * Checkout stays inactive until STRIPE_SECRET_KEY is present. Builds and
- * quote requests must succeed with no Stripe environment variables.
+ * Builds and quote requests succeed with no Stripe environment variables.
+ * Callers must handle a missing STRIPE_SECRET_KEY without throwing during SSR.
  */
+import Stripe from "stripe";
+
+let cached: Stripe | null = null;
+let cachedKey: string | null = null;
+
+export function getStripeSecretKey(): string | null {
+  const key = process.env.STRIPE_SECRET_KEY?.trim();
+  return key ? key : null;
+}
+
 export function isStripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY);
+  return Boolean(getStripeSecretKey());
 }
 
-export function getStripePublishableKey(): string | null {
-  return process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || null;
-}
-
-export type CheckoutIntent = {
-  mode: "payment" | "setup";
-  successUrl: string;
-  cancelUrl: string;
-  customerEmail?: string;
-  metadata?: Record<string, string>;
-};
-
-export async function createStripeCheckoutSession(intent: CheckoutIntent): Promise<
-  | { ok: true; url: string }
-  | { ok: false; reason: "not_configured" | "not_implemented"; message: string }
-> {
-  if (!isStripeConfigured()) {
-    return {
-      ok: false,
-      reason: "not_configured",
-      message: "Card and ACH checkout will activate after Bandit Wire LLC Stripe keys are added.",
-    };
+export function getStripe(): Stripe | null {
+  const key = getStripeSecretKey();
+  if (!key) return null;
+  if (!cached || cachedKey !== key) {
+    cached = new Stripe(key);
+    cachedKey = key;
   }
+  return cached;
+}
 
-  // Session creation is intentionally deferred until live pricing is on and
-  // Stripe keys are installed. Keep this function as the single activation point.
-  void intent;
+export function getStripeWebhookSecret(): string | null {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  return secret ? secret : null;
+}
+
+export function getSiteBaseUrl(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  return "https://www.banditwire.com";
+}
+
+export function stripeNotConfiguredResponse() {
   return {
-    ok: false,
-    reason: "not_implemented",
-    message: "Stripe keys are present. Enable live checkout after final margin review.",
+    ok: false as const,
+    error: "Checkout is unavailable until Stripe is configured.",
   };
 }

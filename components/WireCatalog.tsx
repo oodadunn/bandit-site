@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ALL_COUNTS, ALL_GAUGES, ALL_LENGTHS, PRIMARY_GAUGES, filterWireCatalog, type WireSku } from "@/lib/wire-catalog";
-import { MIN_BUNDLES_PER_SKU, isLivePricingEnabled } from "@/lib/pricing";
+import { MIN_BUNDLES_PER_SKU, RETAIL_RATE_COPY } from "@/lib/pricing";
+import { RetailPriceStack } from "@/components/RetailPrice";
 
 type Props = {
   initialGauge?: number | null;
@@ -24,7 +25,6 @@ export default function WireCatalog({
   const [lengthFt, setLengthFt] = useState<number | null>(initialLength);
   const [count, setCount] = useState<number | null>(initialCount);
   const [query, setQuery] = useState("");
-  const live = isLivePricingEnabled();
 
   const rows = useMemo(() => {
     const source = skus ?? filterWireCatalog({ gauge, lengthFt, tiesPerBundle: count, query });
@@ -72,7 +72,7 @@ export default function WireCatalog({
           />
           <p className="text-xs text-gray-500">
             {rows.length} matching SKU{rows.length === 1 ? "" : "s"} · {MIN_BUNDLES_PER_SKU}-bundle minimum per size ·{" "}
-            {live ? "Live pricing on" : "Quote on request"}
+            {RETAIL_RATE_COPY.underPallet} · {RETAIL_RATE_COPY.fullPallet}
           </p>
         </div>
       )}
@@ -87,7 +87,7 @@ export default function WireCatalog({
               <th className="px-4 py-3 font-semibold">Ties / bundle</th>
               <th className="px-4 py-3 font-semibold">Weight</th>
               <th className="px-4 py-3 font-semibold">Gaylord / pallet</th>
-              <th className="px-4 py-3 font-semibold">Price</th>
+              <th className="px-4 py-3 font-semibold">Retail price</th>
             </tr>
           </thead>
           <tbody>
@@ -103,7 +103,9 @@ export default function WireCatalog({
                 <td className="px-4 py-3 text-gray-300">{p.tiesPerBundle}</td>
                 <td className="px-4 py-3 text-gray-300">{p.weightLb} lb</td>
                 <td className="px-4 py-3 text-gray-300">{p.packaging}</td>
-                <td className="px-4 py-3 text-gray-400">{live ? "See quote builder" : "Quote"}</td>
+                <td className="px-4 py-3">
+                  <RetailPriceStack product={p} />
+                </td>
               </tr>
             ))}
           </tbody>

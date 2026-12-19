@@ -65,6 +65,7 @@ export default function ReorderPage() {
           </div>
         </div>
 
+        <h2 className="text-2xl font-black text-white mb-4">Checkout or request a quote</h2>
         <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} />
       </div>
     </div>
