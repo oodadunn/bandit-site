@@ -87,7 +87,13 @@ export default async function WireOrderPage({
             <p className="text-[var(--text-secondary)] mb-6">
               All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, optional tax-exemption details, then checkout with card or ACH.
             </p>
-            <WireQuoteBuilder initialSku={params.sku} initialQty={Number.isFinite(qty) ? qty : undefined} />
+            <WireQuoteBuilder
+              initialSku={params.sku}
+              initialQty={Number.isFinite(qty) ? qty : undefined}
+              initialGauge={Number.isFinite(gauge) ? gauge : null}
+              initialLength={Number.isFinite(length) ? length : null}
+              initialCount={Number.isFinite(count) ? count : null}
+            />
           </div>
         </div>
         <div className="mb-12">

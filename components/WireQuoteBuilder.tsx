@@ -9,25 +9,45 @@ import {
   MIN_BUNDLES_PER_SKU,
   retailQuoteForSku,
 } from "@/lib/pricing";
-import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
+import { getWireSku } from "@/lib/wire-catalog";
+import {
+  findSkuForSelection,
+  resolveInitialSelection,
+  type WireSelection,
+} from "@/lib/wire-selector";
 import { BRAND } from "@/lib/brand";
 import { ActiveLinePrice } from "@/components/RetailPrice";
 import QuantityPresets from "@/components/QuantityPresets";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "@/components/TaxExemptionFields";
+import WireSkuSelector from "@/components/WireSkuSelector";
 
 type Line = { sku: string; quantity: number };
 
 export default function WireQuoteBuilder({
   initialSku,
   initialQty,
+  initialGauge,
+  initialLength,
+  initialCount,
 }: {
   initialSku?: string;
   initialQty?: number;
+  initialGauge?: number | null;
+  initialLength?: number | null;
+  initialCount?: number | null;
 }) {
   const startQty = clampBundleQuantity(initialQty ?? MIN_BUNDLES_PER_SKU);
   const start = initialSku && getWireSku(initialSku) ? [{ sku: initialSku, quantity: startQty }] : [];
   const [lines, setLines] = useState<Line[]>(start);
-  const [skuPick, setSkuPick] = useState(initialSku ?? WIRE_CATALOG[0]?.sku ?? "");
+  const [selection, setSelection] = useState<WireSelection>(() =>
+    resolveInitialSelection({
+      sku: initialSku,
+      gauge: initialGauge,
+      lengthFt: initialLength,
+      tiesPerBundle: initialCount,
+    })
+  );
+  const skuPick = findSkuForSelection(selection)?.sku ?? "";
   const [fulfillment, setFulfillment] = useState<"one_time" | "recurring">("one_time");
   const [cadence, setCadence] = useState<AutoDeliveryCadence>("monthly");
   const [customWeeks, setCustomWeeks] = useState(6);
@@ -82,12 +102,28 @@ export default function WireQuoteBuilder({
     return () => window.removeEventListener("bandit-wire-quick-order", loadQuickOrder);
   }, []);
 
-  function addSku() {
+  useEffect(() => {
+    if (!initialSku && initialGauge == null && initialLength == null && initialCount == null) return;
+    setSelection(
+      resolveInitialSelection({
+        sku: initialSku,
+        gauge: initialGauge,
+        lengthFt: initialLength,
+        tiesPerBundle: initialCount,
+      })
+    );
+  }, [initialSku, initialGauge, initialLength, initialCount]);
+
+  function addSku(quantity = MIN_BUNDLES_PER_SKU) {
     if (!getWireSku(skuPick)) return;
+    const nextQty = clampBundleQuantity(quantity);
     setLines((prev) => {
       const existing = prev.find((l) => l.sku === skuPick);
-      if (existing) return prev.map((l) => (l.sku === skuPick ? { ...l, quantity: l.quantity + MIN_BUNDLES_PER_SKU } : l));
-      return [...prev, { sku: skuPick, quantity: MIN_BUNDLES_PER_SKU }];
+      if (!existing) return [...prev, { sku: skuPick, quantity: nextQty }];
+      if (quantity > MIN_BUNDLES_PER_SKU) {
+        return prev.map((l) => (l.sku === skuPick ? { ...l, quantity: Math.max(l.quantity, nextQty) } : l));
+      }
+      return prev.map((l) => (l.sku === skuPick ? { ...l, quantity: clampBundleQuantity(l.quantity + MIN_BUNDLES_PER_SKU) } : l));
     });
   }
 
@@ -177,19 +213,8 @@ export default function WireQuoteBuilder({
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <div className="card-dark space-y-4">
-        <h3 className="text-lg font-bold text-white">1. Choose wire</h3>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <select value={skuPick} onChange={(e) => setSkuPick(e.target.value)} className="input-field">
-            {WIRE_CATALOG.map((p) => (
-              <option key={p.sku} value={p.sku}>
-                {p.sku} · {p.gaugeLabel} ga · {p.lengthLabel} · {p.tiesPerBundle}/bundle
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={addSku} className="btn-ghost-green shrink-0">
-            Add {MIN_BUNDLES_PER_SKU} bundles
-          </button>
-        </div>
+        <h3 className="text-lg font-bold text-[var(--text-primary)]">1. Choose wire</h3>
+        <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
         <div className="space-y-2">
           {selected.map((line) => (
             <div key={line.sku} className="space-y-3 border border-[#1F2937] rounded-lg px-3 py-3">
