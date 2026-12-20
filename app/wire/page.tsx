@@ -9,7 +9,7 @@ import { BANDIT_PHOTOS } from "@/lib/images";
 export const metadata: Metadata = {
   title: "Shop Baling Wire — Single-Loop Ties, Stump Wire & Baler Match",
   description:
-    "Browse 118 galvanized single-loop bale tie SKUs, stump / auto-tie spools, and wire matched to 60×30 and 72×30 vertical balers.",
+    "Browse 118 galvanized single-loop bale tie SKUs, stump / auto-tie spools, and wire matched to 48×30, 60×30, and 72×30 vertical balers.",
   alternates: { canonical: "/wire" },
 };
 
@@ -29,7 +29,7 @@ const CARDS = [
   {
     href: "/wire/by-baler",
     title: "Wire by Baler Size",
-    desc: "60×30 and 72×30 vertical balers, plus OEM compatibility tables.",
+    desc: "48×30, 60×30, and 72×30 vertical balers, plus OEM compatibility tables.",
     photo: BANDIT_PHOTOS.baler60x30,
   },
 ];
@@ -66,12 +66,12 @@ export default function WirePage() {
       <section className="py-16 bg-[var(--bg-primary)]">
         <div className="container-site">
           <h2 className="section-heading text-[var(--text-primary)] mb-6">Vertical baler wire finder</h2>
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             {BALER_SIZES.map((baler) => (
               <Link key={baler.id} href={`/wire/by-baler/${baler.id}`} className="min-w-0 overflow-hidden">
                 <CoverImage
-                  src={baler.id === "60x30" ? BANDIT_PHOTOS.baler60x30.src : BANDIT_PHOTOS.baler72x30.src}
-                  alt={baler.id === "60x30" ? BANDIT_PHOTOS.baler60x30.alt : BANDIT_PHOTOS.baler72x30.alt}
+                  src={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.src : BANDIT_PHOTOS.baler60x30.src}
+                  alt={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.alt : BANDIT_PHOTOS.baler60x30.alt}
                   sizes="(min-width: 768px) 45vw, 90vw"
                   className="rounded-xl"
                 />

@@ -44,6 +44,26 @@ export function articleJsonLd(opts: {
   };
 }
 
+export function oemCompatibilityJsonLd(opts: {
+  name: string;
+  path: string;
+  rows: { manufacturer: string; models: string; baleSize: string; baleWeight: string; recommendedWire: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: opts.name,
+    url: `${BRAND.siteUrl}${opts.path}`,
+    numberOfItems: opts.rows.length,
+    itemListElement: opts.rows.map((row, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: `${row.manufacturer} ${row.models}`,
+      description: `${row.baleSize}; ${row.baleWeight}; ${row.recommendedWire}; ties wrap in one direction only`,
+    })),
+  };
+}
+
 export function howToJsonLd(opts: {
   name: string;
   description: string;
