@@ -17,7 +17,7 @@ export default function QuantityPresets({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
         {presets.map((preset) => {
           const active = quantity === preset.quantity;
           return (
@@ -25,8 +25,10 @@ export default function QuantityPresets({
               key={preset.label}
               type="button"
               onClick={() => onSelect(preset.quantity)}
-              className={`px-3 py-1.5 rounded-full text-xs border ${
-                active ? "border-[#39FF14] text-[#39FF14] bg-[#39FF14]/10" : "border-[#1F2937] text-gray-300"
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3.5 py-2.5 text-sm ${
+                active
+                  ? "border-[var(--green-accent)] bg-[var(--green-accent)] text-[var(--green-dark)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--green-accent)]"
               }`}
             >
               {preset.label}

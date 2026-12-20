@@ -217,23 +217,23 @@ export default function WireQuoteBuilder({
         <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
         <div className="space-y-2">
           {selected.map((line) => (
-            <div key={line.sku} className="space-y-3 border border-[#1F2937] rounded-lg px-3 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-sm text-white font-mono">{line.sku}</div>
-                  <div className="text-xs text-gray-500">
+            <div key={line.sku} className="space-y-3 border border-[var(--border-default)] rounded-lg px-3 py-3 min-w-0">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="text-sm text-[var(--text-primary)] font-mono">{line.sku}</div>
+                  <div className="text-xs text-[var(--text-tertiary)]">
                     {line.product.weightLb} lb · {line.product.packaging}
                     {line.product.bundlesPerGaylord
                       ? ` · full pallet is ${line.product.bundlesPerGaylord} bundles`
                       : ""}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <ActiveLinePrice quote={line.quote} />
-                  <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity - 1) } : l))}>−</button>
-                  <span className="text-sm text-white w-8 text-center">{line.quantity}</span>
-                  <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity + 1) } : l))}>+</button>
-                  <button type="button" className="text-xs text-gray-500 hover:text-white" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
+                  <button type="button" className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity - 1) } : l))}>−</button>
+                  <span className="text-sm text-[var(--text-primary)] w-8 text-center">{line.quantity}</span>
+                  <button type="button" className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity + 1) } : l))}>+</button>
+                  <button type="button" className="min-h-[44px] px-2 text-sm text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
                 </div>
               </div>
               <QuantityPresets
@@ -267,9 +267,18 @@ export default function WireQuoteBuilder({
         </div>
         {fulfillment === "recurring" && (
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {AUTO_DELIVERY_CADENCES.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCadence(c.id)} className={`px-3 py-1.5 rounded-full text-xs border ${cadence === c.id ? "border-[#39FF14] text-[#39FF14]" : "border-[#1F2937] text-gray-400"}`}>
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCadence(c.id)}
+                  className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3.5 py-2.5 text-sm ${
+                    cadence === c.id
+                      ? "border-[var(--green-accent)] bg-[var(--green-accent)] text-[var(--green-dark)]"
+                      : "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
+                  }`}
+                >
                   {c.label}
                 </button>
               ))}

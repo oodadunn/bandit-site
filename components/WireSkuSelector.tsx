@@ -28,15 +28,18 @@ type Props = {
   onAddBundles: (quantity: number) => void;
 };
 
-function pillClass(active: boolean, subtle = false): string {
+function tileClass(active: boolean, subtle = false): string {
   if (active) {
     return "border-[var(--green-accent)] bg-[var(--green-accent)] text-[var(--green-dark)]";
   }
   if (subtle) {
-    return "border-[var(--green-border)] bg-[var(--green-bg)] text-[var(--text-primary)]";
+    return "border-[var(--green-border)] bg-[var(--green-bg)] text-[var(--text-primary)] hover:border-[var(--green-accent)]";
   }
-  return "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:border-[var(--green-accent)] hover:text-[var(--text-primary)]";
+  return "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-primary)] hover:border-[var(--green-accent)] hover:bg-[var(--green-bg)]";
 }
+
+const TILE =
+  "inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-lg border px-2 py-2.5 text-sm font-semibold transition-colors sm:px-3.5";
 
 export default function WireSkuSelector({ selection, onSelectionChange, onAddBundles }: Props) {
   const searchId = useId();
@@ -79,7 +82,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
     <div className="space-y-5 min-w-0">
       <div>
         <div className="text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)] mb-2">Quick baler presets</div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {BALER_WIRE_PRESETS.map((preset) => {
             const active = matchingPresetId === preset.id;
             return (
@@ -94,10 +97,10 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                     tiesPerBundle: preset.tiesPerBundle,
                   })
                 }
-                className={`min-w-0 rounded-full border px-3 py-2 text-left transition-colors ${pillClass(active)}`}
+                className={`min-h-[44px] min-w-0 rounded-xl border px-4 py-3 text-left transition-colors ${tileClass(active)}`}
               >
-                <span className="block text-sm font-semibold leading-tight">{preset.label}</span>
-                <span className={`block text-[11px] mt-0.5 ${active ? "opacity-80" : "text-[var(--text-tertiary)]"}`}>
+                <span className="block text-sm font-semibold leading-snug">{preset.label}</span>
+                <span className={`mt-1 block text-xs leading-snug ${active ? "opacity-80" : "text-[var(--text-tertiary)]"}`}>
                   {preset.detail} · {preset.sku}
                 </span>
               </button>
@@ -109,7 +112,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
       <fieldset className="min-w-0">
         <legend className="input-label">Gauge</legend>
         <p className="text-xs text-[var(--text-tertiary)] mb-2">Lower gauge = thicker, stronger wire</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
           {gauges.map((gauge) => {
             const active = selection.gauge === gauge;
             return (
@@ -118,7 +121,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelectionChange(applyGaugeChange(selection, gauge))}
-                className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${pillClass(active)}`}
+                className={`${TILE} ${tileClass(active)}`}
               >
                 {formatGaugeLabel(gauge)}
               </button>
@@ -132,7 +135,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
         <p className="text-xs text-[var(--text-tertiary)] mb-2">
           Lengths shown for {formatGaugeLabel(selection.gauge)}. 14 ft is the standard 60×30 / 72×30 length.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap">
           {lengths.map((lengthFt) => {
             const active = selection.lengthFt === lengthFt;
             const standard = lengthFt === STANDARD_TIE_LENGTH_FT;
@@ -142,7 +145,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                 type="button"
                 aria-pressed={active}
                 onClick={() => onSelectionChange(applyLengthChange(selection, lengthFt))}
-                className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${pillClass(active, standard)}`}
+                className={`${TILE} ${tileClass(active, standard)}`}
               >
                 {formatLengthLabel(lengthFt)}
               </button>
@@ -154,11 +157,11 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
       <fieldset className="min-w-0">
         <legend className="input-label">Ties per bundle</legend>
         {bundleCounts.length === 1 ? (
-          <div className="inline-flex items-center rounded-full border border-[var(--green-border)] bg-[var(--green-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]">
+          <div className={`${TILE} border-[var(--green-border)] bg-[var(--green-bg)] text-[var(--text-primary)]`}>
             {bundleCounts[0]}/bundle
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
             {bundleCounts.map((count) => {
               const active = selection.tiesPerBundle === count;
               return (
@@ -167,7 +170,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSelectionChange(applyBundleChange(selection, count))}
-                  className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${pillClass(active)}`}
+                  className={`${TILE} ${tileClass(active)}`}
                 >
                   {count}/bundle
                 </button>
@@ -180,7 +183,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
       <div ref={searchWrapRef} className="relative min-w-0">
         <button
           type="button"
-          className="text-sm text-[var(--green-accent)] font-semibold"
+          className="inline-flex min-h-[44px] items-center text-sm text-[var(--green-accent)] font-semibold"
           aria-expanded={searchOpen}
           aria-controls={searchId}
           onClick={() => {
@@ -209,11 +212,11 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
             />
             {searchActive && searchQuery.trim() && (
               <ul
-                className="mt-1 w-full max-h-[13.5rem] overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-primary)] shadow-sm"
+                className="mt-1 w-full max-h-[16.5rem] overflow-y-auto rounded-lg border border-[var(--border-default)] bg-[var(--bg-primary)] shadow-sm"
                 role="listbox"
               >
                 {searchResults.length === 0 ? (
-                  <li className="px-3 py-2 text-sm text-[var(--text-tertiary)]">No matching SKUs</li>
+                  <li className="px-3 py-3 text-sm text-[var(--text-tertiary)]">No matching SKUs</li>
                 ) : (
                   searchResults.map((row) => (
                     <li key={row.sku}>
@@ -221,10 +224,10 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                         type="button"
                         role="option"
                         aria-selected={product?.sku === row.sku}
-                        className="w-full px-3 py-2 text-left text-sm hover:bg-[var(--green-bg)]"
+                        className="flex min-h-[44px] w-full flex-col justify-center px-3 py-2.5 text-left hover:bg-[var(--green-bg)]"
                         onClick={() => chooseSku(row.sku)}
                       >
-                        <span className="font-mono text-[var(--text-primary)]">{row.sku}</span>
+                        <span className="font-mono text-sm text-[var(--text-primary)]">{row.sku}</span>
                         <span className="block text-xs text-[var(--text-tertiary)]">
                           {row.gaugeLabel} ga · {row.lengthLabel} · {row.tiesPerBundle}/bundle
                         </span>
@@ -238,9 +241,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
         )}
       </div>
 
-      {product && (
-        <SelectedWireSummary product={product} onAddBundles={onAddBundles} />
-      )}
+      {product && <SelectedWireSummary product={product} onAddBundles={onAddBundles} />}
     </div>
   );
 }
@@ -265,15 +266,19 @@ function SelectedWireSummary({
         </div>
       </div>
       <RetailPriceStack product={product} />
-      <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-        <button type="button" onClick={() => onAddBundles(MIN_BUNDLES_PER_SKU)} className="btn-primary w-full sm:w-auto">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <button
+          type="button"
+          onClick={() => onAddBundles(MIN_BUNDLES_PER_SKU)}
+          className="btn-primary min-h-[44px] w-full px-3 text-sm sm:w-auto sm:px-6"
+        >
           Add {MIN_BUNDLES_PER_SKU} bundles
         </button>
         {product.bundlesPerGaylord != null && (
           <button
             type="button"
             onClick={() => onAddBundles(product.bundlesPerGaylord ?? MIN_BUNDLES_PER_SKU)}
-            className="btn-ghost-green w-full sm:w-auto"
+            className="btn-ghost-green min-h-[44px] w-full px-3 text-sm sm:w-auto sm:px-6"
           >
             Add 1 pallet
           </button>
