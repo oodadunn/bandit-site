@@ -134,11 +134,12 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
     },
   }));
 
-  const params = {
+  // Stripe API 2026-12-16.endive removed payment_method_types on Checkout Session
+  // creation. allowed_payment_method_types keeps the card + ACH allowlist as a
+  // filter on dynamically eligible methods.
+  const params: Stripe.Checkout.SessionCreateParams = {
     mode,
-    // Stripe Node 23 types dropped payment_method_types in favor of allowed_payment_method_types.
-    // The Checkout API still accepts payment_method_types, which this integration requires.
-    payment_method_types: ["card", "us_bank_account"],
+    allowed_payment_method_types: ["card", "us_bank_account"],
     line_items: lineItems,
     success_url: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${baseUrl}/checkout/cancel`,
@@ -157,7 +158,7 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
     ...(typeof body.email === "string" && body.email.includes("@")
       ? { customer_email: body.email.trim() }
       : {}),
-  } as Stripe.Checkout.SessionCreateParams;
+  };
 
   if (mode === "payment") {
     params.customer_creation = "always";

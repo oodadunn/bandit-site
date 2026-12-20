@@ -22,7 +22,7 @@ export function getStripe(): Stripe | null {
   const key = getStripeSecretKey();
   if (!key) return null;
   if (!cached || cachedKey !== key) {
-    cached = new Stripe(key);
+    cached = new Stripe(key, { apiVersion: "2026-12-16.endive" });
     cachedKey = key;
   }
   return cached;
