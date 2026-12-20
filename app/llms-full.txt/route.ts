@@ -2,8 +2,12 @@ import { BRAND } from "@/lib/brand";
 import { BALER_WIRE_MATRIX, GAUGE_DIAMETERS, SITE_FAQS } from "@/lib/education";
 import { formatUsdFromCents, retailQuoteForSku } from "@/lib/pricing";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
-export function GET() {
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  await ensurePublishedRetailRates();
   const skuTable = [
     "SKU | gauge | length_ft | ties_per_bundle | lb_per_bundle | bundles_per_gaylord | under_pallet_bundle | full_pallet_bundle | full_pallet_total",
     ...WIRE_CATALOG.map((p) => {

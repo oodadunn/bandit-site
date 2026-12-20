@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { unstable_noStore as noStore } from "next/cache";
 import Script from "next/script";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { BRAND } from "@/lib/brand";
+import RetailPricingProvider from "@/components/RetailPricingProvider";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
@@ -33,7 +36,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  noStore();
+  const retailSnapshot = await ensurePublishedRetailRates();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -85,9 +90,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased">
+        <RetailPricingProvider snapshot={retailSnapshot}>
         <Nav />
         <main className="pt-16">{children}</main>
         <Footer />
+        </RetailPricingProvider>
         <div dangerouslySetInnerHTML={{ __html: '<elevenlabs-convai agent-id="agent_4701kndtkt4cer3tpb4333c9ytmc"></elevenlabs-convai>' }} />
         <Script src="https://unpkg.com/@elevenlabs/convai-widget-embed" strategy="afterInteractive" />
         <Script

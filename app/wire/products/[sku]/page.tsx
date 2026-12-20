@@ -8,6 +8,9 @@ import ProductOrderPanel from "@/components/ProductOrderPanel";
 import { AUTHENTIC_IMAGES } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return WIRE_CATALOG.map((p) => ({ sku: p.sku }));
@@ -29,6 +32,7 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
   const product = getWireSku(sku);
   if (!product) notFound();
 
+  await ensurePublishedRetailRates();
   const quote = retailQuoteForSku(product, 1);
   const jsonLd = {
     "@context": "https://schema.org",

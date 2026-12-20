@@ -8,6 +8,7 @@ import {
 } from "@/lib/pricing";
 import { getSiteBaseUrl, getStripe } from "@/lib/stripe";
 import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
 export type CheckoutItemInput = {
   sku?: string;
@@ -86,6 +87,7 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
   | { ok: false; status: number; error: string }
 > {
   const mode = body.mode === "subscription" ? "subscription" : "payment";
+  await ensurePublishedRetailRates();
   const parsed = normalizeCheckoutItems(body.items);
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
 

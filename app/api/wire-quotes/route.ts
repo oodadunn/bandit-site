@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU, priceForQuantity } from "@/lib/pricing";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { BRAND } from "@/lib/brand";
 
 type QuoteItemInput = { productId?: string; quantity?: number };
@@ -65,6 +66,7 @@ function resolveProduct(productId: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    await ensurePublishedRetailRates();
     const body = (await request.json()) as QuoteBody;
     const required = [
       body.customer_name,
