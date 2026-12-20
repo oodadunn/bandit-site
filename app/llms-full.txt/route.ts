@@ -1,6 +1,6 @@
 import { BRAND } from "@/lib/brand";
 import { BALER_WIRE_MATRIX, GAUGE_DIAMETERS, SITE_FAQS } from "@/lib/education";
-import { OEM_60X30, OEM_72X30, OEM_HORIZONTAL, OEM_SKU_MAP } from "@/lib/oem-compatibility";
+import { MAX_PAK_BALE_SIZE_NOTE, OEM_48X30, OEM_60X30, OEM_72X30, OEM_HORIZONTAL, OEM_SKU_MAP, formatOemVerticalLine } from "@/lib/oem-compatibility";
 import { formatUsdFromCents, retailQuoteForSku } from "@/lib/pricing";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
@@ -45,11 +45,17 @@ ${BALER_WIRE_MATRIX.map((r) => `${r.baler}: ${r.format}; ${r.gauge}`).join("\n")
 ## OEM SKU mapping
 ${OEM_SKU_MAP.map((r) => `${r.category}: ${r.wireType}; ${r.gauge}; ${r.format}; ${r.tiesPerBale}. ${r.models}`).join("\n")}
 
+## Max-Pak bale-size note
+${MAX_PAK_BALE_SIZE_NOTE}
+
+## 48x30 OEM compatibility
+${OEM_48X30.map((r) => formatOemVerticalLine(r)).join("\n")}
+
 ## 60x30 OEM compatibility
-${OEM_60X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} ties per bale, one direction only; ${r.recommendedWire}`).join("\n")}
+${OEM_60X30.map((r) => formatOemVerticalLine(r)).join("\n")}
 
 ## 72x30 OEM compatibility
-${OEM_72X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} ties per bale, one direction only; ${r.recommendedWire}`).join("\n")}
+${OEM_72X30.map((r) => formatOemVerticalLine(r)).join("\n")}
 
 ## Horizontal / two-ram OEM compatibility
 ${OEM_HORIZONTAL.map((r) => `${r.manufacturer} ${r.models}: ${r.balerType}; ${r.recommendedWire}`).join("\n")}

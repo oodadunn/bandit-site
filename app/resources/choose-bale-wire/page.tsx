@@ -14,7 +14,7 @@ export default function ChooseBaleWirePage() {
         <div className="space-y-4 text-gray-400 leading-relaxed">
           <p>Start with format. Vertical manual-tie balers use pre-cut single-loop ties. Horizontal auto-tie balers use continuous stump / auto-tie wire.</p>
           <p>Then match gauge and length to the baler manual or the label on your current bundle. A lower gauge number is thicker wire.</p>
-          <p>If you only know the machine size, start with a 60×30 or 72×30 vertical baler match.</p>
+          <p>If you only know the machine size, start with a 48×30, 60×30, or 72×30 vertical baler match. Max-Pak 48 in verticals typically use 13–14 ft ties; Max-Pak MP7242 extra-deep chambers use 15–16 ft ties. Vertical ties wrap in one direction only.</p>
         </div>
         <div className="mt-8 flex gap-3">
           <Link href="/wire/by-baler" className="btn-primary">Wire by baler size</Link>

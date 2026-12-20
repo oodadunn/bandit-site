@@ -3,6 +3,8 @@ import Link from "next/link";
 import GuideShell from "@/components/GuideShell";
 import ImageSlot from "@/components/ImageSlot";
 import { BALER_WIRE_MATRIX } from "@/lib/education";
+import { MAX_PAK_BALE_SIZE_NOTE, MAX_PAK_VERTICALS } from "@/lib/oem-compatibility";
+import { OemVerticalTable } from "@/components/OemCompatibilityTable";
 
 export const metadata: Metadata = {
   title: "Which Baling Wire for Vertical, Auto-Tie, and Two-Ram Balers",
@@ -49,7 +51,10 @@ export default function WireByBalerTypePage() {
         </table>
       </div>
       <p>Follow your baler manufacturer&apos;s wire specification. Auto-tie machines with fewer wires per bale usually need thicker wire than machines with 5 or 6 wires.</p>
+      <p>{MAX_PAK_BALE_SIZE_NOTE} Max-Pak verticals use single-direction ties only.</p>
+      <OemVerticalTable title="Max-Pak vertical baler compatibility" rows={MAX_PAK_VERTICALS} />
       <div className="flex flex-wrap gap-3">
+        <Link href="/wire/by-baler/48x30" className="btn-ghost-green text-sm">48×30 wire</Link>
         <Link href="/wire/by-baler/60x30" className="btn-ghost-green text-sm">60×30 wire</Link>
         <Link href="/wire/by-baler/72x30" className="btn-ghost-green text-sm">72×30 wire</Link>
         <Link href="/wire/stump" className="btn-ghost-green text-sm">Stump wire</Link>

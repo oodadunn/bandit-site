@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const FAQS = [
   { q: "How do I measure a single-loop bale tie?", a: "On most vertical-tie balers, tie length = 2 × bale height + 2 × bale depth + 12–18 inches. A standard 48 in high × 30 in deep bale typically needs 14 ft ties." },
   { q: "Does a 72-inch-wide bale need a longer tie than a 60-inch bale?", a: "Not when the ties wrap vertically. Width changes bale size, but tie length follows the two dimensions the wire wraps: height and depth." },
+  { q: "Why does a Max-Pak MP7242 need 15–16 ft ties?", a: "MP7242 makes a 42 × 48 × 72 in bale. The 42 in chamber raises vertical wrap circumference to about 180 in (15 ft) before twist allowance, so 14 ft wire is too short." },
 ];
 
 export default function MeasureGuidePage() {
@@ -38,7 +39,7 @@ export default function MeasureGuidePage() {
       <SiteImage {...AUTHENTIC_IMAGES.singleTie} className="rounded-xl max-w-[220px] mx-auto" />
       <p id="tie-length-formula">Vertical-tie balers: tie length = 2 × bale height + 2 × bale depth + 12–18 in.</p>
       <p>Worked example: a 60 in wide × 48 in high × 30 in deep bale uses 48×2 + 30×2 = 156 in, plus 12 in = 168 in = 14 ft. The same 48 × 30 wrap on a 72 in wide bale is still 14 ft.</p>
-      <p>Horizontal-tie balers: tie length = 2 × bale length + 2 × bale width + 12–18 in. Larger verticals with a 40 in deep chamber often use 16 ft ties. Horizontal balers commonly use 18 ft or 21 ft ties.</p>
+      <p>Horizontal-tie balers: tie length = 2 × bale length + 2 × bale width + 12–18 in. Larger verticals with a 40 in deep chamber often use 16 ft ties. Max-Pak MP7242 uses a 42 in chamber: 48×2 + 42×2 = 180 in (15 ft) before allowance, so 15–16 ft ties are typical. Horizontal balers commonly use 18 ft or 21 ft ties.</p>
       <TieLengthCalculator />
     </GuideShell>
   );

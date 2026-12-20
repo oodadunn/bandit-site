@@ -4,14 +4,28 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import { BANDIT_PHOTOS } from "@/lib/images";
-import { FINDER_BRANDS, OEM_60X30, OEM_72X30, OEM_HORIZONTAL } from "@/lib/oem-compatibility";
+import {
+  FINDER_BRANDS,
+  OEM_48X30,
+  OEM_60X30,
+  OEM_72X30,
+  OEM_HORIZONTAL,
+  oemOrderHref,
+  type OemVerticalRow,
+} from "@/lib/oem-compatibility";
 import { getWireSku } from "@/lib/wire-catalog";
 import { RetailPriceStack } from "@/components/RetailPrice";
 
-type BalerKind = "60x30" | "72x30" | "horizontal";
+type BalerKind = "48x30" | "60x30" | "72x30" | "horizontal";
 type HorizontalKind = "closed-end" | "auto-tie";
 
 const STEP1 = [
+  {
+    id: "48x30" as const,
+    title: "Vertical 48×30",
+    line: "Max-Pak 48 in: 13–14 ft ties",
+    photo: BANDIT_PHOTOS.baler60x30,
+  },
   {
     id: "60x30" as const,
     title: "Vertical 60×30",
@@ -33,9 +47,15 @@ const STEP1 = [
 ];
 
 function modelsFor(kind: BalerKind, brand: string) {
+  if (kind === "48x30") return OEM_48X30.filter((row) => row.manufacturer === brand);
   if (kind === "60x30") return OEM_60X30.filter((row) => row.manufacturer === brand);
   if (kind === "72x30") return OEM_72X30.filter((row) => row.manufacturer === brand);
   return OEM_HORIZONTAL.filter((row) => row.manufacturer === brand);
+}
+
+function selectedVerticalRow(kind: BalerKind | null, brand: string, model: string): OemVerticalRow | undefined {
+  if (!kind || kind === "horizontal" || !brand || !model) return undefined;
+  return (modelsFor(kind, brand) as OemVerticalRow[]).find((row) => row.models === model);
 }
 
 export default function FindMyWireSelector() {
@@ -48,6 +68,29 @@ export default function FindMyWireSelector() {
 
   const recommendation = useMemo(() => {
     if (!kind) return null;
+    const selected = selectedVerticalRow(kind, brand, model);
+    if (selected?.orderSkus?.[0] && selected.finderGauge && selected.finderLength && selected.finderTies) {
+      const sku = selected.orderSkus[0];
+      const product = getWireSku(sku);
+      return {
+        gauge: selected.finderGauge,
+        length: selected.finderLength,
+        ties: selected.finderTies,
+        sku,
+        href: `${oemOrderHref(sku)}${product ? `&length=${product.lengthFt}&gauge=${product.gauge}` : ""}`,
+        quoteHref: null as string | null,
+      };
+    }
+    if (kind === "48x30") {
+      return {
+        gauge: "14 ga for standard OCC; 13 ga for heavy OCC or mixed loads",
+        length: "13–14 ft single-loop",
+        ties: "4 ties per bale, one direction only",
+        sku: "1414GV125",
+        href: "/wire/order?sku=1414GV125&length=14&gauge=14",
+        quoteHref: null as string | null,
+      };
+    }
     if (kind === "60x30") {
       return {
         gauge: "13 ga for heavy OCC or plastics; 14 ga for standard OCC",
@@ -62,7 +105,7 @@ export default function FindMyWireSelector() {
       if (extraDeep || model.includes("MP7242")) {
         return {
           gauge: "13 ga, or 12 ga for extra-dense loads",
-          length: "16 ft single-loop",
+          length: "15–16 ft single-loop",
           ties: "5–6 ties per bale, one direction only",
           sku: "1613GV125",
           href: "/wire/order?sku=1613GV125&length=16&gauge=13",
@@ -96,7 +139,7 @@ export default function FindMyWireSelector() {
       href: "/wire/stump",
       quoteHref: "/quote?service=stump",
     };
-  }, [kind, extraDeep, model, horizontalKind]);
+  }, [kind, extraDeep, model, horizontalKind, brand]);
 
   const product = recommendation?.sku ? getWireSku(recommendation.sku) : undefined;
   const brandModels = kind && brand ? modelsFor(kind, brand) : [];
@@ -119,7 +162,7 @@ export default function FindMyWireSelector() {
       </ol>
 
       {step === 1 && (
-        <div className="grid sm:grid-cols-3 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {STEP1.map((card) => (
             <button
               key={card.id}
@@ -136,7 +179,7 @@ export default function FindMyWireSelector() {
               <CoverImage
                 src={card.photo.src}
                 alt={card.photo.alt}
-                sizes="(min-width: 640px) 30vw, 90vw"
+                sizes="(min-width: 1024px) 22vw, 90vw"
                 className="rounded-xl"
               />
               <div className="pt-3">
@@ -154,7 +197,7 @@ export default function FindMyWireSelector() {
             Pick an OEM brand and model, or continue with bale size only.
           </p>
           <div className="flex flex-wrap gap-2">
-            {FINDER_BRANDS.filter((name) => modelsFor(kind, name).length > 0 || kind !== "72x30" || name !== "PTR").map((name) => (
+            {FINDER_BRANDS.filter((name) => modelsFor(kind, name).length > 0).map((name) => (
               <button
                 key={name}
                 type="button"
@@ -184,6 +227,7 @@ export default function FindMyWireSelector() {
                       setHorizontalKind(row.balerType.toLowerCase().includes("manual") ? "closed-end" : "auto-tie");
                     }
                     if (row.models.includes("MP7242")) setExtraDeep(true);
+                    else setExtraDeep(false);
                   }}
                   className={`min-w-0 rounded-xl border p-4 text-left ${
                     model === row.models ? "border-[var(--green-accent)]" : "border-[var(--border-default)]"
@@ -193,6 +237,9 @@ export default function FindMyWireSelector() {
                   <div className="text-xs text-[var(--text-secondary)] mt-1">
                     {"baleSize" in row ? row.baleSize : row.crossSection}
                   </div>
+                  {"baleWeight" in row && (
+                    <div className="text-xs text-[var(--text-secondary)] mt-1">{row.baleWeight}</div>
+                  )}
                 </button>
               ))}
             </div>
@@ -204,7 +251,7 @@ export default function FindMyWireSelector() {
                 checked={extraDeep}
                 onChange={(e) => setExtraDeep(e.target.checked)}
               />
-              Extra-deep 72×42 chamber (typically 16 ft ties)
+              Extra-deep 72×42 chamber (typically 15–16 ft ties)
             </label>
           )}
           {kind === "horizontal" && (
