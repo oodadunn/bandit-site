@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
 import Script from "next/script";
 import "./globals.css";
@@ -7,6 +8,7 @@ import Footer from "@/components/Footer";
 import { BRAND } from "@/lib/brand";
 import RetailPricingProvider from "@/components/RetailPricingProvider";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { getFallbackRetailSnapshot } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
@@ -38,7 +40,9 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   noStore();
-  const retailSnapshot = await ensurePublishedRetailRates();
+  const pathname = (await headers()).get("x-bandit-pathname") || "";
+  const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
+  const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

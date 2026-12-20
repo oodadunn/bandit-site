@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteImage from "@/components/SiteImage";
 import JsonLd from "@/components/JsonLd";
-import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { getWireSku } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
 import ProductOrderPanel from "@/components/ProductOrderPanel";
 import { AUTHENTIC_IMAGES } from "@/lib/images";
@@ -11,10 +11,6 @@ import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
 export const dynamic = "force-dynamic";
-
-export function generateStaticParams() {
-  return WIRE_CATALOG.map((p) => ({ sku: p.sku }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ sku: string }> }): Promise<Metadata> {
   const { sku } = await params;
