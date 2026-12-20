@@ -7,6 +7,7 @@ import JsonLd from "@/components/JsonLd";
 import FaqList from "@/components/FaqList";
 import { OemTablesForBaler } from "@/components/OemCompatibilityTable";
 import { BALER_SIZES, getBalerSize, matchTiesForBaler, type BalerSizeId } from "@/lib/baler-match";
+import { BALER_WIRE_PRESETS } from "@/lib/wire-selector";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd, faqJsonLd } from "@/lib/jsonld";
@@ -37,6 +38,9 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
   if (!baler) notFound();
   const matches = matchTiesForBaler(baler.id as BalerSizeId);
   const photo = PHOTOS[baler.id];
+  const orderPreset = BALER_WIRE_PRESETS.find((preset) =>
+    baler.id === "60x30" ? preset.id === "60x30-standard" : preset.id === "72x30-heavy"
+  );
   const faqs = [
     {
       q: `What size bale tie do I need for a ${baler.label} vertical baler?`,
@@ -89,7 +93,15 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
         <WireCatalog skus={matches} />
         <FaqList faqs={faqs} />
         <div className="flex flex-wrap gap-3">
-          <Link href="/resources/how-to-measure-baling-wire" className="btn-primary">Measure tie length</Link>
+          {orderPreset && (
+            <Link
+              href={`/wire/order?sku=${orderPreset.sku}&gauge=${orderPreset.gauge}&length=${orderPreset.lengthFt}`}
+              className="btn-primary"
+            >
+              Order {orderPreset.detail} ties
+            </Link>
+          )}
+          <Link href="/resources/how-to-measure-baling-wire" className="btn-secondary">Measure tie length</Link>
           <Link href="/wire/order" className="btn-ghost-green">Browse the full catalog</Link>
         </div>
       </div>

@@ -29,7 +29,7 @@ export default function ReorderPage() {
     <div className="bg-[var(--bg-primary)] py-16">
       <div className="container-site">
         <div className="badge-green mb-4">Existing customers</div>
-        <h1 className="font-display text-4xl text-[var(--text-primary)] mb-3">Quick Reorder & Auto-Delivery</h1>
+        <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Quick Reorder & Auto-Delivery</h1>
         <div className="grid lg:grid-cols-2 gap-8 items-center mb-8 min-w-0">
           <p className="text-[var(--text-secondary)]">
             Repeat a previous wire request or set recurring delivery. {AUTO_DELIVERY_COPY.reminder}

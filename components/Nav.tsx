@@ -76,35 +76,36 @@ export default function Nav() {
 
           <button
             onClick={() => setOpen(!open)}
-            className="lg:hidden p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            className="lg:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Toggle menu"
+            aria-expanded={open}
           >
-            {open ? <X size={20} /> : <Menu size={20} />}
+            {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
       {open && (
-        <div className="lg:hidden bg-[var(--bg-primary)] border-t border-[var(--border-default)] px-4 py-4 space-y-1">
+        <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-[var(--bg-primary)] border-t border-[var(--border-default)] px-4 py-3 space-y-1">
           {MOBILE_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setOpen(false)}
-              className="block px-3 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium rounded-md hover:bg-black/5 transition-colors"
+              className="flex min-h-[44px] items-center px-3 py-2 text-base text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium rounded-lg hover:bg-black/5 transition-colors"
             >
               {link.label}
             </Link>
           ))}
           <div className="pt-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-[var(--text-secondary)]">Theme</span>
+            <div className="flex min-h-[44px] items-center justify-between px-3 py-2">
+              <span className="text-sm text-[var(--text-secondary)]">Theme</span>
               <ThemeToggle />
             </div>
-            <a href={`tel:${BRAND.phoneTel}`} className="btn-secondary text-sm">
-              <Phone size={14} /> Call Us Now
+            <a href={`tel:${BRAND.phoneTel}`} className="btn-secondary min-h-[44px] text-sm">
+              <Phone size={16} /> Call Us Now
             </a>
-            <Link href="/reorder" onClick={() => setOpen(false)} className="btn-primary text-sm">
+            <Link href="/reorder" onClick={() => setOpen(false)} className="btn-primary min-h-[44px] text-sm">
               Quick Reorder
             </Link>
           </div>

@@ -7,7 +7,7 @@ export function RetailPriceStack({ product, quantity }: { product: WireSku; quan
     <div className="space-y-1">
       <div className="text-sm text-white font-semibold">{formatUsdFromCents(quote.underPalletUnitCents)} / bundle</div>
       {quote.fullPalletUnitCents != null && quote.fullPalletTotalCents != null && product.bundlesPerGaylord != null ? (
-        <div className="text-sm text-[#39FF14] font-semibold">
+        <div className="text-sm text-[#39FF14] font-semibold break-words">
           {formatUsdFromCents(quote.fullPalletUnitCents)}/bundle · {formatUsdFromCents(quote.fullPalletTotalCents)} full pallet
         </div>
       ) : (
