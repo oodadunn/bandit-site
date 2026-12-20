@@ -37,8 +37,7 @@ export default function ThemeToggle({ size = 16 }: { size?: number }) {
     return (
       <button
         aria-label="Toggle theme"
-        className="p-2 rounded-md transition-colors"
-        style={{ width: 36, height: 36 }}
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 transition-colors"
       />
     );
   }
@@ -48,7 +47,7 @@ export default function ThemeToggle({ size = 16 }: { size?: number }) {
       onClick={toggle}
       aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
       title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-      className="p-2 rounded-md transition-all duration-200 hover:bg-[var(--green-bg)]"
+      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 transition-all duration-200 hover:bg-[var(--green-bg)]"
     >
       {isLight ? (
         <Moon size={size} className="text-[var(--text-secondary)] hover:text-[var(--green-accent)]" />

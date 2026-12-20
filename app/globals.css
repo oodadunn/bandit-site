@@ -109,7 +109,7 @@
 
   /* Form input */
   .input-field {
-    @apply w-full rounded-md px-4 py-3 text-sm focus:outline-none transition-colors;
+    @apply w-full rounded-md px-4 py-3 text-base focus:outline-none transition-colors;
     background-color: var(--bg-input);
     border: 1px solid var(--border-input);
     color: var(--text-primary);
@@ -130,7 +130,7 @@
 
   /* Card on dark background */
   .card-dark {
-    @apply rounded-xl p-6 min-w-0 overflow-hidden;
+    @apply rounded-xl p-4 sm:p-6 min-w-0 overflow-hidden;
     background-color: var(--bg-card);
     border: 1px solid var(--border-default);
   }

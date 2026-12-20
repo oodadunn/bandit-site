@@ -29,11 +29,11 @@ export default function TaxExemptionFields({
 
   return (
     <div className="space-y-3 rounded-lg border border-[#1F2937] px-3 py-3">
-      <label htmlFor={checkboxId} className="flex items-start gap-3 cursor-pointer">
+      <label htmlFor={checkboxId} className="flex min-h-[44px] items-start gap-3 cursor-pointer">
         <input
           id={checkboxId}
           type="checkbox"
-          className="mt-1 h-4 w-4 accent-[#39FF14]"
+          className="mt-1 h-5 w-5 accent-[var(--green-accent)]"
           checked={value.taxExempt}
           onChange={(event) =>
             onChange({
