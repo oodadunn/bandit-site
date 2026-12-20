@@ -3,6 +3,8 @@ import { useState } from "react";
 import { submitLead, type LeadFormType } from "@/lib/supabase";
 import { CheckCircle, Loader2, AlertCircle } from "lucide-react";
 import AddressAutofill from "./AddressAutofill";
+import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "./TaxExemptionFields";
+import { appendTaxExemptionToNotes, parseTaxExemption } from "@/lib/tax-exemption";
 
 const EQUIPMENT_TYPES = [
   "Vertical Baler",
@@ -42,6 +44,7 @@ export default function QuoteForm({
     address: "", state: "", city: "",
     equipment_type: "", issue_description: "", urgency: "standard",
   });
+  const [taxExemption, setTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -53,13 +56,29 @@ export default function QuoteForm({
     e.preventDefault();
     setStatus("loading");
     try {
-      await submitLead({ ...form, form_type: formType });
+      const tax = parseTaxExemption({
+        taxExempt: taxExemption.taxExempt,
+        taxExemptionId: taxExemption.taxExemptionId,
+        taxExemptionState: taxExemption.taxExemptionState,
+        company: form.company,
+      });
+      const leadPayload = {
+        ...form,
+        form_type: formType,
+        issue_description: appendTaxExemptionToNotes(form.issue_description, tax) || form.issue_description,
+      };
+      await submitLead(leadPayload);
       setStatus("success");
       // Also ping n8n webhook for lead routing
       fetch("/api/lead-webhook", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, form_type: formType }),
+        body: JSON.stringify({
+          ...leadPayload,
+          tax_exempt: tax.taxExempt,
+          tax_exemption_id: tax.taxExempt ? tax.taxExemptionId : "",
+          tax_exemption_state: tax.taxExempt ? tax.taxExemptionState : "",
+        }),
       }).catch(() => {}); // non-blocking
     } catch {
       setStatus("error");
@@ -149,6 +168,8 @@ export default function QuoteForm({
             rows={3} placeholder="Describe your equipment issue or what you need..."
             className="input-field resize-none" />
         </div>
+
+        <TaxExemptionFields idPrefix="lead-tax" value={taxExemption} onChange={setTaxExemption} />
 
         {showUrgency && (
           <div>

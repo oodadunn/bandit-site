@@ -2,13 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { convertLeadToAccount } from "@/lib/crm";
 import type { Lead } from "@/lib/supabase";
+import { syncLeadToAttio } from "@/lib/attio";
+import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
+import { buildQuoteNotificationEmail } from "@/lib/order-emails";
+import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
 
 // This route receives a lead submission, auto-converts it into the CRM
 // (Account + Contact + Deal), and forwards to the n8n webhook for any
 // downstream automation (HubSpot, email, SMS, etc).
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<Lead> & { id?: string };
+    const body = (await req.json()) as Partial<Lead> & TaxExemptionInput & { id?: string };
+    const taxExemption = parseTaxExemption(body);
 
     // ---------- 1. Make sure the lead exists in Supabase ----------
     const sb = getSupabaseAdmin();
@@ -31,7 +36,7 @@ export async function POST(req: NextRequest) {
         state: body.state,
         city: body.city,
         equipment_type: body.equipment_type,
-        issue_description: body.issue_description,
+        issue_description: appendTaxExemptionToNotes(body.issue_description, taxExemption) || body.issue_description,
         urgency: body.urgency,
         quantity: body.quantity,
         product_type: body.product_type,
@@ -57,6 +62,63 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         console.error("convertLeadToAccount failed:", err);
       }
+    }
+
+    const notification = buildQuoteNotificationEmail({
+      title: "New Bandit Wire lead / quote request",
+      taxExemption,
+      lines: [
+        `Form: ${body.form_type || leadRow?.form_type || "service_quote"}`,
+        `Customer: ${body.name || leadRow?.name || ""} <${body.email || leadRow?.email || ""}>`,
+        body.company || leadRow?.company ? `Company: ${body.company || leadRow?.company}` : null,
+        body.phone || leadRow?.phone ? `Phone: ${body.phone || leadRow?.phone}` : null,
+        body.equipment_type || leadRow?.equipment_type
+          ? `Baler / equipment: ${body.equipment_type || leadRow?.equipment_type}`
+          : null,
+        body.quantity || leadRow?.quantity ? `Quantity: ${body.quantity || leadRow?.quantity}` : null,
+        body.issue_description || leadRow?.issue_description
+          ? `Notes: ${body.issue_description || leadRow?.issue_description}`
+          : null,
+        body.city || body.state || leadRow?.city || leadRow?.state
+          ? `Location: ${[body.city || leadRow?.city, body.state || leadRow?.state].filter(Boolean).join(", ")}`
+          : null,
+      ],
+    });
+    try {
+      await sendEmail({
+        to: orderNotifyEmail(),
+        subject: `Bandit Wire lead: ${body.company || body.name || "quote request"}`,
+        text: notification.text,
+        html: wrapEmailHtml("Lead notification", `<pre style="white-space:pre-wrap;font-family:inherit;">${notification.text}</pre>`),
+        tags: ["lead-request"],
+      });
+    } catch (error) {
+      console.error("lead notification email failed", error);
+    }
+
+    try {
+      await syncLeadToAttio({
+        email: body.email || leadRow?.email,
+        name: body.name || leadRow?.name,
+        phone: body.phone || leadRow?.phone,
+        companyName: body.company || leadRow?.company,
+        note: {
+          formType: body.form_type || leadRow?.form_type || "quote_request",
+          balerType: body.equipment_type || leadRow?.equipment_type || null,
+          wireSpecs: body.product_type || leadRow?.product_type || null,
+          quantity: body.quantity || leadRow?.quantity || null,
+          notes: body.issue_description || leadRow?.issue_description || null,
+          taxExemption,
+          customerName: body.name || leadRow?.name,
+          customerEmail: body.email || leadRow?.email,
+          companyName: body.company || leadRow?.company,
+          phone: body.phone || leadRow?.phone,
+          city: body.city || leadRow?.city,
+          state: body.state || leadRow?.state,
+        },
+      });
+    } catch (error) {
+      console.error("Attio lead sync failed", error);
     }
 
     // ---------- 3. Forward to n8n (best-effort) ----------
