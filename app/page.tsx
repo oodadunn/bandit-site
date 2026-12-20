@@ -137,7 +137,7 @@ export default function HomePage() {
           <div>
             <h2 className="text-2xl font-black text-white mb-2">Shop published retail prices or request a quote</h2>
             <p className="text-sm text-gray-400 max-w-xl">
-              Single-loop catalog prices are $1.90/lb under a full pallet and $1.76/lb at full-pallet quantity, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders.
+              Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

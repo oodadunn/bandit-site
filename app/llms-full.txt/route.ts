@@ -21,10 +21,12 @@ export function GET() {
 - ${BRAND.siteUrl}
 
 ## Retail pricing
-- Under-pallet tier (quantity below bundles per gaylord): $1.90 / lb. Bundle price = round(weight_lb × 1.90, cents).
-- Full-pallet tier (quantity at or above bundles per gaylord): $1.76 / lb. Bundle price = round(weight_lb × 1.76, cents).
-- Straight-bundle SKUs without a gaylord count use the under-pallet rate.
+- Customers buy by the bundle and by the pallet.
+- Each SKU lists an under-pallet bundle price and, when a gaylord count exists, a full-pallet bundle price plus the full-pallet total.
+- Full-pallet pricing applies when quantity is at or above that SKU's bundles per gaylord.
+- Straight-bundle SKUs without a gaylord count use the under-pallet bundle price.
 - Prices are before freight.
+- Minimum order is 5 bundles per SKU.
 
 ## SKU table
 ${skuTable}

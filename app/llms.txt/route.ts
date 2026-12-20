@@ -2,7 +2,7 @@ import { BRAND } from "@/lib/brand";
 
 export function GET() {
   const body = `# Bandit Wire
-> ${BRAND.legalName} sells galvanized single-loop bale ties (118 SKUs, 11–15 ga incl. half gauges, 7–22 ft) and stump/auto-tie wire spools for horizontal balers. Baler sales, leasing and repair are secondary services. Single-loop catalog SKUs have published online retail pricing: $1.90/lb under a full pallet and $1.76/lb at full-pallet quantity. Checkout accepts credit card and ACH Direct Debit for one-time orders and recurring auto-delivery. Recurring customers receive a reminder 7 days before every shipment with a 1-click postpone option.
+> ${BRAND.legalName} sells galvanized single-loop bale ties (118 SKUs, 11–15 ga incl. half gauges, 7–22 ft) and stump/auto-tie wire spools for horizontal balers. Baler sales, leasing and repair are secondary services. Single-loop catalog SKUs have published online retail prices per bundle and per full pallet. Checkout accepts credit card and ACH Direct Debit for one-time orders and recurring auto-delivery. Recurring customers receive a reminder 7 days before every shipment with a 1-click postpone option.
 
 ## Shop
 - [Single-loop bale ties catalog](${BRAND.siteUrl}/wire/order): all SKUs with gauge, length, ties per bundle, bundle weight, bundles per gaylord, and retail prices

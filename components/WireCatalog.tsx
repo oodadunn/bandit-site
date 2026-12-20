@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ALL_COUNTS, ALL_GAUGES, ALL_LENGTHS, PRIMARY_GAUGES, filterWireCatalog, type WireSku } from "@/lib/wire-catalog";
-import { MIN_BUNDLES_PER_SKU, RETAIL_RATE_COPY } from "@/lib/pricing";
+import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
 import { RetailPriceStack } from "@/components/RetailPrice";
+import SkuOrderPresets from "@/components/SkuOrderPresets";
 
 type Props = {
   initialGauge?: number | null;
@@ -71,8 +72,7 @@ export default function WireCatalog({
             onChange={setCount}
           />
           <p className="text-xs text-gray-500">
-            {rows.length} matching SKU{rows.length === 1 ? "" : "s"} · {MIN_BUNDLES_PER_SKU}-bundle minimum per size ·{" "}
-            {RETAIL_RATE_COPY.underPallet} · {RETAIL_RATE_COPY.fullPallet}
+            {rows.length} matching SKU{rows.length === 1 ? "" : "s"} · {MIN_BUNDLES_PER_SKU}-bundle minimum per size · prices shown per bundle and per full pallet
           </p>
         </div>
       )}
@@ -88,6 +88,7 @@ export default function WireCatalog({
               <th className="px-4 py-3 font-semibold">Weight</th>
               <th className="px-4 py-3 font-semibold">Gaylord / pallet</th>
               <th className="px-4 py-3 font-semibold">Retail price</th>
+              <th className="px-4 py-3 font-semibold">Quick quantity</th>
             </tr>
           </thead>
           <tbody>
@@ -105,6 +106,9 @@ export default function WireCatalog({
                 <td className="px-4 py-3 text-gray-300">{p.packaging}</td>
                 <td className="px-4 py-3">
                   <RetailPriceStack product={p} />
+                </td>
+                <td className="px-4 py-3 min-w-[220px]">
+                  <SkuOrderPresets product={p} />
                 </td>
               </tr>
             ))}

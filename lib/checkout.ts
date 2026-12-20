@@ -85,14 +85,14 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
   | { ok: true; url: string; id: string }
   | { ok: false; status: number; error: string }
 > {
+  const mode = body.mode === "subscription" ? "subscription" : "payment";
+  const parsed = normalizeCheckoutItems(body.items);
+  if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
+
   const stripe = getStripe();
   if (!stripe) {
     return { ok: false, status: 503, error: "Checkout is unavailable until Stripe is configured." };
   }
-
-  const mode = body.mode === "subscription" ? "subscription" : "payment";
-  const parsed = normalizeCheckoutItems(body.items);
-  if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
 
   const customWeeks = body.customWeeks ?? body.custom_weeks ?? null;
   const recurring = mode === "subscription" ? resolveRecurringInterval(body.cadence, customWeeks) : null;

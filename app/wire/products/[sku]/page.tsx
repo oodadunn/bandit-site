@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteImage from "@/components/SiteImage";
 import JsonLd from "@/components/JsonLd";
 import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
-import { formatUsdFromCents, FREIGHT_CHECKOUT_NOTE, MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
-import { RetailPriceStack } from "@/components/RetailPrice";
+import { MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
+import ProductOrderPanel from "@/components/ProductOrderPanel";
 import { AUTHENTIC_IMAGES } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
@@ -91,18 +90,7 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
               </div>
             ))}
           </dl>
-          <div className="card-dark mb-6">
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Published retail price</p>
-            <RetailPriceStack product={product} />
-            <p className="text-xs text-gray-500 mt-3">
-              Under-pallet bundle: {formatUsdFromCents(quote.underPalletUnitCents)}. Quantity at or above a full gaylord uses the full-pallet bundle rate.
-            </p>
-          </div>
-          <p className="text-sm text-gray-400 mb-6">{FREIGHT_CHECKOUT_NOTE}</p>
-          <div className="flex flex-wrap gap-3">
-            <Link href={`/wire/order?sku=${product.sku}`} className="btn-primary">Order this SKU</Link>
-            <Link href="/wire/order" className="btn-secondary">Back to catalog</Link>
-          </div>
+          <ProductOrderPanel product={product} />
         </div>
       </div>
     </div>

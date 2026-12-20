@@ -1,17 +1,17 @@
 /**
- * Public customer retail pricing for single-loop catalog SKUs.
+ * Customer retail pricing for single-loop catalog SKUs.
  *
- * Rates are published customer prices per pound. Checkout always recomputes
- * unit amounts on the server from catalog weight and quantity.
+ * Checkout always recomputes unit amounts on the server from catalog weight
+ * and quantity. Customer-facing copy shows bundle and pallet prices only.
  */
 import { getStumpSpool, getWireSku, type WireSku } from "@/lib/wire-catalog";
 
 export const MIN_BUNDLES_PER_SKU = 5;
 export const MAX_BUNDLES_PER_SKU = 999;
 
-/** Under-pallet retail rate: $1.90 / lb */
+/** Internal under-pallet factor used only to compute bundle prices. */
 export const UNDER_PALLET_RATE_PER_LB = 1.9;
-/** Full-pallet retail rate: $1.76 / lb */
+/** Internal full-pallet factor used only to compute bundle prices. */
 export const FULL_PALLET_RATE_PER_LB = 1.76;
 
 export type BundleTier = "under_pallet" | "full_pallet";
@@ -111,7 +111,57 @@ export function isPalletDiscountEnabled(): boolean {
 export const FREIGHT_CHECKOUT_NOTE =
   "Wire prices are before freight. LTL freight is confirmed prior to dispatch or billed on a custom freight quote. Use Request Quote for custom freight, stump wire, or multi-pallet quotes.";
 
-export const RETAIL_RATE_COPY = {
-  underPallet: "$1.90 / lb under a full pallet",
-  fullPallet: "$1.76 / lb at full-pallet quantity",
-} as const;
+export function clampBundleQuantity(quantity: number): number {
+  const qty = Math.floor(Number(quantity));
+  if (!Number.isFinite(qty)) return MIN_BUNDLES_PER_SKU;
+  return Math.min(MAX_BUNDLES_PER_SKU, Math.max(MIN_BUNDLES_PER_SKU, qty));
+}
+
+export type QuantityPreset = {
+  quantity: number;
+  label: string;
+  savingsCents: number | null;
+};
+
+export function quantityPresetsForSku(product: WireSku): QuantityPreset[] {
+  if (product.bundlesPerGaylord != null && product.bundlesPerGaylord > 0) {
+    const palletQty = product.bundlesPerGaylord;
+    const under = retailQuoteForSku(product, MIN_BUNDLES_PER_SKU);
+    const onePallet = retailQuoteForSku(product, palletQty);
+    const twoPalletQty = Math.min(MAX_BUNDLES_PER_SKU, palletQty * 2);
+    const twoPallet = retailQuoteForSku(product, twoPalletQty);
+    const onePalletSavings =
+      under.underPalletUnitCents * palletQty - (onePallet.fullPalletTotalCents ?? onePallet.lineTotalCents);
+    const twoPalletSavings =
+      under.underPalletUnitCents * twoPalletQty - twoPallet.lineTotalCents;
+    return [
+      { quantity: MIN_BUNDLES_PER_SKU, label: `${MIN_BUNDLES_PER_SKU} Bundles`, savingsCents: null },
+      {
+        quantity: palletQty,
+        label: `1 Pallet (${palletQty} bundles)`,
+        savingsCents: onePalletSavings > 0 ? onePalletSavings : null,
+      },
+      {
+        quantity: twoPalletQty,
+        label: `2 Pallets (${twoPalletQty} bundles)`,
+        savingsCents: twoPalletSavings > 0 ? twoPalletSavings : null,
+      },
+    ];
+  }
+
+  return [
+    { quantity: MIN_BUNDLES_PER_SKU, label: `${MIN_BUNDLES_PER_SKU} Bundles`, savingsCents: null },
+    { quantity: 10, label: "10 Bundles", savingsCents: null },
+    { quantity: 20, label: "20 Bundles", savingsCents: null },
+  ];
+}
+
+export function palletUnlockNudge(product: WireSku, quantity: number): string | null {
+  if (product.bundlesPerGaylord == null || product.bundlesPerGaylord <= 0) return null;
+  const qty = Math.floor(quantity);
+  if (qty >= product.bundlesPerGaylord) return null;
+  const needed = product.bundlesPerGaylord - Math.max(0, qty);
+  const palletQuote = retailQuoteForSku(product, product.bundlesPerGaylord);
+  const bundlePrice = formatUsdFromCents(palletQuote.unitAmountCents);
+  return `Add ${needed} more bundle${needed === 1 ? "" : "s"} to unlock full-pallet pricing (${bundlePrice}/bundle)`;
+}

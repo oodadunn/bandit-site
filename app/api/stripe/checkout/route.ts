@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCheckoutSession, type CheckoutRequestBody } from "@/lib/checkout";
-import { isStripeConfigured, stripeNotConfiguredResponse } from "@/lib/stripe";
+import { isStripeConfigured } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  if (!isStripeConfigured()) {
-    return NextResponse.json(stripeNotConfiguredResponse(), { status: 503 });
-  }
-
   const body = (await request.json().catch(() => ({}))) as CheckoutRequestBody;
   const session = await createCheckoutSession(body);
   if (!session.ok) {

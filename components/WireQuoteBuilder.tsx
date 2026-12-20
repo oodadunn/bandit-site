@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AUTO_DELIVERY_CADENCES, AUTO_DELIVERY_COPY, type AutoDeliveryCadence } from "@/lib/auto-delivery";
 import {
+  clampBundleQuantity,
   formatUsdFromCents,
   FREIGHT_CHECKOUT_NOTE,
   MIN_BUNDLES_PER_SKU,
@@ -11,11 +12,19 @@ import {
 import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
 import { ActiveLinePrice } from "@/components/RetailPrice";
+import QuantityPresets from "@/components/QuantityPresets";
 
 type Line = { sku: string; quantity: number };
 
-export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }) {
-  const start = initialSku && getWireSku(initialSku) ? [{ sku: initialSku, quantity: MIN_BUNDLES_PER_SKU }] : [];
+export default function WireQuoteBuilder({
+  initialSku,
+  initialQty,
+}: {
+  initialSku?: string;
+  initialQty?: number;
+}) {
+  const startQty = clampBundleQuantity(initialQty ?? MIN_BUNDLES_PER_SKU);
+  const start = initialSku && getWireSku(initialSku) ? [{ sku: initialSku, quantity: startQty }] : [];
   const [lines, setLines] = useState<Line[]>(start);
   const [skuPick, setSkuPick] = useState(initialSku ?? WIRE_CATALOG[0]?.sku ?? "");
   const [fulfillment, setFulfillment] = useState<"one_time" | "recurring">("one_time");
@@ -58,7 +67,9 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
         const raw = sessionStorage.getItem("bandit-wire-quick-order");
         if (!raw) return;
         const parsed = JSON.parse(raw) as { sku: string; quantity: number }[];
-        if (Array.isArray(parsed) && parsed.length) setLines(parsed);
+        if (Array.isArray(parsed) && parsed.length) {
+          setLines(parsed.map((line) => ({ sku: line.sku, quantity: clampBundleQuantity(line.quantity) })));
+        }
       } catch {
         // ignore malformed quick-order payloads
       }
@@ -171,23 +182,30 @@ export default function WireQuoteBuilder({ initialSku }: { initialSku?: string }
         </div>
         <div className="space-y-2">
           {selected.map((line) => (
-            <div key={line.sku} className="flex items-center justify-between gap-3 border border-[#1F2937] rounded-lg px-3 py-2">
-              <div>
-                <div className="text-sm text-white font-mono">{line.sku}</div>
-                <div className="text-xs text-gray-500">
-                  {line.product.weightLb} lb · {line.product.packaging}
-                  {line.product.bundlesPerGaylord
-                    ? ` · full-pallet tier at ${line.product.bundlesPerGaylord} bundles`
-                    : ""}
+            <div key={line.sku} className="space-y-3 border border-[#1F2937] rounded-lg px-3 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm text-white font-mono">{line.sku}</div>
+                  <div className="text-xs text-gray-500">
+                    {line.product.weightLb} lb · {line.product.packaging}
+                    {line.product.bundlesPerGaylord
+                      ? ` · full pallet is ${line.product.bundlesPerGaylord} bundles`
+                      : ""}
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <ActiveLinePrice quote={line.quote} />
+                  <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity - 1) } : l))}>−</button>
+                  <span className="text-sm text-white w-8 text-center">{line.quantity}</span>
+                  <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity + 1) } : l))}>+</button>
+                  <button type="button" className="text-xs text-gray-500 hover:text-white" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <ActiveLinePrice quote={line.quote} />
-                <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: Math.max(MIN_BUNDLES_PER_SKU, l.quantity - 1) } : l))}>−</button>
-                <span className="text-sm text-white w-8 text-center">{line.quantity}</span>
-                <button type="button" className="btn-secondary px-3 py-1 text-xs" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: l.quantity + 1 } : l))}>+</button>
-                <button type="button" className="text-xs text-gray-500 hover:text-white" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
-              </div>
+              <QuantityPresets
+                product={line.product}
+                quantity={line.quantity}
+                onSelect={(quantity) => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(quantity) } : l))}
+              />
             </div>
           ))}
           {selected.length === 0 && <p className="text-sm text-gray-500">Add at least one SKU. Minimum {MIN_BUNDLES_PER_SKU} bundles per size.</p>}
