@@ -19,8 +19,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["Inter Mono", "monospace"],
+        sans: ["var(--font-barlow)", "system-ui", "sans-serif"],
+        display: ["var(--font-barlow-condensed)", "var(--font-barlow)", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "monospace"],
       },
       animation: {
         "pulse-green": "pulse-green 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",

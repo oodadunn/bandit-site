@@ -1,11 +1,11 @@
 export const SITE_FAQS = [
   {
     q: "What size bale tie do I need for a 60×30 vertical baler?",
-    a: "For a standard 60 × 30 × 48 in vertical bale, 14 ft single-loop ties are typical. Tie length follows bale height and depth, not width. Confirm with the baler manual or the label on your current bundle.",
+    a: "For a standard 60 × 30 × 48 in vertical bale, 14 ft single-loop ties are typical, usually 4–5 ties per bale wrapped in one direction only. Tie length follows bale height and depth, not width. Confirm with the baler manual or the label on your current bundle.",
   },
   {
     q: "What size bale tie do I need for a 72×30 vertical baler?",
-    a: "A standard 72 × 30 × 48 in bale also typically uses 14 ft ties. Width changes how wide the bale is, but vertical ties wrap height and depth. Confirm the length with the measuring formula or your current wire label.",
+    a: "A standard 72 × 30 × 48 in bale also typically uses 14 ft ties, usually 5–6 ties per bale wrapped in one direction only. Width changes how wide the bale is, but vertical ties wrap height and depth. Confirm the length with the measuring formula or your current wire label.",
   },
   {
     q: "How do I measure a single-loop bale tie?",

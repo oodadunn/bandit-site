@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 
 export default function FaqPage() {
   return (
-    <div className="bg-[#0A0A0A] py-16">
+    <div className="bg-[var(--bg-primary)] py-16">
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "FAQ", path: "/faq" }])} />
       <JsonLd data={faqJsonLd(SITE_FAQS)} />
       <div className="container-site max-w-3xl">
-        <h1 className="text-4xl font-black text-white mb-8">Baling wire FAQ</h1>
+        <h1 className="font-display text-4xl text-[var(--text-primary)] mb-8">Baling wire FAQ</h1>
         <FaqList faqs={SITE_FAQS} />
       </div>
     </div>

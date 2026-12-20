@@ -1,16 +1,56 @@
-/** Authentic assets already in the repo. Future verified photos can replace slot sources. */
+/** Editorial Bandit Wire photography served from /public/images/bandit. */
+export const BANDIT_PHOTOS = {
+  hero: {
+    src: "/images/bandit/hero-baler-wire-editorial.png",
+    alt: "Green vertical baler beside two wire-tied cardboard bales on pallets in a bright warehouse",
+    width: 1280,
+    height: 720,
+  },
+  baler60x30: {
+    src: "/images/bandit/vertical-baler-60x30.png",
+    alt: "Dark gray 60 by 30 inch vertical downstroke baler in a clean warehouse",
+    width: 1152,
+    height: 864,
+  },
+  baler72x30: {
+    src: "/images/bandit/vertical-baler-72x30.png",
+    alt: "Green 72 by 30 inch wide-mouth vertical baler next to a wire-tied cardboard bale on a pallet",
+    width: 1152,
+    height: 864,
+  },
+  horizontalAutotie: {
+    src: "/images/bandit/horizontal-autotie-baler.png",
+    alt: "Horizontal auto-tie baler ejecting a long cardboard bale secured with wire",
+    width: 1152,
+    height: 864,
+  },
+  singleLoopBundle: {
+    src: "/images/bandit/single-loop-wire-bundle.png",
+    alt: "Coil of galvanized single-loop bale ties with formed loops on a concrete surface",
+    width: 1152,
+    height: 864,
+  },
+  palletShipping: {
+    src: "/images/bandit/wire-pallet-stump-shipping.png",
+    alt: "Pallet of galvanized bale-tie coils beside a black annealed stump wire spool in a warehouse",
+    width: 1152,
+    height: 864,
+  },
+} as const;
+
+/** Authentic product close-ups already in the repo. */
 export const AUTHENTIC_IMAGES = {
   tieBundle: {
-    src: "/wire/galvanized-tie-bundle-approved.png",
-    alt: "Galvanized single-loop bale tie bundle",
-    width: 1254,
-    height: 1254,
+    src: BANDIT_PHOTOS.singleLoopBundle.src,
+    alt: BANDIT_PHOTOS.singleLoopBundle.alt,
+    width: BANDIT_PHOTOS.singleLoopBundle.width,
+    height: BANDIT_PHOTOS.singleLoopBundle.height,
   },
   wrappedBundle: {
-    src: "/wire/wrapped-tie-bundle-approved.png",
-    alt: "Wrapped bundle of galvanized single-loop bale ties",
-    width: 1254,
-    height: 1254,
+    src: BANDIT_PHOTOS.singleLoopBundle.src,
+    alt: BANDIT_PHOTOS.singleLoopBundle.alt,
+    width: BANDIT_PHOTOS.singleLoopBundle.width,
+    height: BANDIT_PHOTOS.singleLoopBundle.height,
   },
   singleTie: {
     src: "/wire/single-tie-approved.png",
@@ -29,41 +69,36 @@ export type ImageSlotId =
 
 export const IMAGE_SLOTS: Record<
   ImageSlotId,
-  { id: ImageSlotId; label: string; alt: string; aspect: string; futurePath: string }
+  { id: ImageSlotId; src: string; alt: string; aspect: "4/3" | "16/9" }
 > = {
   "baler-60x30": {
     id: "baler-60x30",
-    label: "60×30 vertical baler photo",
-    alt: "60×30 vertical baler with a tied cardboard bale",
-    aspect: "4 / 3",
-    futurePath: "/images/verified-60x30-vertical-baler.jpg",
+    src: BANDIT_PHOTOS.baler60x30.src,
+    alt: BANDIT_PHOTOS.baler60x30.alt,
+    aspect: "4/3",
   },
   "baler-72x30": {
     id: "baler-72x30",
-    label: "72×30 vertical baler photo",
-    alt: "72×30 vertical baler producing a wide cardboard bale secured with bale ties",
-    aspect: "4 / 3",
-    futurePath: "/images/verified-72x30-vertical-baler.jpg",
+    src: BANDIT_PHOTOS.baler72x30.src,
+    alt: BANDIT_PHOTOS.baler72x30.alt,
+    aspect: "4/3",
   },
   "horizontal-autotie-stump": {
     id: "horizontal-autotie-stump",
-    label: "Horizontal auto-tie baler and stump wire photo",
-    alt: "Horizontal auto-tie baler fed by a stump wire spool",
-    aspect: "16 / 9",
-    futurePath: "/images/verified-horizontal-autotie-stump-wire.jpg",
+    src: BANDIT_PHOTOS.horizontalAutotie.src,
+    alt: BANDIT_PHOTOS.horizontalAutotie.alt,
+    aspect: "4/3",
   },
   "single-loop-anatomy": {
     id: "single-loop-anatomy",
-    label: "Single-loop tie anatomy photo",
-    alt: "Single-loop bale tie showing the looped end and straight end",
-    aspect: "3 / 1",
-    futurePath: "/images/verified-single-loop-bale-tie.jpg",
+    src: BANDIT_PHOTOS.singleLoopBundle.src,
+    alt: BANDIT_PHOTOS.singleLoopBundle.alt,
+    aspect: "4/3",
   },
   "pallet-freight": {
     id: "pallet-freight",
-    label: "Pallet and freight photo",
-    alt: "Palletized bundles of galvanized bale ties ready for freight delivery",
-    aspect: "3 / 2",
-    futurePath: "/images/verified-bale-tie-pallet-freight.jpg",
+    src: BANDIT_PHOTOS.palletShipping.src,
+    alt: BANDIT_PHOTOS.palletShipping.alt,
+    aspect: "4/3",
   },
 };
