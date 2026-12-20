@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ALL_GAUGES, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { RetailPriceStack } from "@/components/RetailPrice";
+import SkuOrderPresets from "@/components/SkuOrderPresets";
 
 export default function SkuSpecTables() {
   return (
@@ -10,7 +12,7 @@ export default function SkuSpecTables() {
           <section key={gauge} id={`gauge-${gauge}`}>
             <h2 className="text-2xl font-black text-white mb-2">{gauge} ga galvanized single-loop ties</h2>
             <p className="text-sm text-gray-400 mb-3">
-              Scan every {gauge} ga SKU by length, ties per bundle, bundle weight, and gaylord quantity.
+              Scan every {gauge} ga SKU by length, ties per bundle, bundle weight, gaylord quantity, and published retail price.
             </p>
             <div className="overflow-x-auto rounded-xl border border-[#1F2937]">
               <table className="w-full text-sm">
@@ -23,6 +25,8 @@ export default function SkuSpecTables() {
                     <th scope="col" className="px-4 py-3">Ties / bundle</th>
                     <th scope="col" className="px-4 py-3">Weight / bundle (lb)</th>
                     <th scope="col" className="px-4 py-3">Bundles / gaylord</th>
+                    <th scope="col" className="px-4 py-3">Retail price</th>
+                    <th scope="col" className="px-4 py-3">Quick quantity</th>
                     <th scope="col" className="px-4 py-3">Action</th>
                   </tr>
                 </thead>
@@ -38,7 +42,13 @@ export default function SkuSpecTables() {
                       <td className="px-4 py-3 text-gray-300">{p.weightLb}</td>
                       <td className="px-4 py-3 text-gray-300">{p.bundlesPerGaylord ?? "Straight bundle"}</td>
                       <td className="px-4 py-3">
-                        <Link href={`/wire/order?sku=${p.sku}`} className="text-xs text-[#39FF14] hover:underline">Quote</Link>
+                        <RetailPriceStack product={p} />
+                      </td>
+                      <td className="px-4 py-3 min-w-[220px]">
+                        <SkuOrderPresets product={p} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link href={`/wire/order?sku=${p.sku}`} className="text-xs text-[#39FF14] hover:underline">Order</Link>
                         {" · "}
                         <Link href={`/reorder`} className="text-xs text-gray-400 hover:text-white">Reorder</Link>
                       </td>

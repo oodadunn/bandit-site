@@ -135,14 +135,14 @@ export default function HomePage() {
       <section className="py-16 bg-[#050505]">
         <div className="container-site card-dark flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <h2 className="text-2xl font-black text-white mb-2">Need a delivered quote?</h2>
+            <h2 className="text-2xl font-black text-white mb-2">Shop published retail prices or request a quote</h2>
             <p className="text-sm text-gray-400 max-w-xl">
-              Pricing is quote-on-request until live checkout is turned on. Tell us the SKUs, quantities, and ship-to, and we will confirm freight and the final total.
+              Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/quote" className="btn-primary">Get a Quote</Link>
-            <Link href="/services" className="btn-secondary">Baler Services</Link>
+            <Link href="/wire/order" className="btn-primary">Shop catalog</Link>
+            <Link href="/quote" className="btn-secondary">Get a Quote</Link>
           </div>
         </div>
       </section>

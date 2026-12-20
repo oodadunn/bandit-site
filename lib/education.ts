@@ -45,7 +45,7 @@ export const SITE_FAQS = [
   },
   {
     q: "How does recurring delivery and the 1-week postpone notice work?",
-    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Bandit Wire emails you 1 week before every shipment so you can postpone with one click. If you do nothing, the order is prepared to ship on the saved schedule.",
+    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Pay with credit card or ACH Direct Debit. Bandit Wire emails you 7 days before every shipment so you can postpone with one click. If you do nothing, the order ships automatically using your saved payment method.",
   },
   {
     q: "Do I need a liftgate for delivery?",

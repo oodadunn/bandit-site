@@ -20,7 +20,8 @@ export default function ReorderGuidePage() {
       <ImageSlot slot="pallet-freight" />
       <p>Open Quick Reorder to reload the last SKUs on this device or review account order history. Choose one-time or recurring delivery with Bi-Weekly, Monthly, Quarterly, or Custom cadence.</p>
       <p>{AUTO_DELIVERY_COPY.reminder}</p>
-      <p>{AUTO_DELIVERY_COPY.paymentPending}</p>
+      <p>{AUTO_DELIVERY_COPY.paymentReady}</p>
+      <p>Catalog checkout accepts credit card and ACH Direct Debit. Request Quote stays available for custom freight, stump wire, and multi-pallet orders.</p>
     </GuideShell>
   );
 }
