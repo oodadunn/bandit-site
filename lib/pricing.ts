@@ -3,16 +3,71 @@
  *
  * Checkout always recomputes unit amounts on the server from catalog weight
  * and quantity. Customer-facing copy shows bundle and pallet prices only.
+ *
+ * Published retail rates come from the private pricing engine when available.
+ * Fallback defaults stay deterministic when Supabase is not configured.
  */
 import { getStumpSpool, getWireSku, type WireSku } from "@/lib/wire-catalog";
 
 export const MIN_BUNDLES_PER_SKU = 5;
 export const MAX_BUNDLES_PER_SKU = 999;
 
-/** Internal under-pallet factor used only to compute bundle prices. */
+/** Fallback under-pallet retail factor used only to compute bundle prices. */
 export const UNDER_PALLET_RATE_PER_LB = 1.9;
-/** Internal full-pallet factor used only to compute bundle prices. */
+/** Fallback full-pallet retail factor used only to compute bundle prices. */
 export const FULL_PALLET_RATE_PER_LB = 1.76;
+
+export type SkuRetailOverride = {
+  underPalletUnitCents?: number;
+  fullPalletUnitCents?: number;
+};
+
+export type PublishedRetailSnapshot = {
+  underPalletRetailPerLb: number;
+  fullPalletRetailPerLb: number;
+  stumpRetailPerSpool: number | null;
+  boxRetailPer100lb: number | null;
+  skuOverrides: Record<string, SkuRetailOverride>;
+  source: "published" | "fallback";
+  effectiveDate: string | null;
+};
+
+const FALLBACK_SNAPSHOT: PublishedRetailSnapshot = {
+  underPalletRetailPerLb: UNDER_PALLET_RATE_PER_LB,
+  fullPalletRetailPerLb: FULL_PALLET_RATE_PER_LB,
+  stumpRetailPerSpool: null,
+  boxRetailPer100lb: null,
+  skuOverrides: {},
+  source: "fallback",
+  effectiveDate: null,
+};
+
+let activeSnapshot: PublishedRetailSnapshot = { ...FALLBACK_SNAPSHOT, skuOverrides: {} };
+
+export function getFallbackRetailSnapshot(): PublishedRetailSnapshot {
+  return { ...FALLBACK_SNAPSHOT, skuOverrides: {} };
+}
+
+export function getActiveRetailSnapshot(): PublishedRetailSnapshot {
+  return activeSnapshot;
+}
+
+/** Apply published customer retail rates. Never pass vendor cost or margin here. */
+export function applyRetailSnapshot(snapshot: PublishedRetailSnapshot | null | undefined): void {
+  if (!snapshot) {
+    activeSnapshot = getFallbackRetailSnapshot();
+    return;
+  }
+  activeSnapshot = {
+    underPalletRetailPerLb: snapshot.underPalletRetailPerLb || UNDER_PALLET_RATE_PER_LB,
+    fullPalletRetailPerLb: snapshot.fullPalletRetailPerLb || FULL_PALLET_RATE_PER_LB,
+    stumpRetailPerSpool: snapshot.stumpRetailPerSpool ?? null,
+    boxRetailPer100lb: snapshot.boxRetailPer100lb ?? null,
+    skuOverrides: snapshot.skuOverrides ?? {},
+    source: snapshot.source,
+    effectiveDate: snapshot.effectiveDate ?? null,
+  };
+}
 
 export type BundleTier = "under_pallet" | "full_pallet";
 
@@ -50,19 +105,29 @@ export function bundleTier(quantity: number, bundlesPerGaylord: number | null): 
 }
 
 export function ratePerLbForTier(tier: BundleTier): number {
-  return tier === "full_pallet" ? FULL_PALLET_RATE_PER_LB : UNDER_PALLET_RATE_PER_LB;
+  const snapshot = getActiveRetailSnapshot();
+  return tier === "full_pallet" ? snapshot.fullPalletRetailPerLb : snapshot.underPalletRetailPerLb;
+}
+
+function skuUnitCents(product: WireSku, tier: BundleTier): number {
+  const snapshot = getActiveRetailSnapshot();
+  const override = snapshot.skuOverrides[product.sku];
+  if (tier === "full_pallet") {
+    if (override?.fullPalletUnitCents != null) return override.fullPalletUnitCents;
+    return unitAmountCentsForWeight(product.weightLb, snapshot.fullPalletRetailPerLb);
+  }
+  if (override?.underPalletUnitCents != null) return override.underPalletUnitCents;
+  return unitAmountCentsForWeight(product.weightLb, snapshot.underPalletRetailPerLb);
 }
 
 export function retailQuoteForSku(product: WireSku, quantity: number): RetailQuote {
   const qty = Math.floor(quantity);
   const tier = bundleTier(qty, product.bundlesPerGaylord);
   const ratePerLb = ratePerLbForTier(tier);
-  const unitAmountCents = unitAmountCentsForWeight(product.weightLb, ratePerLb);
-  const underPalletUnitCents = unitAmountCentsForWeight(product.weightLb, UNDER_PALLET_RATE_PER_LB);
+  const underPalletUnitCents = skuUnitCents(product, "under_pallet");
   const fullPalletUnitCents =
-    product.bundlesPerGaylord != null
-      ? unitAmountCentsForWeight(product.weightLb, FULL_PALLET_RATE_PER_LB)
-      : null;
+    product.bundlesPerGaylord != null ? skuUnitCents(product, "full_pallet") : null;
+  const unitAmountCents = tier === "full_pallet" && fullPalletUnitCents != null ? fullPalletUnitCents : underPalletUnitCents;
   const fullPalletTotalCents =
     fullPalletUnitCents != null && product.bundlesPerGaylord != null
       ? fullPalletUnitCents * product.bundlesPerGaylord

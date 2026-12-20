@@ -1,0 +1,11 @@
+name = "bandit-pricing-email-router"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+
+# Set secrets with:
+#   npx wrangler secret put VENDOR_INBOUND_SECRET
+# Optional override:
+#   INBOUND_URL defaults to https://www.banditwire.com/api/vendor-pricing/inbound
+
+[vars]
+INBOUND_URL = "https://www.banditwire.com/api/vendor-pricing/inbound"
