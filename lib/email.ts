@@ -5,12 +5,19 @@
  * structured payload so local/dev and preview deploys never crash.
  */
 
+export type EmailAttachment = {
+  filename: string;
+  content: string;
+};
+
 export type EmailPayload = {
   to: string | string[];
   subject: string;
   html: string;
   text: string;
   tags?: string[];
+  replyTo?: string;
+  attachments?: EmailAttachment[];
 };
 
 export type EmailResult = {
@@ -40,6 +47,8 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailResult> {
         to,
         subject: payload.subject,
         tags: payload.tags ?? [],
+        replyTo: payload.replyTo ?? null,
+        attachments: payload.attachments?.map((file) => file.filename) ?? [],
         text: payload.text,
       })
     );
@@ -60,6 +69,8 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailResult> {
         html: payload.html,
         text: payload.text,
         tags: payload.tags?.map((name) => ({ name, value: "bandit-wire" })),
+        ...(payload.replyTo ? { reply_to: payload.replyTo } : {}),
+        ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
       }),
     });
     const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };

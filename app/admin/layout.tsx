@@ -16,6 +16,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         body > header,
         body > footer,
         .elevenlabs-convai,
+        elevenlabs-convai,
         [data-elevenlabs] { display: none !important; }
         main.pt-16 { padding-top: 0 !important; }
       `}</style>

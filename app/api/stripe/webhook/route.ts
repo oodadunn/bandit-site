@@ -9,6 +9,8 @@ import { getSiteBaseUrl, getStripe, getStripeWebhookSecret } from "@/lib/stripe"
 import { createPostponeToken } from "@/lib/subscription-token";
 import { loadSubscriptionSummary, nextChargeUnix } from "@/lib/subscription-summary";
 import { taxExemptionFromMetadata } from "@/lib/tax-exemption";
+import { createPurchaseOrderFromCheckoutSession, createPurchaseOrderFromInvoice } from "@/lib/purchase-orders";
+import { notifyAdminOfDraftPurchaseOrder } from "@/lib/po-notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -151,6 +153,15 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   } catch (error) {
     console.error("Attio checkout sync failed", error);
   }
+
+  try {
+    const po = await createPurchaseOrderFromCheckoutSession(session);
+    if (po?.created) {
+      await notifyAdminOfDraftPurchaseOrder(po.order);
+    }
+  } catch (error) {
+    console.error("Purchase order creation after checkout failed", error);
+  }
 }
 
 async function handleInvoiceUpcoming(invoice: Stripe.Invoice) {
@@ -264,6 +275,15 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     html: wrapEmailHtml("Dispatch alert", `<pre style="white-space:pre-wrap;font-family:inherit;">${text}</pre>`),
     tags: ["invoice-paid"],
   });
+
+  try {
+    const po = await createPurchaseOrderFromInvoice(invoice);
+    if (po?.created) {
+      await notifyAdminOfDraftPurchaseOrder(po.order);
+    }
+  } catch (error) {
+    console.error("Purchase order creation after invoice.paid failed", error);
+  }
 }
 
 export async function POST(request: NextRequest) {
