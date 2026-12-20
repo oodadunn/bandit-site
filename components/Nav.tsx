@@ -13,9 +13,10 @@ const NAV_LINKS = [
       { label: "Single-Loop Bale Ties", href: "/wire/order" },
       { label: "Stump / Auto-Tie Wire", href: "/wire/stump" },
       { label: "Wire by Baler Size", href: "/wire/by-baler" },
+      { label: "Find My Wire", href: "/wire/find-my-wire" },
     ],
   },
-  { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
+  { label: "Quick Reorder", href: "/reorder" },
   { label: "Guides", href: "/resources" },
   { label: "Get a Quote", href: "/quote" },
   {
@@ -36,22 +37,22 @@ export default function Nav() {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-[#0A0A0A]/95 backdrop-blur-sm border-b border-[#1F2937]">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--bg-nav)] backdrop-blur-sm border-b border-[var(--border-default)]">
       <div className="container-site">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2.5 group">
+        <div className="flex items-center justify-between h-16 min-w-0">
+          <Link href="/" className="flex items-center gap-2.5 group min-w-0">
             <img
               src="/bandit-circle.png"
               alt="Bandit"
               width={32}
               height={32}
-              className="w-8 h-8 rounded-full transition-all duration-200 group-hover:drop-shadow-[0_0_8px_rgba(57,255,20,0.6)]"
+              className="w-8 h-8 rounded-full"
             />
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl font-black text-white tracking-tighter group-hover:text-[#39FF14] transition-colors">
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-display text-xl text-[var(--text-primary)] tracking-[0.08em]">
                 {BRAND.shortName}
               </span>
-              <span className="text-xs text-gray-500 font-mono tracking-widest">
+              <span className="text-[11px] text-[var(--text-tertiary)] uppercase tracking-[0.18em]">
                 {BRAND.wordmark}
               </span>
             </div>
@@ -67,20 +68,20 @@ export default function Nav() {
               >
                 <Link
                   href={link.href}
-                  className={`px-3 py-2 text-xs font-medium transition-colors rounded-md hover:bg-white/5 ${
-                    link.secondary ? "text-gray-500 hover:text-gray-300" : "text-gray-300 hover:text-white"
+                  className={`px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors rounded-md hover:bg-black/5 ${
+                    link.secondary ? "text-[var(--text-tertiary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {link.label}
                 </Link>
                 {link.sub && activeDropdown === link.label && (
                   <div className="absolute top-full left-0 pt-2 w-60">
-                    <div className="bg-[#111111] border border-[#1F2937] rounded-xl p-2 shadow-2xl">
+                    <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-xl p-2 shadow-lg">
                       {link.sub.map((s) => (
                         <Link
                           key={s.href}
                           href={s.href}
-                          className="block px-3 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                          className="block px-3 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-black/5 rounded-lg transition-colors"
                         >
                           {s.label}
                         </Link>
@@ -95,10 +96,10 @@ export default function Nav() {
           <div className="hidden xl:flex items-center gap-3">
             <a
               href={`tel:${BRAND.phoneTel}`}
-              className="flex items-center gap-2 text-xs text-gray-400 hover:text-[#39FF14] transition-colors"
+              className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--forest)] transition-colors"
             >
               <Phone size={14} />
-              <span className="font-mono">{BRAND.phoneDisplay}</span>
+              <span>{BRAND.phoneDisplay}</span>
             </a>
             <ThemeToggle size={14} />
             <Link href="/wire/order" className="btn-primary text-xs px-4 py-2">
@@ -115,7 +116,7 @@ export default function Nav() {
 
           <button
             onClick={() => setOpen(!open)}
-            className="lg:hidden p-2 text-gray-400 hover:text-white transition-colors"
+            className="lg:hidden p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Toggle menu"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
@@ -124,13 +125,13 @@ export default function Nav() {
       </div>
 
       {open && (
-        <div className="lg:hidden bg-[#0A0A0A] border-t border-[#1F2937] px-4 py-4 space-y-1">
+        <div className="lg:hidden bg-[var(--bg-primary)] border-t border-[var(--border-default)] px-4 py-4 space-y-1">
           {NAV_LINKS.map((link) => (
             <div key={link.label}>
               <Link
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="block px-3 py-2 text-sm text-gray-300 hover:text-white font-medium rounded-md hover:bg-white/5 transition-colors"
+                className="block px-3 py-2 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium rounded-md hover:bg-black/5 transition-colors"
               >
                 {link.label}
               </Link>
@@ -141,7 +142,7 @@ export default function Nav() {
                       key={s.href}
                       href={s.href}
                       onClick={() => setOpen(false)}
-                      className="block px-3 py-1.5 text-xs text-gray-400 hover:text-white rounded-md hover:bg-white/5 transition-colors"
+                      className="block px-3 py-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-md hover:bg-black/5 transition-colors"
                     >
                       {s.label}
                     </Link>
@@ -152,7 +153,7 @@ export default function Nav() {
           ))}
           <div className="pt-3 flex flex-col gap-2">
             <div className="flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-gray-400">Theme</span>
+              <span className="text-xs text-[var(--text-secondary)]">Theme</span>
               <ThemeToggle />
             </div>
             <a href={`tel:${BRAND.phoneTel}`} className="btn-secondary text-sm">

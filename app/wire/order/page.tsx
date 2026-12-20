@@ -3,12 +3,14 @@ import WireCatalog from "@/components/WireCatalog";
 import WireQuoteBuilder from "@/components/WireQuoteBuilder";
 import SkuSpecTables from "@/components/SkuSpecTables";
 import QuickOrderBySku from "@/components/QuickOrderBySku";
-import SiteImage from "@/components/SiteImage";
+import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
-import { WIRE_CATALOG } from "@/lib/wire-catalog";
-import { AUTHENTIC_IMAGES } from "@/lib/images";
+import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
+import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
-import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { retailQuoteForSku } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Single-Loop Galvanized Bale Ties — 118 SKUs",
@@ -26,10 +28,24 @@ export default async function WireOrderPage({
   const length = params.length ? Number(params.length) : null;
   const count = params.count ? Number(params.count) : null;
   const qty = params.qty ? Number(params.qty) : undefined;
+  await ensurePublishedRetailRates();
+  const featured = getWireSku(params.sku || "1414GV125") ?? WIRE_CATALOG[0];
+  const quote = retailQuoteForSku(featured, 1);
 
   return (
-    <div className="bg-[#0A0A0A] py-16">
+    <div className="bg-[var(--bg-primary)] py-16">
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Shop Wire", path: "/wire" }, { name: "Single-loop catalog", path: "/wire/order" }])} />
+      <JsonLd
+        data={productOfferJsonLd({
+          name: `${featured.lengthLabel} × ${featured.gaugeLabel} ga galvanized single-loop bale ties`,
+          sku: featured.sku,
+          description: `${featured.tiesPerBundle} galvanized single-loop bale ties per bundle. Published prices are per bundle and per full pallet, before freight.`,
+          image: BANDIT_PHOTOS.singleLoopBundle.src,
+          url: `${BRAND.siteUrl}/wire/products/${featured.sku}`,
+          bundlePrice: (quote.underPalletUnitCents / 100).toFixed(2),
+          palletPrice: quote.fullPalletUnitCents != null ? (quote.fullPalletUnitCents / 100).toFixed(2) : null,
+        })}
+      />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -49,15 +65,30 @@ export default async function WireOrderPage({
         }}
       />
       <div className="container-site">
-        <div className="grid lg:grid-cols-2 gap-8 items-center mb-10">
-          <div>
-            <div className="badge-green mb-4">Single-Loop Bale Ties</div>
-            <h1 className="text-4xl font-black text-white mb-3">Galvanized single-loop catalog</h1>
-            <p className="text-gray-400 max-w-2xl">
-              All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight.
-            </p>
+        <div className="grid lg:grid-cols-2 gap-10 items-start mb-12 min-w-0">
+          <div className="space-y-4 min-w-0">
+            <CoverImage
+              src={BANDIT_PHOTOS.singleLoopBundle.src}
+              alt={BANDIT_PHOTOS.singleLoopBundle.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="rounded-xl"
+              priority
+            />
+            <CoverImage
+              src={BANDIT_PHOTOS.palletShipping.src}
+              alt={BANDIT_PHOTOS.palletShipping.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="rounded-xl"
+            />
           </div>
-          <SiteImage {...AUTHENTIC_IMAGES.tieBundle} className="rounded-xl" priority />
+          <div className="min-w-0" id="order-builder">
+            <p className="badge-brass mb-4">Single-Loop Bale Ties</p>
+            <h1 className="font-display text-4xl text-[var(--text-primary)] mb-3">Galvanized single-loop catalog</h1>
+            <p className="text-[var(--text-secondary)] mb-6">
+              All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, optional tax-exemption details, then checkout with card or ACH.
+            </p>
+            <WireQuoteBuilder initialSku={params.sku} initialQty={Number.isFinite(qty) ? qty : undefined} />
+          </div>
         </div>
         <div className="mb-12">
           <QuickOrderBySku />
@@ -65,16 +96,12 @@ export default async function WireOrderPage({
         <div className="mb-16">
           <SkuSpecTables />
         </div>
-        <h2 className="text-2xl font-black text-white mb-4">Filter the catalog</h2>
+        <h2 className="font-display text-2xl text-[var(--text-primary)] mb-4">Filter the catalog</h2>
         <WireCatalog
           initialGauge={Number.isFinite(gauge) ? gauge : null}
           initialLength={Number.isFinite(length) ? length : null}
           initialCount={Number.isFinite(count) ? count : null}
         />
-        <div className="mt-16" id="order-builder">
-          <h2 className="text-2xl font-black text-white mb-4">Checkout or request a quote</h2>
-          <WireQuoteBuilder initialSku={params.sku} initialQty={Number.isFinite(qty) ? qty : undefined} />
-        </div>
       </div>
     </div>
   );

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import SiteImage from "@/components/SiteImage";
+import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import { getWireSku } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
 import ProductOrderPanel from "@/components/ProductOrderPanel";
-import { AUTHENTIC_IMAGES } from "@/lib/images";
+import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
-import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
 export const dynamic = "force-dynamic";
@@ -31,22 +31,16 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
   await ensurePublishedRetailRates();
   const quote = retailQuoteForSku(product, 1);
   const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: `${product.lengthLabel} × ${product.gaugeLabel} ga galvanized single-loop bale ties (${product.tiesPerBundle} per bundle)`,
-    sku: product.sku,
-    brand: { "@type": "Brand", name: BRAND.name },
-    material: "Galvanized steel",
-    image: `${BRAND.siteUrl}${AUTHENTIC_IMAGES.wrappedBundle.src}`,
-    description: `${product.tiesPerBundle} galvanized single-loop bale ties, ${product.lengthLabel}, ${product.gaugeLabel} gauge.`,
-    offers: {
-      "@type": "AggregateOffer",
-      priceCurrency: "USD",
-      lowPrice: ((quote.fullPalletUnitCents ?? quote.underPalletUnitCents) / 100).toFixed(2),
-      highPrice: (quote.underPalletUnitCents / 100).toFixed(2),
-      offerCount: product.bundlesPerGaylord == null ? 1 : 2,
-      availability: "https://schema.org/InStock",
-    },
+    ...productOfferJsonLd({
+      name: `${product.lengthLabel} × ${product.gaugeLabel} ga galvanized single-loop bale ties (${product.tiesPerBundle} per bundle)`,
+      sku: product.sku,
+      description: `${product.tiesPerBundle} galvanized single-loop bale ties, ${product.lengthLabel}, ${product.gaugeLabel} gauge. Published prices are per bundle and per full pallet, before freight.`,
+      image: BANDIT_PHOTOS.singleLoopBundle.src,
+      url: `${BRAND.siteUrl}/wire/products/${product.sku}`,
+      bundlePrice: (quote.underPalletUnitCents / 100).toFixed(2),
+      palletPrice: quote.fullPalletUnitCents != null ? (quote.fullPalletUnitCents / 100).toFixed(2) : null,
+      palletOfferCount: product.bundlesPerGaylord == null ? 1 : 2,
+    }),
     additionalProperty: [
       { "@type": "PropertyValue", name: "Gauge", value: product.gaugeLabel },
       { "@type": "PropertyValue", name: "Length", value: String(product.lengthFt), unitText: "ft" },
@@ -59,13 +53,24 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
   };
 
   return (
-    <div className="bg-[#0A0A0A] py-16">
+    <div className="bg-[var(--bg-primary)] py-16">
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Catalog", path: "/wire/order" }, { name: product.sku, path: `/wire/products/${product.sku}` }])} />
-      <div className="container-site grid lg:grid-cols-2 gap-10 items-start">
-        <div className="space-y-4">
-          <SiteImage {...AUTHENTIC_IMAGES.wrappedBundle} className="rounded-xl" />
-          <SiteImage {...AUTHENTIC_IMAGES.singleTie} className="rounded-xl max-w-[220px] mx-auto" />
+      <div className="container-site grid lg:grid-cols-2 gap-10 items-start min-w-0">
+        <div className="space-y-4 min-w-0">
+          <CoverImage
+            src={BANDIT_PHOTOS.singleLoopBundle.src}
+            alt={BANDIT_PHOTOS.singleLoopBundle.alt}
+            sizes="(min-width: 1024px) 46vw, 90vw"
+            className="rounded-xl"
+            priority
+          />
+          <CoverImage
+            src={BANDIT_PHOTOS.palletShipping.src}
+            alt={BANDIT_PHOTOS.palletShipping.alt}
+            sizes="(min-width: 1024px) 46vw, 90vw"
+            className="rounded-xl"
+          />
         </div>
         <div>
           <div className="badge-green mb-4">Galvanized single-loop bale tie</div>

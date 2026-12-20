@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import CoverImage from "@/components/CoverImage";
 import { BALER_SIZES } from "@/lib/baler-match";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
+import { BANDIT_PHOTOS } from "@/lib/images";
 
 export const metadata: Metadata = {
   title: "Shop Baling Wire — Single-Loop Ties, Stump Wire & Baler Match",
@@ -12,15 +13,36 @@ export const metadata: Metadata = {
   alternates: { canonical: "/wire" },
 };
 
+const CARDS = [
+  {
+    href: "/wire/order",
+    title: "Single-Loop Bale Ties",
+    desc: "Filter by gauge, length, and ties per bundle. Bundle and pallet prices stay visible.",
+    photo: BANDIT_PHOTOS.singleLoopBundle,
+  },
+  {
+    href: "/wire/stump",
+    title: "Stump / Auto-Tie Wire",
+    desc: "11 & 12 GA high tensile and 10 & 11 GA black annealed spools for horizontal auto-tie balers.",
+    photo: BANDIT_PHOTOS.horizontalAutotie,
+  },
+  {
+    href: "/wire/by-baler",
+    title: "Wire by Baler Size",
+    desc: "60×30 and 72×30 vertical balers, plus OEM compatibility tables.",
+    photo: BANDIT_PHOTOS.baler60x30,
+  },
+];
+
 export default function WirePage() {
   return (
     <>
-      <section className="bg-[#0A0A0A] py-16">
+      <section className="bg-[var(--bg-primary)] py-16">
         <div className="container-site">
-          <div className="badge-green mb-4">Shop Wire</div>
-          <h1 className="text-4xl sm:text-5xl font-black text-white mb-4">Baling wire, without the scavenger hunt.</h1>
-          <p className="text-gray-400 max-w-2xl mb-8">
-            {WIRE_CATALOG.length} galvanized single-loop SKUs, stump wire for auto-tie balers, and a two-click path if you only know your baler size.
+          <p className="badge-green mb-4">Shop Wire</p>
+          <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4">Baling wire, without the scavenger hunt.</h1>
+          <p className="text-[var(--text-secondary)] max-w-2xl mb-8">
+            {WIRE_CATALOG.length} galvanized single-loop SKUs, stump wire for auto-tie balers, and a guided path if you only know your baler size.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link href="/wire/order" className="btn-primary">Browse single-loop ties</Link>
@@ -29,36 +51,38 @@ export default function WirePage() {
         </div>
       </section>
 
-      <section className="py-16 bg-[#050505]">
-        <div className="container-site grid md:grid-cols-3 gap-4">
-          {[
-            { href: "/wire/order", title: "Single-Loop Bale Ties", desc: "Filter by gauge 11/12/13/14, length, and ties per bundle. Bundle weights and gaylord quantities stay visible." },
-            { href: "/wire/stump", title: "Stump / Auto-Tie Wire", desc: "11 & 12 GA high tensile and 10 & 11 GA black annealed spools, about 1,800 lb, with fast quote requests." },
-            { href: "/wire/by-baler", title: "Wire by Baler Size", desc: "60×30 and 72×30 vertical balers up front so buyers land on matching ties quickly." },
-          ].map((card) => (
-            <Link key={card.href} href={card.href} className="card-dark hover:border-[#39FF14]/40">
-              <h2 className="text-xl font-bold text-white mb-2">{card.title}</h2>
-              <p className="text-sm text-gray-400 mb-4">{card.desc}</p>
-              <span className="text-xs text-[#39FF14] flex items-center gap-1">Open <ChevronRight size={12} /></span>
+      <section className="py-16 bg-[var(--bg-secondary)]">
+        <div className="container-site grid md:grid-cols-3 gap-6">
+          {CARDS.map((card) => (
+            <Link key={card.href} href={card.href} className="min-w-0 overflow-hidden">
+              <CoverImage src={card.photo.src} alt={card.photo.alt} sizes="(min-width: 768px) 30vw, 90vw" className="rounded-xl" />
+              <h2 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h2>
+              <p className="text-sm text-[var(--text-secondary)] mt-2">{card.desc}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="py-16 bg-[#0A0A0A]">
+      <section className="py-16 bg-[var(--bg-primary)]">
         <div className="container-site">
-          <h2 className="section-heading text-white mb-6">Vertical baler wire finder</h2>
-          <div className="grid md:grid-cols-2 gap-4">
+          <h2 className="section-heading text-[var(--text-primary)] mb-6">Vertical baler wire finder</h2>
+          <div className="grid md:grid-cols-2 gap-6">
             {BALER_SIZES.map((baler) => (
-              <Link key={baler.id} href={`/wire/by-baler/${baler.id}`} className="card-dark border-[#39FF14]/25">
-                <div className="text-3xl font-black text-[#39FF14] mb-2">{baler.label}</div>
-                <h3 className="text-white font-bold mb-2">{baler.title}</h3>
-                <p className="text-sm text-gray-400">{baler.summary}</p>
+              <Link key={baler.id} href={`/wire/by-baler/${baler.id}`} className="min-w-0 overflow-hidden">
+                <CoverImage
+                  src={baler.id === "60x30" ? BANDIT_PHOTOS.baler60x30.src : BANDIT_PHOTOS.baler72x30.src}
+                  alt={baler.id === "60x30" ? BANDIT_PHOTOS.baler60x30.alt : BANDIT_PHOTOS.baler72x30.alt}
+                  sizes="(min-width: 768px) 45vw, 90vw"
+                  className="rounded-xl"
+                />
+                <div className="font-display text-3xl text-[var(--forest)] mt-4">{baler.label}</div>
+                <h3 className="text-[var(--text-primary)] font-semibold mt-1">{baler.title}</h3>
+                <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
               </Link>
             ))}
           </div>
-          <p className="text-sm text-gray-500 mt-6">
-            Need help matching a label? Call {BRAND.phoneDisplay} or use <Link href="/wire/find-my-wire" className="text-[#39FF14] hover:underline">Find My Wire</Link>.
+          <p className="text-sm text-[var(--text-tertiary)] mt-6">
+            Need help matching a label? Call {BRAND.phoneDisplay} or use <Link href="/wire/find-my-wire" className="text-[var(--forest)] underline">Find My Wire</Link>.
           </p>
         </div>
       </section>

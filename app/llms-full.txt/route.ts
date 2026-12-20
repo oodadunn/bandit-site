@@ -1,5 +1,6 @@
 import { BRAND } from "@/lib/brand";
 import { BALER_WIRE_MATRIX, GAUGE_DIAMETERS, SITE_FAQS } from "@/lib/education";
+import { OEM_60X30, OEM_72X30, OEM_HORIZONTAL, OEM_SKU_MAP } from "@/lib/oem-compatibility";
 import { formatUsdFromCents, retailQuoteForSku } from "@/lib/pricing";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
@@ -40,6 +41,18 @@ ${GAUGE_DIAMETERS.map((g) => `${g.gauge} ga: ${g.diameter}`).join("\n")}
 
 ## Baler type matrix
 ${BALER_WIRE_MATRIX.map((r) => `${r.baler}: ${r.format}; ${r.gauge}`).join("\n")}
+
+## OEM SKU mapping
+${OEM_SKU_MAP.map((r) => `${r.category}: ${r.wireType}; ${r.gauge}; ${r.format}; ${r.tiesPerBale}. ${r.models}`).join("\n")}
+
+## 60x30 OEM compatibility
+${OEM_60X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} tie slots; ${r.recommendedWire}`).join("\n")}
+
+## 72x30 OEM compatibility
+${OEM_72X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} tie slots; ${r.recommendedWire}`).join("\n")}
+
+## Horizontal / two-ram OEM compatibility
+${OEM_HORIZONTAL.map((r) => `${r.manufacturer} ${r.models}: ${r.balerType}; ${r.recommendedWire}`).join("\n")}
 
 ## FAQ
 ${SITE_FAQS.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}

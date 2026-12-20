@@ -11,16 +11,21 @@ const config: Config = {
       colors: {
         bandit: {
           black: "#0A0A0A",
-          green: "#39FF14",
-          "green-muted": "#22C55E",
+          green: "#1f3b2e",
+          "green-muted": "#2d5643",
           grey: "#6B7280",
           "grey-light": "#F3F4F6",
           "grey-mid": "#1A1A1A",
         },
+        forest: "#1f3b2e",
+        brass: "#ab9a6f",
+        ink: "#262626",
+        paper: "#fafafa",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["Inter Mono", "monospace"],
+        sans: ["var(--font-barlow)", "system-ui", "sans-serif"],
+        display: ["var(--font-barlow-condensed)", "var(--font-barlow)", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "monospace"],
       },
       animation: {
         "pulse-green": "pulse-green 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",

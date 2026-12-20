@@ -61,3 +61,69 @@ export function howToJsonLd(opts: {
     })),
   };
 }
+
+export function productOfferJsonLd(opts: {
+  name: string;
+  sku: string;
+  description: string;
+  image: string;
+  url: string;
+  bundlePrice: string;
+  palletPrice?: string | null;
+  palletOfferCount?: number;
+}) {
+  const offers = [
+    {
+      "@type": "Offer",
+      name: "Bundle price",
+      priceCurrency: "USD",
+      price: opts.bundlePrice,
+      availability: "https://schema.org/InStock",
+      url: opts.url,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: opts.bundlePrice,
+        priceCurrency: "USD",
+        unitText: "bundle",
+      },
+    },
+  ];
+
+  if (opts.palletPrice) {
+    offers.push({
+      "@type": "Offer",
+      name: "Full pallet price",
+      priceCurrency: "USD",
+      price: opts.palletPrice,
+      availability: "https://schema.org/InStock",
+      url: opts.url,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: opts.palletPrice,
+        priceCurrency: "USD",
+        unitText: "bundle at full-pallet quantity",
+      },
+    });
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: opts.name,
+    sku: opts.sku,
+    brand: { "@type": "Brand", name: BRAND.name },
+    material: "Galvanized steel",
+    image: opts.image.startsWith("http") ? opts.image : `${BRAND.siteUrl}${opts.image}`,
+    description: opts.description,
+    url: opts.url,
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "USD",
+      lowPrice: opts.palletPrice ?? opts.bundlePrice,
+      highPrice: opts.bundlePrice,
+      offerCount: opts.palletOfferCount ?? (opts.palletPrice ? 2 : 1),
+      availability: "https://schema.org/InStock",
+      offers,
+    },
+  };
+}

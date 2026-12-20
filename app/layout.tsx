@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { unstable_noStore as noStore } from "next/cache";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import Nav from "@/components/Nav";
@@ -9,6 +10,20 @@ import { BRAND } from "@/lib/brand";
 import RetailPricingProvider from "@/components/RetailPricingProvider";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { getFallbackRetailSnapshot } from "@/lib/pricing";
+
+const barlow = Barlow({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-barlow",
+  display: "swap",
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-barlow-condensed",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
@@ -44,18 +59,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('bandit-theme');if(t!=='dark')document.documentElement.classList.add('light')}catch(e){document.documentElement.classList.add('light')}})();`,
           }}
-        />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
         />
         <script
           type="application/ld+json"
@@ -93,7 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           }}
         />
       </head>
-      <body className="antialiased">
+      <body className={`${barlow.className} antialiased`}>
         <RetailPricingProvider snapshot={retailSnapshot}>
         <Nav />
         <main className="pt-16">{children}</main>
