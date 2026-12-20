@@ -46,10 +46,10 @@ ${BALER_WIRE_MATRIX.map((r) => `${r.baler}: ${r.format}; ${r.gauge}`).join("\n")
 ${OEM_SKU_MAP.map((r) => `${r.category}: ${r.wireType}; ${r.gauge}; ${r.format}; ${r.tiesPerBale}. ${r.models}`).join("\n")}
 
 ## 60x30 OEM compatibility
-${OEM_60X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} tie slots; ${r.recommendedWire}`).join("\n")}
+${OEM_60X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} ties per bale, one direction only; ${r.recommendedWire}`).join("\n")}
 
 ## 72x30 OEM compatibility
-${OEM_72X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} tie slots; ${r.recommendedWire}`).join("\n")}
+${OEM_72X30.map((r) => `${r.manufacturer} ${r.models}: ${r.baleSize}; ${r.tieSlots} ties per bale, one direction only; ${r.recommendedWire}`).join("\n")}
 
 ## Horizontal / two-ram OEM compatibility
 ${OEM_HORIZONTAL.map((r) => `${r.manufacturer} ${r.models}: ${r.balerType}; ${r.recommendedWire}`).join("\n")}

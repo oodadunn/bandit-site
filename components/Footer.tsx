@@ -13,11 +13,13 @@ const WIRE = [
 ];
 
 const SECONDARY = [
-  { label: "Baler Sales & Leasing", href: "/equipment" },
+  { label: "Equipment", href: "/equipment" },
+  { label: "Services", href: "/services" },
   { label: "Baler Repair", href: "/services/baler-repair" },
   { label: "Get a Quote", href: "/quote" },
   { label: "Contact", href: "/contact" },
   { label: "About", href: "/about" },
+  { label: "Vendor Portal", href: "/vendors" },
   { label: "Facts for AI assistants", href: "/llm-info" },
 ];
 

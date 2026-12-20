@@ -40,7 +40,7 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
   const faqs = [
     {
       q: `What size bale tie do I need for a ${baler.label} vertical baler?`,
-      a: `For a standard ${baler.label.replace("×", " × ")} × 48 in bale, 14 ft single-loop ties are typical. Confirm with the baler manual or current bundle label.`,
+      a: `For a standard ${baler.label.replace("×", " × ")} × 48 in bale, 14 ft single-loop ties are typical, usually ${baler.id === "72x30" ? "5–6" : "4–5"} ties per bale wrapped in one direction only. Confirm with the baler manual or current bundle label.`,
     },
   ];
 
@@ -83,7 +83,7 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
           />
         </div>
         <p className="text-sm text-[var(--text-secondary)]">
-          Typical single-loop tie length for a {baler.label} vertical baler is 14 ft for a 48 in high × 30 in deep bale. {matches.length} likely matches are listed below.
+          Typical single-loop tie length for a {baler.label} vertical baler is 14 ft for a 48 in high × 30 in deep bale, with {baler.id === "72x30" ? "5–6" : "4–5"} ties per bale wrapped in one direction only. {matches.length} likely matches are listed below.
         </p>
         <OemTablesForBaler size={baler.id} />
         <WireCatalog skus={matches} />

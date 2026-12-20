@@ -14,7 +14,7 @@ const BALER_CARDS = [
   {
     href: "/wire/by-baler/72x30",
     title: "72×30 Vertical",
-    line: "Typical: 14 ft ties, 7 per bale",
+    line: "Typical: 14 ft ties, 5–6 per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {

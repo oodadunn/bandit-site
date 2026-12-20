@@ -22,7 +22,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "V-6030 / V-6030HD",
     baleSize: '60" × 30" × 48"',
     baleWeight: "900 – 1,100+ lbs",
-    tieSlots: "5–6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga or 14 ga galvanized single-loop bale ties",
   },
   {
@@ -30,7 +30,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "MP60 / MP60HD (MP60HD-10 / MP60HD-15)",
     baleSize: '60" × 30" × 48"',
     baleWeight: "950 – 1,200 lbs",
-    tieSlots: "5–6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga or 14 ga galvanized single-loop bale ties",
   },
   {
@@ -38,7 +38,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "2300HD",
     baleSize: '60" × 30" × 48"',
     baleWeight: "Up to 1,100 lbs",
-    tieSlots: "5–6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga or 14 ga galvanized single-loop bale ties",
   },
   {
@@ -46,7 +46,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "3400HD",
     baleSize: '60" × 30" × 48"',
     baleWeight: "1,000 – 1,300 lbs",
-    tieSlots: "6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga galvanized single-loop bale ties (14 ga for lighter OCC)",
   },
   {
@@ -54,7 +54,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "V63 / V63HD (V63-865)",
     baleSize: '60" × 30" × 48"',
     baleWeight: "1,000 – 1,200 lbs",
-    tieSlots: "6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga or 14 ga galvanized single-loop bale ties",
   },
   {
@@ -62,7 +62,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     models: "VB-60 / VB-60HD",
     baleSize: '60" × 30" × 48"',
     baleWeight: "900 – 1,100+ lbs",
-    tieSlots: "5–6",
+    tieSlots: "4–5",
     recommendedWire: "14 ft × 13 ga or 14 ga galvanized single-loop bale ties",
   },
 ];
@@ -73,7 +73,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     models: "V-7230 / V-7230HD",
     baleSize: '72" × 30" × 48"',
     baleWeight: "1,100 – 1,300 lbs",
-    tieSlots: "7",
+    tieSlots: "5–6",
     recommendedWire: "14 ft × 13 ga galvanized single-loop bale ties (14 ga for light OCC)",
   },
   {
@@ -81,7 +81,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     models: "MP72 / MP7230",
     baleSize: '72" × 30" × 48"',
     baleWeight: "1,100 – 1,300 lbs",
-    tieSlots: "7",
+    tieSlots: "5–6",
     recommendedWire: "14 ft × 13 ga galvanized single-loop bale ties",
   },
   {
@@ -89,7 +89,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     models: "MP7242 (extra-deep)",
     baleSize: '72" × 42" × 48"',
     baleWeight: "1,300 – 1,600 lbs",
-    tieSlots: "7",
+    tieSlots: "5–6",
     recommendedWire: "16 ft × 13 ga (or 12 ga) galvanized single-loop bale ties",
   },
   {
@@ -97,7 +97,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     models: "V72 / V73HD",
     baleSize: '72" × 30" × 48"',
     baleWeight: "Up to 1,300 lbs",
-    tieSlots: "7",
+    tieSlots: "5–6",
     recommendedWire: "14 ft × 13 ga galvanized single-loop bale ties",
   },
   {
@@ -105,7 +105,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     models: "VB-72 / VB-72HD",
     baleSize: '72" × 30" × 48"',
     baleWeight: "1,100 – 1,300 lbs",
-    tieSlots: "7",
+    tieSlots: "5–6",
     recommendedWire: "14 ft × 13 ga galvanized single-loop bale ties",
   },
 ];
@@ -160,7 +160,7 @@ export const OEM_SKU_MAP = [
     wireType: "Galvanized single-loop bale ties",
     gauge: "13 ga (heavy OCC / plastics) or 14 ga (standard OCC)",
     format: "14 ft bundles or full pallet",
-    tiesPerBale: "5–6 ties",
+    tiesPerBale: "4–5 ties, wrapped in one direction only",
   },
   {
     category: "72×30 vertical baler",
@@ -168,7 +168,7 @@ export const OEM_SKU_MAP = [
     wireType: "Galvanized single-loop bale ties",
     gauge: "13 ga recommended for wide bales",
     format: "14 ft bundles or full pallet",
-    tiesPerBale: "7 ties",
+    tiesPerBale: "5–6 ties, wrapped in one direction only",
   },
   {
     category: "Horizontal closed-end (manual tie)",
@@ -176,7 +176,7 @@ export const OEM_SKU_MAP = [
     wireType: "Galvanized single-loop bale ties",
     gauge: "12 ga or 13 ga",
     format: "14 ft (verify bale height/girth)",
-    tiesPerBale: "5–6 ties",
+    tiesPerBale: "4–5 ties, wrapped in one direction only",
   },
   {
     category: "Horizontal auto-tie and two-ram",

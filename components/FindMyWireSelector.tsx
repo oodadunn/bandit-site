@@ -21,7 +21,7 @@ const STEP1 = [
   {
     id: "72x30" as const,
     title: "Vertical 72×30",
-    line: "Typical: 14 ft ties, 7 per bale",
+    line: "Typical: 14 ft ties, 5–6 per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {
@@ -52,7 +52,7 @@ export default function FindMyWireSelector() {
       return {
         gauge: "13 ga for heavy OCC or plastics; 14 ga for standard OCC",
         length: "14 ft single-loop",
-        ties: "5–6 ties per bale",
+        ties: "4–5 ties per bale, one direction only",
         sku: "1413GV125",
         href: "/wire/order?sku=1413GV125&length=14&gauge=13",
         quoteHref: null as string | null,
@@ -63,7 +63,7 @@ export default function FindMyWireSelector() {
         return {
           gauge: "13 ga, or 12 ga for extra-dense loads",
           length: "16 ft single-loop",
-          ties: "7 ties per bale",
+          ties: "5–6 ties per bale, one direction only",
           sku: "1613GV125",
           href: "/wire/order?sku=1613GV125&length=16&gauge=13",
           quoteHref: null as string | null,
@@ -72,7 +72,7 @@ export default function FindMyWireSelector() {
       return {
         gauge: "13 ga recommended for wide bales",
         length: "14 ft single-loop",
-        ties: "7 ties per bale",
+        ties: "5–6 ties per bale, one direction only",
         sku: "1413GV125",
         href: "/wire/order?sku=1413GV125&length=14&gauge=13",
         quoteHref: null as string | null,
@@ -82,7 +82,7 @@ export default function FindMyWireSelector() {
       return {
         gauge: "12 ga or 13 ga",
         length: "14 ft single-loop (verify bale height)",
-        ties: "5–6 ties per bale",
+        ties: "4–5 ties per bale, one direction only",
         sku: "1413GV125",
         href: "/wire/order?sku=1413GV125&length=14",
         quoteHref: null as string | null,

@@ -33,6 +33,7 @@ export function OemVerticalTable({
   return (
     <section className="space-y-3 min-w-0">
       <h2 className="font-display text-2xl text-[var(--text-primary)]">{title}</h2>
+      <p className="text-sm text-[var(--text-secondary)]">Vertical bales are tied in one direction only, never bidirectional.</p>
       <TableShell caption={title}>
         <thead>
           <tr className="bg-[var(--bg-secondary)] text-left text-[var(--text-secondary)]">
@@ -40,7 +41,7 @@ export function OemVerticalTable({
             <th scope="col" className="px-4 py-3 font-semibold">Model(s)</th>
             <th scope="col" className="px-4 py-3 font-semibold">Nominal bale size</th>
             <th scope="col" className="px-4 py-3 font-semibold">Typical OCC weight</th>
-            <th scope="col" className="px-4 py-3 font-semibold">Tie slots</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Ties per bale</th>
             <th scope="col" className="px-4 py-3 font-semibold">Recommended Bandit Wire</th>
           </tr>
         </thead>
