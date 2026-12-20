@@ -7,6 +7,7 @@ import {
   type BundleTier,
 } from "@/lib/pricing";
 import { getSiteBaseUrl, getStripe } from "@/lib/stripe";
+import { parseTaxExemption, taxExemptionMetadata, type TaxExemptionInput } from "@/lib/tax-exemption";
 import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
@@ -16,7 +17,7 @@ export type CheckoutItemInput = {
   quantity?: number;
 };
 
-export type CheckoutRequestBody = {
+export type CheckoutRequestBody = TaxExemptionInput & {
   mode?: "payment" | "subscription";
   items?: CheckoutItemInput[];
   cadence?: AutoDeliveryCadence | string | null;
@@ -103,6 +104,7 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
   }
 
   const baseUrl = getSiteBaseUrl();
+  const taxExemption = parseTaxExemption(body);
   const metadata: Record<string, string> = {
     source: "banditwire.com",
     checkout_mode: mode,
@@ -113,6 +115,7 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
     cadence: mode === "subscription" ? String(body.cadence ?? "") : "one_time",
     custom_weeks: mode === "subscription" && body.cadence === "custom" ? String(customWeeks ?? "") : "",
     cadence_label: mode === "subscription" ? cadenceLabel(body.cadence, customWeeks) : "One-time",
+    ...taxExemptionMetadata(taxExemption),
   };
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = parsed.items.map((item) => ({

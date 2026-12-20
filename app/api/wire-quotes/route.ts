@@ -4,10 +4,14 @@ import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU, priceForQuantity } from "@/lib/pricing";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { BRAND } from "@/lib/brand";
+import { syncLeadToAttio } from "@/lib/attio";
+import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
+import { buildQuoteNotificationEmail } from "@/lib/order-emails";
+import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
 
 type QuoteItemInput = { productId?: string; quantity?: number };
 
-type QuoteBody = {
+type QuoteBody = TaxExemptionInput & {
   customer_name?: string;
   company?: string;
   email?: string;
@@ -93,6 +97,7 @@ export async function POST(request: NextRequest) {
     });
 
     const productSubtotal = Math.round(normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100;
+    const taxExemption = parseTaxExemption(body);
     const user = await getVerifiedUser(request);
     const email = body.email!.trim().toLowerCase();
     if (user?.email && user.email.toLowerCase() !== email) {
@@ -117,11 +122,14 @@ export async function POST(request: NextRequest) {
         delivery_zip: body.delivery_zip!.trim(),
         equipment_make: body.equipment_make?.trim() || null,
         equipment_model: body.equipment_model?.trim() || null,
-        customer_notes: [
-          body.customer_notes?.trim(),
-          body.fulfillment ? `Fulfillment: ${body.fulfillment}` : null,
-          body.cadence ? `Cadence: ${body.cadence}${body.custom_cadence ? ` (${body.custom_cadence})` : ""}` : null,
-        ].filter(Boolean).join("\n") || null,
+        customer_notes: appendTaxExemptionToNotes(
+          [
+            body.customer_notes?.trim(),
+            body.fulfillment ? `Fulfillment: ${body.fulfillment}` : null,
+            body.cadence ? `Cadence: ${body.cadence}${body.custom_cadence ? ` (${body.custom_cadence})` : ""}` : null,
+          ].filter(Boolean).join("\n") || null,
+          taxExemption
+        ),
         product_subtotal: productSubtotal,
         freight_status: "quoted_separately",
       })
@@ -167,7 +175,10 @@ export async function POST(request: NextRequest) {
       equipment_type: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
       product_type: "Bale wire",
       quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
-      issue_description: `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nFreight: quoted separately${body.customer_notes ? `\nNotes: ${body.customer_notes}` : ""}`,
+      issue_description: appendTaxExemptionToNotes(
+        `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nFreight: quoted separately${body.customer_notes ? `\nNotes: ${body.customer_notes}` : ""}`,
+        taxExemption
+      ),
     }).select("id").single();
 
     const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL;
@@ -196,6 +207,61 @@ export async function POST(request: NextRequest) {
       } catch (error) {
         console.error("wire quote webhook failed", error);
       }
+    }
+
+    const notification = buildQuoteNotificationEmail({
+      title: "New Bandit Wire quote request",
+      taxExemption,
+      lines: [
+        `Quote / order id: ${orderId ?? lead?.id ?? "pending"}`,
+        `Customer: ${body.customer_name} <${email}>`,
+        `Company: ${body.company}`,
+        body.phone ? `Phone: ${body.phone}` : null,
+        `Ship to: ${[body.delivery_address, body.delivery_city, body.delivery_state, body.delivery_zip].filter(Boolean).join(", ")}`,
+        body.equipment_make || body.equipment_model
+          ? `Baler: ${[body.equipment_make, body.equipment_model].filter(Boolean).join(" ")}`
+          : null,
+        `Items:\n${summary}`,
+        `Fulfillment: ${body.fulfillment ?? "one_time"}`,
+        body.cadence ? `Cadence: ${body.cadence}${body.custom_cadence ? ` (${body.custom_cadence})` : ""}` : null,
+        body.customer_notes ? `Notes: ${body.customer_notes}` : null,
+      ],
+    });
+    try {
+      await sendEmail({
+        to: orderNotifyEmail(),
+        subject: `Bandit Wire quote request: ${body.company || body.customer_name}`,
+        text: notification.text,
+        html: wrapEmailHtml("Quote request", `<pre style="white-space:pre-wrap;font-family:inherit;">${notification.text}</pre>`),
+        tags: ["quote-request"],
+      });
+    } catch (error) {
+      console.error("wire quote notification email failed", error);
+    }
+
+    try {
+      await syncLeadToAttio({
+        email,
+        name: body.customer_name,
+        phone: body.phone,
+        companyName: body.company,
+        note: {
+          formType: "wire_quote",
+          balerType: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
+          wireSpecs: summary,
+          quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
+          notes: body.customer_notes || null,
+          taxExemption,
+          customerName: body.customer_name,
+          customerEmail: email,
+          companyName: body.company,
+          phone: body.phone,
+          city: body.delivery_city,
+          state: body.delivery_state,
+        },
+      });
+    } catch (error) {
+      console.error("Attio wire quote sync failed", error);
     }
 
     return NextResponse.json({ ok: true, order_id: orderId ?? lead?.id ?? null, created_at: createdAt });

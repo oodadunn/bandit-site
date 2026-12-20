@@ -13,6 +13,7 @@ import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
 import { ActiveLinePrice } from "@/components/RetailPrice";
 import QuantityPresets from "@/components/QuantityPresets";
+import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "@/components/TaxExemptionFields";
 
 type Line = { sku: string; quantity: number };
 
@@ -46,6 +47,8 @@ export default function WireQuoteBuilder({
     equipment_model: "",
     customer_notes: "",
   });
+  const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
+  const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
 
   const selected = useMemo(
     () =>
@@ -101,6 +104,10 @@ export default function WireQuoteBuilder({
           cadence: fulfillment === "recurring" ? cadence : null,
           customWeeks: fulfillment === "recurring" && cadence === "custom" ? customWeeks : null,
           email: form.email || undefined,
+          taxExempt: checkoutTaxExemption.taxExempt,
+          taxExemptionId: checkoutTaxExemption.taxExempt ? checkoutTaxExemption.taxExemptionId : "",
+          taxExemptionState: checkoutTaxExemption.taxExempt ? checkoutTaxExemption.taxExemptionState : "",
+          companyName: form.company || undefined,
         }),
       });
       const data = await res.json();
@@ -139,6 +146,9 @@ export default function WireQuoteBuilder({
               ? customCadence || `every ${customWeeks} weeks`
               : null,
           items: lines.map((l) => ({ productId: l.sku, quantity: l.quantity })),
+          tax_exempt: quoteTaxExemption.taxExempt,
+          tax_exemption_id: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionId : "",
+          tax_exemption_state: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionState : "",
         }),
       });
       const data = await res.json();
@@ -263,6 +273,7 @@ export default function WireQuoteBuilder({
           </div>
         )}
         <p className="text-xs text-gray-400 leading-relaxed">{FREIGHT_CHECKOUT_NOTE}</p>
+        <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
         {status === "error" && <p className="text-sm text-red-400">{message}</p>}
         <button
           type="button"
@@ -307,6 +318,7 @@ export default function WireQuoteBuilder({
           <label className="input-label">Notes</label>
           <textarea className="input-field resize-none" rows={3} value={form.customer_notes} onChange={(e) => setForm((prev) => ({ ...prev, customer_notes: e.target.value }))} />
         </div>
+        <TaxExemptionFields idPrefix="quote-tax" value={quoteTaxExemption} onChange={setQuoteTaxExemption} />
         <button type="submit" disabled={status === "loading" || selected.length === 0} className="btn-secondary w-full justify-center disabled:opacity-60">
           {status === "loading" ? "Sending..." : "Request Quote"}
         </button>
