@@ -109,7 +109,7 @@ export default function FindMyWireSelector() {
             key={label}
             className={`px-3 py-1 rounded-full border ${
               step === index + 1
-                ? "border-[var(--brass)] text-[var(--text-primary)]"
+                ? "border-[var(--green-accent)] text-[var(--text-primary)]"
                 : "border-[var(--border-default)]"
             }`}
           >
@@ -164,7 +164,7 @@ export default function FindMyWireSelector() {
                 }}
                 className={`px-3 py-1.5 rounded-full text-sm border ${
                   brand === name
-                    ? "border-[var(--forest)] text-[var(--forest)]"
+                    ? "border-[var(--green-accent)] text-[var(--green-accent)]"
                     : "border-[var(--border-default)] text-[var(--text-secondary)]"
                 }`}
               >
@@ -186,7 +186,7 @@ export default function FindMyWireSelector() {
                     if (row.models.includes("MP7242")) setExtraDeep(true);
                   }}
                   className={`min-w-0 rounded-xl border p-4 text-left ${
-                    model === row.models ? "border-[var(--forest)]" : "border-[var(--border-default)]"
+                    model === row.models ? "border-[var(--green-accent)]" : "border-[var(--border-default)]"
                   }`}
                 >
                   <div className="font-semibold text-[var(--text-primary)]">{row.models}</div>
@@ -212,14 +212,14 @@ export default function FindMyWireSelector() {
               <button
                 type="button"
                 onClick={() => setHorizontalKind("auto-tie")}
-                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "auto-tie" ? "border-[var(--forest)] text-[var(--forest)]" : "border-[var(--border-default)]"}`}
+                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
                 Auto-tie / two-ram
               </button>
               <button
                 type="button"
                 onClick={() => setHorizontalKind("closed-end")}
-                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "closed-end" ? "border-[var(--forest)] text-[var(--forest)]" : "border-[var(--border-default)]"}`}
+                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
                 Closed-end manual tie
               </button>
@@ -245,7 +245,7 @@ export default function FindMyWireSelector() {
             className="rounded-xl"
           />
           <div className="space-y-4 min-w-0">
-            <div className="badge-brass">Recommended match</div>
+            <div className="badge-green">Recommended match</div>
             <h2 className="font-display text-3xl text-[var(--text-primary)]">
               {kind === "horizontal" && horizontalKind === "auto-tie" ? "Stump / auto-tie wire" : "Single-loop bale ties"}
             </h2>

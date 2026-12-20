@@ -11,16 +11,12 @@ const config: Config = {
       colors: {
         bandit: {
           black: "#0A0A0A",
-          green: "#1f3b2e",
-          "green-muted": "#2d5643",
+          green: "#39FF14",
+          "green-muted": "#22C55E",
           grey: "#6B7280",
           "grey-light": "#F3F4F6",
           "grey-mid": "#1A1A1A",
         },
-        forest: "#1f3b2e",
-        brass: "#ab9a6f",
-        ink: "#262626",
-        paper: "#fafafa",
       },
       fontFamily: {
         sans: ["var(--font-barlow)", "system-ui", "sans-serif"],

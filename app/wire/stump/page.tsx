@@ -38,7 +38,7 @@ export default function StumpWirePage() {
         <div className="grid md:grid-cols-2 gap-4">
           {STUMP_SPOOLS.map((spool) => (
             <div key={spool.id} className="card-dark min-w-0">
-              <div className="text-xs uppercase tracking-[0.14em] text-[var(--forest)] mb-2">{spool.id}</div>
+              <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{spool.id}</div>
               <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2">{spool.name}</h2>
               <p className="text-sm text-[var(--text-secondary)] mb-4">
                 {spool.finish} · {spool.gauge} gauge · about {spool.weightLb.toLocaleString()} lb spool

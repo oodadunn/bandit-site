@@ -44,8 +44,8 @@ export default function Footer() {
               {BRAND.legalName}. Galvanized single-loop bale ties, stump wire, and recurring delivery for baling operations.
             </p>
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--green-bg)] border border-[var(--green-border)] rounded-full">
-              <span className="w-2 h-2 rounded-full bg-[var(--forest)]" />
-              <span className="text-xs uppercase tracking-[0.12em] text-[var(--forest)]">Nationwide wire supply</span>
+              <span className="w-2 h-2 rounded-full bg-[var(--green-accent)]" />
+              <span className="text-xs uppercase tracking-[0.12em] text-[var(--green-accent)]">Nationwide wire supply</span>
             </div>
           </div>
 
@@ -79,7 +79,7 @@ export default function Footer() {
             <h3 className="text-sm font-semibold text-[var(--text-primary)] uppercase tracking-wider mb-4">Contact</h3>
             <ul className="space-y-3">
               <li>
-                <a href={`tel:${BRAND.phoneTel}`} className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--forest)] transition-colors">
+                <a href={`tel:${BRAND.phoneTel}`} className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--green-accent)] transition-colors">
                   <Phone size={14} />
                   <span>{BRAND.phoneDisplay}</span>
                 </a>

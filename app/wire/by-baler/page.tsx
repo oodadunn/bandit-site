@@ -41,7 +41,7 @@ export default function WireByBalerPage() {
                 className="rounded-xl"
               />
               <div className="pt-4">
-                <div className="font-display text-3xl text-[var(--forest)]">{baler.label}</div>
+                <div className="font-display text-3xl text-[var(--green-accent)]">{baler.label}</div>
                 <h2 className="text-xl font-semibold text-[var(--text-primary)] mt-1">{baler.title}</h2>
                 <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
               </div>
@@ -51,9 +51,9 @@ export default function WireByBalerPage() {
         <OemTablesForBaler size="all" />
         <p className="text-sm text-[var(--text-secondary)]">
           Horizontal auto-tie machines use stump or box wire. See the{" "}
-          <Link href="/wire/stump" className="text-[var(--forest)] underline">stump wire page</Link>
+          <Link href="/wire/stump" className="text-[var(--green-accent)] underline">stump wire page</Link>
           {" "}or{" "}
-          <Link href="/wire/find-my-wire" className="text-[var(--forest)] underline">Find My Wire</Link>.
+          <Link href="/wire/find-my-wire" className="text-[var(--green-accent)] underline">Find My Wire</Link>.
         </p>
       </div>
     </div>

@@ -96,7 +96,7 @@ export default function Nav() {
           <div className="hidden xl:flex items-center gap-3">
             <a
               href={`tel:${BRAND.phoneTel}`}
-              className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--forest)] transition-colors"
+              className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--green-accent)] transition-colors"
             >
               <Phone size={14} />
               <span>{BRAND.phoneDisplay}</span>

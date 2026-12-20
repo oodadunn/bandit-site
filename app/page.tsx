@@ -55,7 +55,7 @@ const GUIDE_PHOTOS = [
 export default function HomePage() {
   return (
     <>
-      <section className="relative bg-[#f4f3f0] overflow-hidden">
+      <section className="relative bg-[var(--bg-primary)] overflow-hidden">
         <div className="relative lg:aspect-[16/9] lg:min-h-[520px] lg:max-h-[760px] w-full">
           <div className="absolute inset-0 hidden lg:block overflow-hidden">
             <Image
@@ -69,11 +69,11 @@ export default function HomePage() {
           </div>
           <div className="relative z-10 container-site pt-10 pb-6 lg:h-full lg:flex lg:items-center lg:py-0">
             <div className="min-w-0 lg:max-w-[42%]">
-              <p className="badge-brass mb-4 lg:mb-5">Bandit Wire</p>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-5xl text-[#262626] leading-[0.95] mb-4 lg:mb-5 text-balance">
+              <p className="badge-green mb-4 lg:mb-5">Bandit Wire</p>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-5xl text-[var(--text-primary)] leading-[0.95] mb-4 lg:mb-5 text-balance">
                 The right wire. On the floor when you need it.
               </h1>
-              <p className="text-[var(--text-secondary)] lg:text-[#3f3f3f] mb-6 lg:mb-8 max-w-xl leading-relaxed">
+              <p className="text-[var(--text-secondary)] mb-6 lg:mb-8 max-w-xl leading-relaxed">
                 Galvanized single-loop bale ties matched to your baler, with quick reorder and recurring delivery.
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-3">
@@ -139,7 +139,7 @@ export default function HomePage() {
             className="rounded-xl"
           />
           <div className="min-w-0">
-            <p className="badge-brass mb-4">Existing customers</p>
+            <p className="badge-green mb-4">Existing customers</p>
             <h2 className="section-heading text-[var(--text-primary)] mb-4">Quick Reorder & Recurring Delivery</h2>
             <p className="text-[var(--text-secondary)] leading-relaxed mb-6">
               Reload the last SKUs and bundle counts, change quantities, or set Bi-Weekly, Monthly, Quarterly, or Custom auto-delivery.
@@ -159,7 +159,7 @@ export default function HomePage() {
               <p className="badge-green mb-3">Educate</p>
               <h2 className="section-heading text-[var(--text-primary)]">Wire & Baler Guides</h2>
             </div>
-            <Link href="/resources" className="text-sm uppercase tracking-[0.12em] text-[var(--forest)] font-semibold">
+            <Link href="/resources" className="text-sm uppercase tracking-[0.12em] text-[var(--green-accent)] font-semibold">
               All guides
             </Link>
           </div>

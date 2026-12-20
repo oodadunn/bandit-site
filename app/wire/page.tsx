@@ -75,14 +75,14 @@ export default function WirePage() {
                   sizes="(min-width: 768px) 45vw, 90vw"
                   className="rounded-xl"
                 />
-                <div className="font-display text-3xl text-[var(--forest)] mt-4">{baler.label}</div>
+                <div className="font-display text-3xl text-[var(--green-accent)] mt-4">{baler.label}</div>
                 <h3 className="text-[var(--text-primary)] font-semibold mt-1">{baler.title}</h3>
                 <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
               </Link>
             ))}
           </div>
           <p className="text-sm text-[var(--text-tertiary)] mt-6">
-            Need help matching a label? Call {BRAND.phoneDisplay} or use <Link href="/wire/find-my-wire" className="text-[var(--forest)] underline">Find My Wire</Link>.
+            Need help matching a label? Call {BRAND.phoneDisplay} or use <Link href="/wire/find-my-wire" className="text-[var(--green-accent)] underline">Find My Wire</Link>.
           </p>
         </div>
       </section>

@@ -27,7 +27,7 @@ export default function FindMyWirePage() {
         })}
       />
       <div className="container-site">
-        <p className="badge-brass mb-4">Find My Wire</p>
+        <p className="badge-green mb-4">Find My Wire</p>
         <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4">
           Match the wire to the baler in three steps.
         </h1>
@@ -37,7 +37,7 @@ export default function FindMyWirePage() {
         <FindMyWireSelector />
         <p className="text-sm text-[var(--text-secondary)] mt-10">
           Prefer to browse every SKU?{" "}
-          <Link href="/wire/order" className="text-[var(--forest)] underline">
+          <Link href="/wire/order" className="text-[var(--green-accent)] underline">
             Open the single-loop catalog
           </Link>
           .

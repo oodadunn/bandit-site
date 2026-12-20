@@ -28,16 +28,16 @@ export default function LlmInfoPage() {
         </ul>
         <p>
           HTML tables:{" "}
-          <Link href="/wire/by-baler" className="text-[var(--forest)] underline">/wire/by-baler</Link>,{" "}
-          <Link href="/wire/by-baler/60x30" className="text-[var(--forest)] underline">60×30</Link>,{" "}
-          <Link href="/wire/by-baler/72x30" className="text-[var(--forest)] underline">72×30</Link>,{" "}
-          <Link href="/wire/stump" className="text-[var(--forest)] underline">stump / auto-tie</Link>.
+          <Link href="/wire/by-baler" className="text-[var(--green-accent)] underline">/wire/by-baler</Link>,{" "}
+          <Link href="/wire/by-baler/60x30" className="text-[var(--green-accent)] underline">60×30</Link>,{" "}
+          <Link href="/wire/by-baler/72x30" className="text-[var(--green-accent)] underline">72×30</Link>,{" "}
+          <Link href="/wire/stump" className="text-[var(--green-accent)] underline">stump / auto-tie</Link>.
         </p>
         <p>Phone: {BRAND.phoneDisplay}. Email: {BRAND.email}.</p>
         <p>banditrecycling.com redirects to banditwire.com.</p>
         <p>
-          Machine-readable indexes: <Link href="/llms.txt" className="text-[var(--forest)] underline">/llms.txt</Link> and{" "}
-          <Link href="/llms-full.txt" className="text-[var(--forest)] underline">/llms-full.txt</Link>.
+          Machine-readable indexes: <Link href="/llms.txt" className="text-[var(--green-accent)] underline">/llms.txt</Link> and{" "}
+          <Link href="/llms-full.txt" className="text-[var(--green-accent)] underline">/llms-full.txt</Link>.
         </p>
       </div>
     </div>
