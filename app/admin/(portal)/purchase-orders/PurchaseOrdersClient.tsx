@@ -241,6 +241,12 @@ export default function PurchaseOrdersClient() {
             </p>
           </div>
           <div className="flex gap-2">
+            <a
+              href="/admin/orders"
+              className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-900"
+            >
+              Orders
+            </a>
             <button
               type="button"
               onClick={() => void load()}

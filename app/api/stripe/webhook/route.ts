@@ -75,11 +75,27 @@ async function handleInvoiceUpcoming(invoice: Stripe.Invoice) {
     html: wrapEmailHtml(
       "Your shipment is 7 days away",
       `<p>Your next Bandit Wire auto-delivery is scheduled for <strong>${shipDate}</strong>.</p>
-       <p>Items: ${items}<br/>Cadence: ${cadence}<br/>${total ? `Wire total (before freight): ${total}` : ""}</p>
-       <p><a href="${postponeUrl}" style="display:inline-block;background:#16A34A;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Postpone This Shipment</a></p>
-       <p>If you take no action, the order ships automatically on schedule using your saved payment method.</p>`
+       <p>If you take no action, the order ships automatically on schedule using your saved payment method.</p>`,
+      {
+        items: [{ sku, name: items }],
+        cards: [
+          {
+            title: "Upcoming shipment",
+            rows: [
+              { label: "Items", value: items },
+              { label: "Quantity", value: quantity },
+              { label: "Cadence", value: cadence },
+              { label: "Wire total", value: total ? `${total} before freight` : null },
+              { label: "Ship / charge date", value: shipDate },
+            ],
+          },
+        ],
+        cta: { href: postponeUrl, label: "Postpone This Shipment" },
+      }
     ),
     tags: ["pre-shipment-reminder"],
+    from: "Bandit Wire Orders <orders@banditwire.com>",
+    replyTo: "jason@banditwire.com",
   });
 }
 
@@ -131,9 +147,33 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     to: orderNotifyEmail(),
     subject: `Bandit Wire dispatch alert: invoice ${invoice.id}`,
     text,
-    html: wrapEmailHtml("Dispatch alert", `<pre style="white-space:pre-wrap;font-family:inherit;">${text}</pre>`),
+    html: wrapEmailHtml("Dispatch alert", `<p>Invoice paid — dispatch this Bandit Wire order.</p>`, {
+      items: [{ sku, name: items || sku }],
+      cards: [
+        {
+          title: "Paid invoice",
+          rows: [
+            { label: "Invoice", value: invoice.id },
+            { label: "Customer", value: `${invoice.customer_name || ""} <${invoice.customer_email || ""}>` },
+            { label: "Ship to", value: shipTo },
+            { label: "SKU", value: sku },
+            { label: "Quantity", value: quantity },
+            { label: "Items", value: items },
+            { label: "Cadence", value: cadence },
+            { label: "Amount paid", value: invoice.amount_paid != null ? formatUsdFromCents(invoice.amount_paid) : null },
+          ],
+        },
+      ],
+    }),
     tags: ["invoice-paid"],
   });
+
+  try {
+    const { markSalesOrderPaidFromInvoice } = await import("@/lib/sales-order-stripe");
+    await markSalesOrderPaidFromInvoice(invoice);
+  } catch (error) {
+    console.error("Sales Order payment sync failed", error);
+  }
 
   try {
     const po = await createPurchaseOrderFromInvoice(invoice);

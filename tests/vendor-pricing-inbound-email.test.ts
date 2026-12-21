@@ -68,7 +68,7 @@ describe("vendor inbound confirmation emails", () => {
     assert.ok(confirmation, "expected a vendor confirmation email");
     assert.equal(confirmation.to, VENDOR_EMAIL);
     assert.equal(confirmation.from, "Bandit Wire Pricing <pricing@banditwire.com>");
-    assert.equal(confirmation.replyTo, "orders@banditwire.com");
+    assert.equal(confirmation.replyTo, "jason@banditwire.com");
     assert.equal(confirmation.subject, "Re: January wire rates");
     assert.match(confirmation.text, /14 ga/);
     assert.match(confirmation.text, /14 ft/);

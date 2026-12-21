@@ -1,0 +1,245 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { sendEmail } from "@/lib/email";
+import {
+  ensureSalesOrderIdentity,
+  getOpsOrder,
+  recordVendorQuote,
+  updateOpsOrder,
+} from "@/lib/order-to-cash";
+import {
+  buildCustomerDeliveredQuoteEmail,
+  buildDeliveredConfirmationEmail,
+  buildShippedUpdateEmail,
+  buildVendorFreightRequestDraft,
+  vendorFreightSendPayload,
+} from "@/lib/order-to-cash-emails";
+import { applyQuotedVendorCosts, createPurchaseOrder, listVendors } from "@/lib/purchase-orders";
+import { createAndSendSalesOrderInvoice } from "@/lib/sales-order-stripe";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function dollarsToCents(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(n * 100);
+}
+
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!isAdminAuthenticated(request)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized." }, { status: 401 });
+  }
+  const { id } = await context.params;
+  const order = await getOpsOrder(id);
+  if (!order) return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const action = String(body.action || "");
+
+  try {
+    if (action === "save_freight_draft") {
+      const draft = buildVendorFreightRequestDraft(order);
+      const updated = await updateOpsOrder(order.id, {
+        vendor_freight_email_subject: String(body.subject || draft.subject),
+        vendor_freight_email_body: String(body.text || draft.text),
+        vendor_id: typeof body.vendor_id === "string" ? body.vendor_id : order.vendor_id,
+      });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "send_freight") {
+      const vendors = await listVendors();
+      const vendor = vendors.find((row) => row.id === (body.vendor_id || order.vendor_id)) ?? vendors[0];
+      const payload = vendorFreightSendPayload(order, {
+        subject: typeof body.subject === "string" ? body.subject : undefined,
+        text: typeof body.text === "string" ? body.text : undefined,
+      });
+      payload.to = vendor?.email || payload.to;
+      const sent = await sendEmail(payload);
+      if (!sent.ok) {
+        return NextResponse.json({ ok: false, error: sent.error || "Unable to email vendor." }, { status: 400 });
+      }
+      const updated = await updateOpsOrder(order.id, {
+        vendor_id: vendor?.id ?? order.vendor_id,
+        vendor_freight_email_subject: payload.subject,
+        vendor_freight_email_body: payload.text,
+        vendor_freight_requested_at: new Date().toISOString(),
+        ops_status: "vendor_freight_requested",
+      });
+      return NextResponse.json({ ok: true, order: updated, emailId: sent.id ?? null });
+    }
+
+    if (action === "record_vendor_quote") {
+      const updated = await recordVendorQuote(order.id, {
+        vendor_id: typeof body.vendor_id === "string" ? body.vendor_id : order.vendor_id,
+        vendor_wire_cost_cents: dollarsToCents(body.vendor_wire_cost),
+        vendor_freight_cost_cents: dollarsToCents(body.vendor_freight_cost),
+        vendor_delivered_cost_cents: dollarsToCents(body.vendor_delivered_cost),
+        vendor_quote_notes: typeof body.vendor_quote_notes === "string" ? body.vendor_quote_notes : null,
+        target_margin_pct: body.target_margin_pct == null || body.target_margin_pct === "" ? 25 : Number(body.target_margin_pct),
+        customer_delivered_total_cents: dollarsToCents(body.customer_delivered_total),
+      });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "send_customer_quote") {
+      const identified = await ensureSalesOrderIdentity(order);
+      const email = buildCustomerDeliveredQuoteEmail(identified);
+      if (!identified.email) {
+        return NextResponse.json({ ok: false, error: "Customer email is missing." }, { status: 400 });
+      }
+      const sent = await sendEmail({
+        to: identified.email,
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        from: email.from,
+        replyTo: email.replyTo,
+        tags: ["customer-delivered-quote"],
+      });
+      if (!sent.ok) {
+        return NextResponse.json({ ok: false, error: sent.error || "Unable to email customer." }, { status: 400 });
+      }
+      const updated = await updateOpsOrder(identified.id, {
+        customer_quote_sent_at: new Date().toISOString(),
+        ops_status: "customer_quoted",
+      });
+      return NextResponse.json({
+        ok: true,
+        order: updated,
+        salesOrderUrl: `/orders/so/${updated.sales_order_token}`,
+      });
+    }
+
+    if (action === "create_invoice") {
+      const updated = await createAndSendSalesOrderInvoice(order.id);
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "create_draft_po") {
+      if (!order.sales_order_signed_at) {
+        return NextResponse.json({ ok: false, error: "Sign the Sales Order before creating a vendor PO." }, { status: 400 });
+      }
+      if (order.vendor_purchase_order_id) {
+        return NextResponse.json({
+          ok: true,
+          order,
+          purchaseOrderId: order.vendor_purchase_order_id,
+          redirect: "/admin/purchase-orders",
+        });
+      }
+      const created = await createPurchaseOrder({
+        vendor_id: order.vendor_id,
+        items: order.items.map((item) => ({ sku: item.product_id, quantity: item.quantity, description: item.product_name })),
+        freight_cents: order.vendor_freight_cost_cents ?? 0,
+        order_id: order.id,
+        stripe_invoice_id: order.stripe_invoice_id,
+        notes: `Draft PO from Sales Order ${order.sales_order_number || order.id}. Review vendor cost before sending.`,
+        ship_to: {
+          name: order.customer_name,
+          company: order.company,
+          line1: order.delivery_address,
+          city: order.delivery_city,
+          state: order.delivery_state,
+          postal_code: order.delivery_zip,
+          phone: order.phone,
+          delivery_notes: order.customer_notes,
+          country: "US",
+        },
+      });
+      const priced = await applyQuotedVendorCosts(created.order.id, {
+        vendor_wire_cost_cents: order.vendor_wire_cost_cents,
+        vendor_freight_cost_cents: order.vendor_freight_cost_cents,
+        vendor_delivered_cost_cents: order.vendor_delivered_cost_cents,
+      });
+      const updated = await updateOpsOrder(order.id, {
+        vendor_purchase_order_id: priced.id,
+        ops_status: "po_issued",
+      });
+      return NextResponse.json({
+        ok: true,
+        order: updated,
+        purchaseOrder: priced,
+        redirect: "/admin/purchase-orders",
+      });
+    }
+
+    if (action === "save_logistics") {
+      const deliveredAt =
+        typeof body.delivered_at === "string" && body.delivered_at
+          ? new Date(body.delivered_at).toISOString()
+          : order.delivered_at;
+      const updated = await updateOpsOrder(order.id, {
+        carrier_name: typeof body.carrier_name === "string" ? body.carrier_name : order.carrier_name,
+        pro_bol_number: typeof body.pro_bol_number === "string" ? body.pro_bol_number : order.pro_bol_number,
+        pickup_date: typeof body.pickup_date === "string" ? body.pickup_date : order.pickup_date,
+        estimated_delivery_date:
+          typeof body.estimated_delivery_date === "string" ? body.estimated_delivery_date : order.estimated_delivery_date,
+        delivered_at: deliveredAt,
+        logistics_notes: typeof body.logistics_notes === "string" ? body.logistics_notes : order.logistics_notes,
+        ops_status: deliveredAt ? "delivered" : body.pro_bol_number || body.carrier_name ? "in_transit" : order.ops_status,
+      });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "send_shipped") {
+      const email = buildShippedUpdateEmail(order);
+      if (!order.email) return NextResponse.json({ ok: false, error: "Customer email is missing." }, { status: 400 });
+      const sent = await sendEmail({
+        to: order.email,
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        from: email.from,
+        replyTo: email.replyTo,
+        tags: ["customer-shipped"],
+      });
+      if (!sent.ok) {
+        return NextResponse.json({ ok: false, error: sent.error || "Unable to email customer." }, { status: 400 });
+      }
+      const updated = await updateOpsOrder(order.id, {
+        shipped_notified_at: new Date().toISOString(),
+        ops_status: "in_transit",
+      });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "send_delivered") {
+      const email = buildDeliveredConfirmationEmail(order);
+      if (!order.email) return NextResponse.json({ ok: false, error: "Customer email is missing." }, { status: 400 });
+      const sent = await sendEmail({
+        to: order.email,
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        from: email.from,
+        replyTo: email.replyTo,
+        tags: ["customer-delivered"],
+      });
+      if (!sent.ok) {
+        return NextResponse.json({ ok: false, error: sent.error || "Unable to email customer." }, { status: 400 });
+      }
+      const updated = await updateOpsOrder(order.id, {
+        delivered_at: order.delivered_at || new Date().toISOString(),
+        delivered_notified_at: new Date().toISOString(),
+        ops_status: "delivered",
+      });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "mark_vendor_paid") {
+      const updated = await updateOpsOrder(order.id, { ops_status: "vendor_paid" });
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    return NextResponse.json({ ok: false, error: "Unknown action." }, { status: 400 });
+  } catch (error) {
+    console.error("ops order action failed", error);
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "Action failed." },
+      { status: 400 }
+    );
+  }
+}

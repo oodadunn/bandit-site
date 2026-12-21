@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { getOpsOrder, updateOpsOrder, type OpsOrderPatch } from "@/lib/order-to-cash";
+import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function unauthorized() {
+  return NextResponse.json({ ok: false, error: "Unauthorized." }, { status: 401 });
+}
+
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!isAdminAuthenticated(request)) return unauthorized();
+  const { id } = await context.params;
+  const order = await getOpsOrder(id);
+  if (!order) return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
+  const draft = buildVendorFreightRequestDraft(order);
+  return NextResponse.json({
+    ok: true,
+    order,
+    freightDraft: {
+      subject: order.vendor_freight_email_subject || draft.subject,
+      text: order.vendor_freight_email_body || draft.text,
+    },
+  });
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!isAdminAuthenticated(request)) return unauthorized();
+  const { id } = await context.params;
+  const existing = await getOpsOrder(id);
+  if (!existing) return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
+  const body = (await request.json().catch(() => ({}))) as OpsOrderPatch;
+  try {
+    const order = await updateOpsOrder(existing.id, body);
+    return NextResponse.json({ ok: true, order });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "Unable to update order." },
+      { status: 400 }
+    );
+  }
+}

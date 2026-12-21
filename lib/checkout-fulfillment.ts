@@ -202,8 +202,15 @@ export async function fulfillPaidCheckoutSession(
       to: context.email,
       subject: `Bandit Wire order confirmation (${session.id})`,
       text: customerEmail.text,
-      html: wrapEmailHtml("Order confirmation", customerEmail.htmlBody),
+      html: wrapEmailHtml("Order confirmation", customerEmail.htmlBody, {
+        items: context.parsedItems.itemsLabel
+          ? context.parsedItems.itemsLabel.split(/[,\n]/).map((part) => ({ name: part.trim() }))
+          : [{ sku: session.metadata?.sku, name: context.emailContext.items }],
+        cards: customerEmail.cards,
+      }),
       tags: ["order-confirmation"],
+      from: "Bandit Wire Orders <orders@banditwire.com>",
+      replyTo: "jason@banditwire.com",
     });
     if (!result.ok) {
       throw new Error(result.error || "Customer confirmation email failed.");
@@ -216,10 +223,25 @@ export async function fulfillPaidCheckoutSession(
       to: orderNotifyEmail(),
       subject: `Bandit Wire fulfillment: ${context.mode} ${session.id}`,
       text: internalEmail.text,
-      html: wrapEmailHtml(
-        "Fulfillment notification",
-        `<pre style="white-space:pre-wrap;font-family:inherit;">${internalEmail.text}</pre>`
-      ),
+      html: wrapEmailHtml("Fulfillment notification", `<p>Dispatch this Bandit Wire order.</p>`, {
+        items: [{ sku: session.metadata?.sku, name: context.emailContext.items }],
+        cards: [
+          {
+            title: "Fulfillment",
+            rows: [
+              { label: "Checkout session", value: context.emailContext.sessionId },
+              { label: "Payment status", value: context.emailContext.paymentStatus },
+              { label: "Customer", value: `${context.emailContext.customerName || ""} <${context.emailContext.customerEmail || ""}>` },
+              { label: "Company", value: context.company },
+              { label: "Phone", value: context.phone },
+              { label: "Ship to", value: context.emailContext.shipTo },
+              { label: "Items", value: context.emailContext.items },
+              { label: "Cadence", value: context.emailContext.cadence || "one_time" },
+              { label: "Wire total", value: context.emailContext.total },
+            ],
+          },
+        ],
+      }),
       tags: ["fulfillment"],
     });
     if (!result.ok) {
@@ -308,7 +330,23 @@ async function notifyAsyncPaymentFailed(
       to: orderNotifyEmail(),
       subject: `Bandit Wire ACH payment failed: ${session.id}`,
       text,
-      html: wrapEmailHtml("ACH payment failed", `<pre style="white-space:pre-wrap;font-family:inherit;">${text}</pre>`),
+      html: wrapEmailHtml("ACH payment failed", `<p>Do not ship this Bandit Wire order. No vendor purchase order was created.</p>`, {
+        items: [{ sku: session.metadata?.sku, name: context.parsedItems.itemsLabel }],
+        cards: [
+          {
+            title: "Failed ACH payment",
+            rows: [
+              { label: "Checkout session", value: session.id },
+              { label: "Payment status", value: session.payment_status || "unpaid" },
+              { label: "Customer", value: `${session.customer_details?.name || ""} <${context.email}>` },
+              { label: "Company", value: context.company },
+              { label: "Ship to", value: shippingSummary(session) },
+              { label: "Items", value: context.parsedItems.itemsLabel },
+              { label: "Wire total", value: context.emailContext.total },
+            ],
+          },
+        ],
+      }),
       tags: ["ach-payment-failed"],
     });
     if (!result.ok) {

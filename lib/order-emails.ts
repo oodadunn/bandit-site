@@ -46,7 +46,11 @@ export function orderEmailContextFromMetadata(input: {
   };
 }
 
-export function buildCustomerOrderEmail(context: OrderEmailContext): { text: string; htmlBody: string } {
+export function buildCustomerOrderEmail(context: OrderEmailContext): {
+  text: string;
+  htmlBody: string;
+  cards: Array<{ title: string; rows: Array<{ label: string; value: string | null | undefined }> }>;
+} {
   const callout = customerTaxExemptionCallout(context.taxExemption);
   const lines = [
     `Thanks for your ${context.modeLabel.toLowerCase()} with Bandit Wire.`,
@@ -65,6 +69,18 @@ export function buildCustomerOrderEmail(context: OrderEmailContext): { text: str
   return {
     text: lines.join("\n"),
     htmlBody: `<p>${lines.filter((line) => line !== callout).join("<br/>")}</p>${htmlCallout}`,
+    cards: [
+      {
+        title: "Order",
+        rows: [
+          { label: "Type", value: context.modeLabel },
+          { label: "Total", value: context.total },
+          { label: "Items", value: context.items },
+          { label: "Company", value: context.company },
+          { label: "Ship to", value: context.shipTo },
+        ],
+      },
+    ],
   };
 }
 
