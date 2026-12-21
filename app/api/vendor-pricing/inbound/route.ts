@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
   let subject = "";
   let text = "";
   let attachments: AttachmentInput[] = [];
+  let headers: Record<string, string> = {};
 
   try {
     if (contentType.includes("multipart/form-data")) {
@@ -50,6 +51,12 @@ export async function POST(request: NextRequest) {
       subject = String(form.get("subject") || "");
       text = String(form.get("text") || form.get("body") || "");
       attachments = await attachmentsFromForm(form);
+      headers = {
+        "auto-submitted": String(form.get("auto-submitted") || form.get("autoSubmitted") || ""),
+        "x-auto-response-suppress": String(form.get("x-auto-response-suppress") || form.get("autoResponseSuppress") || ""),
+        precedence: String(form.get("precedence") || ""),
+        from: String(form.get("from") || senderEmail),
+      };
     } else {
       const body = (await request.json().catch(() => ({}))) as {
         sender?: string;
@@ -58,11 +65,13 @@ export async function POST(request: NextRequest) {
         subject?: string;
         text?: string;
         body?: string;
+        headers?: Record<string, string>;
         attachments?: { filename?: string; contentType?: string; contentBase64?: string; content?: string }[];
       };
       senderEmail = body.sender || body.from || body.sender_email || "";
       subject = body.subject || "";
       text = body.text || body.body || "";
+      headers = body.headers ?? {};
       attachments = (body.attachments ?? []).map((item) => ({
         filename: item.filename,
         contentType: item.contentType,
@@ -77,7 +86,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Sender email required." }, { status: 400 });
   }
 
-  const result = await ingestInboundEmail({ senderEmail, subject, text, attachments });
+  const result = await ingestInboundEmail({ senderEmail, subject, text, attachments, headers });
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
   }

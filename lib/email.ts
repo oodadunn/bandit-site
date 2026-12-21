@@ -16,6 +16,7 @@ export type EmailPayload = {
   html: string;
   text: string;
   tags?: string[];
+  from?: string;
   replyTo?: string;
   attachments?: EmailAttachment[];
 };
@@ -29,6 +30,10 @@ export type EmailResult = {
 
 function fromAddress(): string {
   return process.env.ORDER_FROM_EMAIL?.trim() || "Bandit Wire <orders@banditwire.com>";
+}
+
+export function pricingFromAddress(): string {
+  return process.env.PRICING_FROM_EMAIL?.trim() || "Bandit Wire Pricing <pricing@banditwire.com>";
 }
 
 export function orderNotifyEmail(): string {
@@ -47,6 +52,7 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailResult> {
         to,
         subject: payload.subject,
         tags: payload.tags ?? [],
+        from: payload.from?.trim() || fromAddress(),
         replyTo: payload.replyTo ?? null,
         attachments: payload.attachments?.map((file) => file.filename) ?? [],
         text: payload.text,
@@ -63,7 +69,7 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailResult> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: fromAddress(),
+        from: payload.from?.trim() || fromAddress(),
         to,
         subject: payload.subject,
         html: payload.html,
