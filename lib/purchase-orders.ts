@@ -781,7 +781,7 @@ function itemsFromStripeLines(
 export async function createPurchaseOrderFromCheckoutSession(
   session: Stripe.Checkout.Session
 ): Promise<{ order: PurchaseOrderRecord; created: boolean } | null> {
-  if (session.payment_status && session.payment_status !== "paid" && session.mode !== "subscription") {
+  if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
     return null;
   }
   const stripe = getStripe();
