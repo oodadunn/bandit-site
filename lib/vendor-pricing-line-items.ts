@@ -3,6 +3,7 @@
  * clarifying questions. Output is vendor COST only — never retail or margin.
  */
 import { getWireSku } from "@/lib/wire-catalog";
+import { looksLikeRawMime } from "@/lib/inbound-mime";
 import {
   parseCsv,
   type AttachmentInput,
@@ -335,19 +336,22 @@ export function extractVendorPriceItems(input: {
   const existingSkus = new Set(skuItems.map((item) => item.sku).filter((sku): sku is string => Boolean(sku)));
   const described: VendorPriceItem[] = [];
 
-  const blobs = [input.subject, input.text].filter((value): value is string => Boolean(value?.trim()));
+  const blobs = [input.subject, looksLikeRawMime(input.text) ? null : input.text].filter((value): value is string => Boolean(value?.trim()));
   for (const attachment of input.attachments ?? []) {
     const name = (attachment.filename || "").toLowerCase();
     const type = (attachment.contentType || "").toLowerCase();
+    if (name.endsWith(".xlsx") || name.endsWith(".xls") || type.includes("spreadsheet") || type.includes("excel")) {
+      continue;
+    }
     const text = attachmentText(attachment);
-    if (!text) continue;
+    if (!text || looksLikeRawMime(text)) continue;
     if (name.endsWith(".csv") || type.includes("csv") || text.includes(",")) {
       described.push(...itemsFromLooseTable(parseCsv(text), existingSkus));
     }
     blobs.push(text);
   }
 
-  if (input.text && input.text.includes(",")) {
+  if (input.text && !looksLikeRawMime(input.text) && input.text.includes(",")) {
     described.push(...itemsFromLooseTable(parseCsv(input.text), existingSkus));
   }
 
@@ -418,7 +422,7 @@ export function reviewVendorParse(input: {
   text?: string | null;
   attachments?: AttachmentInput[];
   parsed: ParsedVendorRates;
-  flags?: Array<{ code: string; message: string }>;
+  flags?: Array<{ code: string; message: string; severity?: string }>;
 }): VendorParseReview {
   const items = extractVendorPriceItems(input);
   const completeItems = items.filter((item) => item.missingFields.length === 0);
@@ -429,9 +433,10 @@ export function reviewVendorParse(input: {
     rawText: [input.subject, input.text].filter(Boolean).join("\n"),
   });
   const unusualJump = (input.flags ?? []).some((flag) => flag.code === "full_pallet_swing" || flag.code === "under_pallet_swing");
+  const errorFlags = (input.flags ?? []).filter((flag) => "severity" in flag && (flag as { severity?: string }).severity === "error");
   let disposition: VendorParseDisposition = "clean";
   if (!items.length) disposition = "empty";
-  else if (incompleteItems.length || unusualJump || questions.length) disposition = "partial";
+  else if (incompleteItems.length || unusualJump || questions.length || errorFlags.length) disposition = "partial";
   return {
     disposition,
     items,

@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
   let text = "";
   let attachments: AttachmentInput[] = [];
   let headers: Record<string, string> = {};
+  let skipVendorReply = false;
 
   try {
     if (contentType.includes("multipart/form-data")) {
@@ -57,6 +58,7 @@ export async function POST(request: NextRequest) {
         precedence: String(form.get("precedence") || ""),
         from: String(form.get("from") || senderEmail),
       };
+      skipVendorReply = String(form.get("skipVendorReply") || "") === "true";
     } else {
       const body = (await request.json().catch(() => ({}))) as {
         sender?: string;
@@ -66,12 +68,14 @@ export async function POST(request: NextRequest) {
         text?: string;
         body?: string;
         headers?: Record<string, string>;
+        skipVendorReply?: boolean;
         attachments?: { filename?: string; contentType?: string; contentBase64?: string; content?: string }[];
       };
       senderEmail = body.sender || body.from || body.sender_email || "";
       subject = body.subject || "";
       text = body.text || body.body || "";
       headers = body.headers ?? {};
+      skipVendorReply = body.skipVendorReply === true;
       attachments = (body.attachments ?? []).map((item) => ({
         filename: item.filename,
         contentType: item.contentType,
@@ -86,13 +90,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Sender email required." }, { status: 400 });
   }
 
-  const result = await ingestInboundEmail({ senderEmail, subject, text, attachments, headers });
+  const result = await ingestInboundEmail({ senderEmail, subject, text, attachments, headers, skipVendorReply });
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
   }
   return NextResponse.json({
     ok: true,
     id: result.submission.id,
+    ids: result.submissions.map((submission) => submission.id),
     status: result.submission.status,
   });
 }

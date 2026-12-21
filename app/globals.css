@@ -79,6 +79,14 @@
     filter: brightness(0.85);
     box-shadow: 0 0 20px var(--green-glow);
   }
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+    box-shadow: none;
+    transform: none;
+  }
 
   /* Secondary CTA — outlined */
   .btn-secondary {
