@@ -23,14 +23,20 @@ export async function GET(req: NextRequest) {
   }
 
   const sb = createClient(SUPABASE_URL, SERVICE_KEY);
-  const { data, error } = await sb
-    .from("blog_posts")
-    .select("id, slug, title, excerpt, category, status, image_url, published_at")
-    .order("published_at", { ascending: false, nullsFirst: false });
+  const [{ data, error }, { data: cfg }] = await Promise.all([
+    sb
+      .from("blog_posts")
+      .select("id, slug, title, excerpt, category, status, image_url, published_at")
+      .order("published_at", { ascending: false, nullsFirst: false }),
+    sb.from("image_gen_config").select("model").eq("id", 1).maybeSingle(),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ posts: data ?? [] });
+  return NextResponse.json({
+    posts: data ?? [],
+    imageGenModel: cfg?.model ?? null,
+  });
 }

@@ -14,6 +14,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import sharp from "sharp";
+import { supportsOpenAIInputFidelity } from "./openai-image";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY!;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY!;
@@ -314,7 +315,9 @@ async function callGemini(
 // ─── OpenAI call ──────────────────────────────────────────────────────────
 // Uses the images/edits endpoint so the reference images (mascot + equipment)
 // are attached as inputs — same character-consistency trick as the Gemini
-// path. input_fidelity=high makes the model preserve reference details.
+// path. GPT Image 1 / 1.5 accept input_fidelity=high to preserve reference
+// details. GPT Image 2 and later always use high fidelity and reject the
+// parameter, so it is omitted for those models.
 
 type AspectRatio = "16:9" | "1:1" | "4:3" | "3:4" | "9:16";
 
@@ -338,7 +341,9 @@ async function callOpenAI(
   form.append("prompt", prompt);
   form.append("size", openAISize(aspectRatio));
   form.append("quality", "high");
-  form.append("input_fidelity", "high");
+  if (supportsOpenAIInputFidelity(model)) {
+    form.append("input_fidelity", "high");
+  }
   refs.forEach((r, i) => {
     const blob = new Blob([Buffer.from(r.data, "base64")], { type: r.mimeType });
     form.append("image[]", blob, `reference-${i}.png`);

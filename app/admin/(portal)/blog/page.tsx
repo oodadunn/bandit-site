@@ -62,6 +62,7 @@ export default function AdminBlogPage() {
   const [bootstrapResult, setBootstrapResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [rekeyBusy, setRekeyBusy] = useState(false);
   const [rekeyResult, setRekeyResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [imageGenModel, setImageGenModel] = useState<string | null>(null);
 
   // Auth check (mirrors /admin/dashboard pattern)
   useEffect(() => {
@@ -74,7 +75,10 @@ export default function AdminBlogPage() {
     if (authed !== true) return;
     fetch("/api/admin/blog-posts")
       .then((r) => r.json())
-      .then((d) => setPosts(d.posts ?? []))
+      .then((d) => {
+        setPosts(d.posts ?? []);
+        setImageGenModel(typeof d.imageGenModel === "string" ? d.imageGenModel : null);
+      })
       .catch(() => setPosts([]));
     fetch("/api/admin/page-assets")
       .then((r) => r.json())
@@ -230,8 +234,8 @@ export default function AdminBlogPage() {
           <div>
             <h1 className="text-3xl font-black">Blog Image Pipeline</h1>
             <p className="text-gray-400 mt-1 text-sm max-w-2xl">
-              Generate Pixar-style hero images for blog posts (model set in image_gen_config —
-              currently OpenAI gpt-image-1.5). The same image is used for the post hero AND the
+              Generate Pixar-style hero images for blog posts (model set in image_gen_config
+              {imageGenModel ? ` — currently ${imageGenModel}` : ""}). The same image is used for the post hero AND the
               thumbnail. References (mascot + baler) are attached to every call for character consistency.
             </p>
           </div>
