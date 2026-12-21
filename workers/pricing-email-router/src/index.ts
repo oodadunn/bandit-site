@@ -119,6 +119,12 @@ export default {
         subject,
         text: parsed.text,
         attachments: parsed.attachments,
+        headers: {
+          from: message.headers.get("from") || sender,
+          "auto-submitted": message.headers.get("auto-submitted") || "",
+          "x-auto-response-suppress": message.headers.get("x-auto-response-suppress") || "",
+          precedence: message.headers.get("precedence") || "",
+        },
       }),
     });
 

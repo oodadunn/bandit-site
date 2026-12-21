@@ -3,7 +3,16 @@
  * Vendor cost, vendor identity, and margin stay on the server.
  */
 import { getSiteBaseUrl } from "@/lib/stripe";
-import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
+import { orderNotifyEmail, sendEmail, wrapEmailHtml, type EmailPayload, type EmailResult } from "@/lib/email";
+import {
+  buildVendorClarifyingEmail,
+  buildVendorConfirmationEmail,
+  extractEmailAddress,
+  vendorAutoReplySkipReason,
+  type InboundMailHeaders,
+  type VendorEmailOutcome,
+} from "@/lib/vendor-pricing-emails";
+import { reviewVendorParse } from "@/lib/vendor-pricing-line-items";
 import {
   applyRetailSnapshot,
   formatUsdFromCents,
@@ -33,6 +42,22 @@ import {
 } from "@/lib/vendor-pricing-store";
 import { createAdminPricingToken } from "@/lib/vendor-pricing-tokens";
 import { ensurePublishedRetailRates, invalidatePublishedRetailCache } from "@/lib/published-retail";
+
+type SendEmailFn = (payload: EmailPayload) => Promise<EmailResult>;
+let sendEmailImpl: SendEmailFn = sendEmail;
+
+export function setVendorPricingSendEmailForTests(fn: SendEmailFn | null): void {
+  sendEmailImpl = fn ?? sendEmail;
+}
+
+async function sendPricingEmail(payload: EmailPayload): Promise<EmailResult> {
+  try {
+    return await sendEmailImpl(payload);
+  } catch (error) {
+    console.error("vendor pricing email failed", error);
+    return { ok: false, transport: "log", error: error instanceof Error ? error.message : "send failed" };
+  }
+}
 
 export const DEFAULT_MARGIN = 0.25;
 export const SAMPLE_SKUS = ["1414GV250", "1414GV125", "1314GV250"] as const;
@@ -309,7 +334,11 @@ export async function createPendingSubmission(input: {
   });
 }
 
-export async function notifyJasonOfSubmission(submission: VendorPriceSubmission, vendor: VendorProfile): Promise<void> {
+export async function notifyJasonOfSubmission(
+  submission: VendorPriceSubmission,
+  vendor: VendorProfile,
+  vendorEmail?: VendorEmailOutcome | null
+): Promise<void> {
   await ensurePublishedRetailRates();
   const parsed: ParsedVendorRates = {
     fullPalletPerLb: submission.parsed_full_pallet_per_lb,
@@ -335,6 +364,16 @@ export async function notifyJasonOfSubmission(submission: VendorPriceSubmission,
   const flagHtml = flags.length
     ? `<ul>${flags.map((f) => `<li>${f.message}</li>`).join("")}</ul>`
     : "<p>No validation flags.</p>";
+  const vendorEmailSummary = vendorEmail
+    ? vendorEmail.kind === "skipped"
+      ? `Vendor email: not sent${vendorEmail.skipReason ? ` (${vendorEmail.skipReason})` : ""}.`
+      : vendorEmail.sent
+        ? `Vendor email: ${vendorEmail.kind === "confirmation" ? "confirmation" : "clarifying questions"} sent to ${vendorEmail.to}.`
+        : `Vendor email: ${vendorEmail.kind === "confirmation" ? "confirmation" : "clarifying questions"} could not be sent to ${vendorEmail.to}.`
+    : null;
+  const vendorQuestionsHtml = vendorEmail?.questions.length
+    ? `<p><strong>Vendor clarifying questions</strong></p><ul>${vendorEmail.questions.map((q) => `<li>${q.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</li>`).join("")}</ul>`
+    : "";
   const table = rows
     .map(
       (row) =>
@@ -355,6 +394,8 @@ export async function notifyJasonOfSubmission(submission: VendorPriceSubmission,
      </table>
      <p><strong>Flags</strong></p>
      ${flagHtml}
+     ${vendorEmailSummary ? `<p>${vendorEmailSummary}</p>` : ""}
+     ${vendorQuestionsHtml}
      <p><a href="${reviewUrl}" style="display:inline-block;background:#16A34A;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;">Review and approve</a></p>`
   );
 
@@ -364,10 +405,14 @@ export async function notifyJasonOfSubmission(submission: VendorPriceSubmission,
     `Effective date: ${submission.effective_date ?? "today"}`,
     ...rows.map((row) => `${row.sku}: bundle ${row.oldBundle} → ${row.newBundle}; pallet ${row.oldPallet ?? "n/a"} → ${row.newPallet ?? "n/a"}`),
     flags.length ? `Flags: ${flags.map((f) => f.message).join("; ")}` : "Flags: none",
+    vendorEmailSummary,
+    vendorEmail?.questions.length ? `Vendor questions: ${vendorEmail.questions.join(" | ")}` : null,
     reviewUrl,
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  await sendEmail({
+  await sendPricingEmail({
     to: orderNotifyEmail(),
     subject: `Approve vendor pricing · ${submission.effective_date ?? "pending"}`,
     html,
@@ -376,13 +421,69 @@ export async function notifyJasonOfSubmission(submission: VendorPriceSubmission,
   });
 }
 
+function parsedFromSubmission(submission: VendorPriceSubmission, detectedEffectiveDate: string | null): ParsedVendorRates {
+  return {
+    fullPalletPerLb: submission.parsed_full_pallet_per_lb,
+    underPalletPerLb: submission.parsed_under_pallet_per_lb,
+    stumpPerSpool: submission.parsed_stump_per_spool,
+    boxPer100lb: submission.parsed_box_per_100lb,
+    cwtIncrease: null,
+    effectiveDate: detectedEffectiveDate,
+    skuOverrides: (submission.parsed_sku_overrides || {}) as Record<string, SkuCostOverride>,
+    notes: [],
+  };
+}
+
+async function sendVendorInboundReply(input: {
+  vendor: VendorProfile;
+  senderEmail: string;
+  subject?: string | null;
+  text?: string | null;
+  attachments?: AttachmentInput[];
+  headers?: InboundMailHeaders;
+  submission: VendorPriceSubmission;
+  detectedEffectiveDate: string | null;
+}): Promise<VendorEmailOutcome> {
+  const to = extractEmailAddress(input.senderEmail);
+  const skipReason = vendorAutoReplySkipReason({ senderEmail: to, headers: input.headers });
+  const flags = Array.isArray(input.submission.validation_flags)
+    ? (input.submission.validation_flags as ValidationFlag[])
+    : [];
+  const review = reviewVendorParse({
+    subject: input.subject,
+    text: input.text,
+    attachments: input.attachments,
+    parsed: parsedFromSubmission(input.submission, input.detectedEffectiveDate),
+    flags,
+  });
+
+  if (skipReason) {
+    return { kind: "skipped", sent: false, to, skipReason, questions: review.questions };
+  }
+
+  const payload =
+    review.disposition === "clean"
+      ? buildVendorConfirmationEmail({ vendor: input.vendor, to, subject: input.subject, review })
+      : buildVendorClarifyingEmail({ vendor: input.vendor, to, subject: input.subject, review });
+  const result = await sendPricingEmail(payload);
+  return {
+    kind: review.disposition === "clean" ? "confirmation" : "clarifying",
+    sent: result.ok,
+    to,
+    skipReason: result.ok ? null : result.error || "Vendor email failed.",
+    questions: review.disposition === "clean" ? [] : review.questions,
+  };
+}
+
 export async function ingestInboundEmail(input: {
   senderEmail: string;
   subject?: string | null;
   text?: string | null;
   attachments?: AttachmentInput[];
+  headers?: InboundMailHeaders;
 }): Promise<{ ok: true; submission: VendorPriceSubmission } | { ok: false; status: number; error: string }> {
-  const vendor = await findVendorByEmail(input.senderEmail);
+  const senderEmail = extractEmailAddress(input.senderEmail);
+  const vendor = await findVendorByEmail(senderEmail);
   if (!vendor) return { ok: false, status: 403, error: "Sender is not an allowed vendor address." };
   const parsed = parseVendorSubmission({
     subject: input.subject,
@@ -392,12 +493,22 @@ export async function ingestInboundEmail(input: {
   const submission = await createPendingSubmission({
     vendor,
     source: "email",
-    senderEmail: input.senderEmail,
+    senderEmail,
     subject: input.subject,
     text: input.text,
     parsed,
   });
-  await notifyJasonOfSubmission(submission, vendor);
+  const vendorEmail = await sendVendorInboundReply({
+    vendor,
+    senderEmail,
+    subject: input.subject,
+    text: input.text,
+    attachments: input.attachments,
+    headers: input.headers,
+    submission,
+    detectedEffectiveDate: parsed.effectiveDate,
+  });
+  await notifyJasonOfSubmission(submission, vendor, vendorEmail);
   return { ok: true, submission };
 }
 
