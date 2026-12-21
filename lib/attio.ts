@@ -181,6 +181,14 @@ export function buildCompanyValues(match: Exclude<AttioCompanyMatch, { strategy:
   return { name: match.name };
 }
 
+export function formatAttioMarkdownId(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (!trimmed.includes("_")) return trimmed;
+  const fence = trimmed.includes("`") ? "``" : "`";
+  return `${fence}${trimmed}${fence}`;
+}
+
 export function buildOrderNoteTitle(input: AttioOrderNoteInput): string {
   return `Bandit Wire order — ${input.orderType}`;
 }
@@ -188,6 +196,13 @@ export function buildOrderNoteTitle(input: AttioOrderNoteInput): string {
 export function buildOrderNoteContent(input: AttioOrderNoteInput): string {
   const shipping = [input.shippingCity, input.shippingState].filter(Boolean).join(", ") || "Not provided";
   const tax = formatTaxExemptionStatus(input.taxExemption);
+  const checkoutSessionId = formatAttioMarkdownId(input.checkoutSessionId);
+  const subscriptionId = formatAttioMarkdownId(input.subscriptionId);
+  const taxExemptionId = formatAttioMarkdownId(input.taxExemption.taxExemptionId);
+  const taxLabel =
+    taxExemptionId && input.taxExemption.taxExemptionId && taxExemptionId !== input.taxExemption.taxExemptionId
+      ? tax.replace(input.taxExemption.taxExemptionId, taxExemptionId)
+      : tax;
   return [
     `# ${buildOrderNoteTitle(input)}`,
     "",
@@ -199,9 +214,9 @@ export function buildOrderNoteContent(input: AttioOrderNoteInput): string {
     input.bundleTier ? `- **Bundle tier:** ${input.bundleTier}` : null,
     input.totalAmount ? `- **Total amount:** ${input.totalAmount}` : null,
     `- **Shipping city/state:** ${shipping}`,
-    input.checkoutSessionId ? `- **Stripe Checkout Session:** ${input.checkoutSessionId}` : null,
-    input.subscriptionId ? `- **Stripe Subscription:** ${input.subscriptionId}` : null,
-    `- **Tax exemption:** ${tax}`,
+    checkoutSessionId ? `- **Stripe Checkout Session:** ${checkoutSessionId}` : null,
+    subscriptionId ? `- **Stripe Subscription:** ${subscriptionId}` : null,
+    `- **Tax exemption:** ${taxLabel}`,
     input.customerName ? `- **Customer:** ${input.customerName}` : null,
     input.customerEmail ? `- **Email:** ${input.customerEmail}` : null,
     input.companyName ? `- **Company:** ${input.companyName}` : null,
@@ -217,6 +232,11 @@ export function buildQuoteNoteTitle(input: AttioQuoteNoteInput): string {
 
 export function buildQuoteNoteContent(input: AttioQuoteNoteInput): string {
   const tax = formatTaxExemptionStatus(input.taxExemption);
+  const taxExemptionId = formatAttioMarkdownId(input.taxExemption.taxExemptionId);
+  const taxLabel =
+    taxExemptionId && input.taxExemption.taxExemptionId && taxExemptionId !== input.taxExemption.taxExemptionId
+      ? tax.replace(input.taxExemption.taxExemptionId, taxExemptionId)
+      : tax;
   return [
     `# ${buildQuoteNoteTitle(input)}`,
     "",
@@ -224,7 +244,7 @@ export function buildQuoteNoteContent(input: AttioQuoteNoteInput): string {
     input.wireSpecs ? `- **Wire specs:** ${input.wireSpecs}` : null,
     input.quantity ? `- **Quantity:** ${input.quantity}` : null,
     input.notes ? `- **Notes:** ${input.notes}` : null,
-    `- **Tax exemption:** ${tax}`,
+    `- **Tax exemption:** ${taxLabel}`,
     input.customerName ? `- **Customer:** ${input.customerName}` : null,
     input.customerEmail ? `- **Email:** ${input.customerEmail}` : null,
     input.companyName ? `- **Company:** ${input.companyName}` : null,

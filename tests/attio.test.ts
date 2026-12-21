@@ -5,6 +5,7 @@ import {
   buildOrderNoteContent,
   buildPersonValues,
   buildQuoteNoteContent,
+  formatAttioMarkdownId,
   isFreemailDomain,
   isFreemailEmail,
   resetAttioMissingKeyWarning,
@@ -84,13 +85,15 @@ describe("Attio payload builders", () => {
       shippingCity: "Jackson",
       shippingState: "MS",
       checkoutSessionId: "cs_test_123",
+      subscriptionId: "sub_live_abc",
       taxExemption,
     });
     assert.match(orderNote, /one-time/);
     assert.match(orderNote, /1211GV62/);
     assert.match(orderNote, /under-pallet/);
     assert.match(orderNote, /Jackson, MS/);
-    assert.match(orderNote, /cs_test_123/);
+    assert.match(orderNote, /`cs_test_123`/);
+    assert.match(orderNote, /`sub_live_abc`/);
     assert.match(orderNote, /Requested — awaiting PDF certificate/);
     assert.match(orderNote, /RS-4419/);
 
@@ -106,6 +109,27 @@ describe("Attio payload builders", () => {
     assert.match(quoteNote, /5 x 12 ga ties/);
     assert.match(quoteNote, /Need liftgate/);
     assert.match(quoteNote, /Taxable \/ Not provided/);
+  });
+
+  it("wraps underscore-bearing Stripe IDs in backticks so Attio markdown stays literal", () => {
+    assert.equal(formatAttioMarkdownId("cs_live_abc123"), "`cs_live_abc123`");
+    assert.equal(formatAttioMarkdownId("cs_test_abc123"), "`cs_test_abc123`");
+    assert.equal(formatAttioMarkdownId("sub_1QxYz"), "`sub_1QxYz`");
+    assert.equal(formatAttioMarkdownId("RS-4419"), "RS-4419");
+
+    const liveNote = buildOrderNoteContent({
+      orderType: "one-time",
+      items: "1211GV62 × 5",
+      checkoutSessionId: "cs_live_51Nabc_def",
+      taxExemption: parseTaxExemption({
+        taxExempt: true,
+        taxExemptionId: "EX_LIVE_99",
+        taxExemptionState: "TX",
+      }),
+    });
+    assert.match(liveNote, /Stripe Checkout Session:\*\* `cs_live_51Nabc_def`/);
+    assert.match(liveNote, /Certificate ID: `EX_LIVE_99`/);
+    assert.doesNotMatch(liveNote, /Stripe Checkout Session:\*\* cs_live_/);
   });
 });
 
