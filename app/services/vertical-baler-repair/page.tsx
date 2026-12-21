@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Expert vertical baler repair for retail, grocery, and distribution operations nationwide. All makes and models. 24/7 emergency service available.",
   keywords: ["vertical baler repair", "cardboard baler repair", "retail baler service", "vertical baler service nationwide", "baler repair"],
+  alternates: { canonical: "/services/vertical-baler-repair" },
 };
 
 const INDUSTRIES = [

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Professional baler repair for vertical and horizontal balers nationwide. Hydraulic, electrical, and structural repairs. 24/7 emergency dispatch available.",
   keywords: ["baler repair", "baler repair nationwide", "vertical baler repair", "horizontal baler repair", "hydraulic baler repair", "baler service"],
+  alternates: { canonical: "/services/baler-repair" },
 };
 
 const MAKES = [

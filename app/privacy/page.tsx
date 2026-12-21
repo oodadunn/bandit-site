@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy | Bandit Wire",
   description: "Privacy Policy for Bandit Wire — how we collect, use, and protect your personal information, including SMS/text message data.",
   robots: { index: true, follow: true },
+  alternates: { canonical: "/privacy" },
 };
 
 const EFFECTIVE_DATE = "April 4, 2026";

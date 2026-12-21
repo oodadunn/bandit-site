@@ -6,6 +6,7 @@ const WIRE = [
   { label: "Single-Loop Bale Ties", href: "/wire/order" },
   { label: "Stump / Auto-Tie Wire", href: "/wire/stump" },
   { label: "Wire by Baler Size", href: "/wire/by-baler" },
+  { label: "OEM Compatibility", href: "/resources/oem-baler-compatibility" },
   { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
   { label: "Find My Wire", href: "/wire/find-my-wire" },
   { label: "Wire Guides", href: "/resources" },
@@ -95,7 +96,7 @@ export default function Footer() {
               <li>
                 <div className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
                   <MapPin size={14} className="mt-0.5 shrink-0" />
-                  <span>Nationwide delivery<br />banditwire.com</span>
+                  <span>Hattiesburg, MS<br />Nationwide delivery</span>
                 </div>
               </li>
             </ul>

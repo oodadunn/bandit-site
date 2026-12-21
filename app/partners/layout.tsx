@@ -17,6 +17,7 @@ export const metadata: Metadata = {
       "Join the Bandit partner network and grow your baler service business with steady leads and support.",
     type: "website",
   },
+  alternates: { canonical: "/partners" },
 };
 
 export default function PartnersLayout({ children }: { children: React.ReactNode }) {

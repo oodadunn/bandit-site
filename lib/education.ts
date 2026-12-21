@@ -49,7 +49,27 @@ export const SITE_FAQS = [
   },
   {
     q: "How does recurring delivery and the 1-week postpone notice work?",
-    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Pay with credit card or ACH Direct Debit. Bandit Wire emails you 7 days before every shipment so you can postpone with one click. If you do nothing, the order ships automatically using your saved payment method.",
+    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Pay with credit card or ACH Direct Debit. Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically using your saved payment method.",
+  },
+  {
+    q: "How do I order single-loop bale ties?",
+    a: "Single-loop wire in 11–14 ga galvanized is sold by the bundle with a 5-bundle minimum, or by the full pallet. Bandit Wire publishes bundle and full-pallet prices. Horizontal baler box wire in 100-lb boxes and auto-tie stump/stem wire are available by fast quote.",
+  },
+  {
+    q: "Do you support tax-exempt buyers?",
+    a: "Yes. Tax-exempt buyers can mark the exemption at checkout or on a quote and send a certificate to orders@banditwire.com. Card and ACH Direct Debit are accepted.",
+  },
+  {
+    q: "What wire fits a BACE V63HD, V63XHD, or V73HD?",
+    a: "BACE V63HD and V63XHD make a 60 × 30 × 48 in bale and typically use 14 ft single-loop ties. V63HD is listed at 5 tie slots and up to 1,100 lbs OCC; V63XHD is listed at 5 tie slots and up to 1,300 lbs OCC. BACE's published 72-inch vertical is V73HD, not V72HD. Wire recommendations on those rows are general sizing guidance unless a brochure is attached to the order.",
+  },
+  {
+    q: "What wire fits a Cram-A-Lot VB-60, VB-72, or HE-60?",
+    a: "Cram-A-Lot VB-60 series balers make a 60 × 30 × 48 in bale and typically use 14 ft ties. VB-72 series balers make a 72 × 30 × 48 in bale and typically use 14 ft ties. VB-72-H-DC is a 42 in deep chamber; Cram-A-Lot parts literature lists 18 ft ties for deep-chamber VB balers. HE-60 is a horizontal baler quoted by machine spec.",
+  },
+  {
+    q: "What wire fits a PTR 2300HD, 3400HD, or 5000HD?",
+    a: "PTR 2300HD, 3400HD, and 5000HD all make a 60 × 30 × 48 in bale. Typical wrap is 14 ft single-loop ties, 4–5 ties per bale, in one direction only. Use 14 ga for standard OCC and 13 ga or 12 ga for heavy OCC, plastics, or foam. Those wire recommendations are general sizing guidance based on the published bale size.",
   },
   {
     q: "Do I need a liftgate for delivery?",
@@ -80,8 +100,9 @@ export const GUIDES = [
   { href: "/resources/how-to-measure-baling-wire", title: "How to measure bale ties", desc: "Use bale height and depth to calculate tie length." },
   { href: "/resources/wire-gauge-chart", title: "Wire gauge and strength chart", desc: "Steel wire gauge diameters and typical published strength ranges." },
   { href: "/resources/galvanized-vs-black-annealed-vs-hi-tensile", title: "Galvanized vs black annealed vs hi-tensile", desc: "Choose a finish from storage conditions and baler type." },
-  { href: "/resources/wire-by-baler-type", title: "Wire by baler type", desc: "Vertical, horizontal manual, auto-tie, two-ram, and Max-Pak OEM wire selection." },
-  { href: "/resources/choose-bale-wire", title: "How to choose bale wire", desc: "Match format, gauge, and length to the baler, including Max-Pak verticals." },
+  { href: "/resources/wire-by-baler-type", title: "Wire by baler type", desc: "Vertical, horizontal manual, auto-tie, two-ram, and OEM wire selection." },
+  { href: "/resources/choose-bale-wire", title: "How to choose bale wire", desc: "Match format, gauge, and length, then tie 4–5 strands in one direction." },
+  { href: "/resources/oem-baler-compatibility", title: "OEM baler compatibility", desc: "Max-Pak, Marathon, BACE, Cram-A-Lot, and PTR wire guidance." },
   { href: "/resources/single-loop-vs-double-loop", title: "Single-loop vs double-loop", desc: "How the two tie formats differ and where each is used." },
   { href: "/resources/how-to-tie-single-loop-bale-ties", title: "How to tie single-loop bale ties", desc: "Operator steps from feeding the slot to wrapping the plain end." },
   { href: "/resources/gaylord-pallet-delivery", title: "Gaylord and pallet delivery", desc: "Bundle weights, gaylord counts, dock vs liftgate receiving." },

@@ -8,12 +8,14 @@ export default function GuideShell({
   description,
   path,
   faqs,
+  wide = false,
   children,
 }: {
   title: string;
   description: string;
   path: string;
   faqs: { q: string; a: string }[];
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -21,7 +23,7 @@ export default function GuideShell({
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Guides", path: "/resources" }, { name: title, path }])} />
       <JsonLd data={articleJsonLd({ headline: title, description, path })} />
       {faqs.length > 0 && <JsonLd data={faqJsonLd(faqs)} />}
-      <div className="container-site max-w-4xl">
+      <div className={`container-site ${wide ? "max-w-6xl" : "max-w-4xl"}`}>
         <div className="badge-green mb-4">Wire Guides</div>
         <h1 className="font-display text-4xl text-[var(--text-primary)] mb-4">{title}</h1>
         <p className="text-[var(--text-secondary)] mb-8">{description}</p>

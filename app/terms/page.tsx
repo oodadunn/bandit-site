@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Terms of Service | Bandit Wire",
   description: "Terms of Service for Bandit Wire, including SMS messaging terms, service agreements, and usage policies.",
   robots: { index: true, follow: true },
+  alternates: { canonical: "/terms" },
 };
 
 const EFFECTIVE_DATE = "April 4, 2026";

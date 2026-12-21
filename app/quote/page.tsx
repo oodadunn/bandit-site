@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Request a Bandit Wire quote for single-loop bale ties, stump wire, recurring delivery, or baler service.",
   keywords: ["bale wire quote", "bale ties quote", "baler quote", "free quote", "stump wire quote"],
+  alternates: { canonical: "/quote" },
 };
 
 const TRUST_SIGNALS = [

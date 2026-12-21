@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "24/7 emergency baler repair nationwide. Rapid technician dispatch when your baler goes down. All makes and models. Call 857-422-6348.",
   keywords: ["emergency baler repair", "baler down", "24 hour baler service", "emergency baler service nationwide"],
+  alternates: { canonical: "/services/emergency-repair" },
 };
 
 const SE_STATES = [

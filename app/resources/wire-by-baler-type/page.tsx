@@ -5,6 +5,8 @@ import ImageSlot from "@/components/ImageSlot";
 import { BALER_WIRE_MATRIX } from "@/lib/education";
 import { MAX_PAK_BALE_SIZE_NOTE, MAX_PAK_VERTICALS } from "@/lib/oem-compatibility";
 import { OemVerticalTable } from "@/components/OemCompatibilityTable";
+import JsonLd from "@/components/JsonLd";
+import { chooseWireHowToJsonLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
   title: "Which Baling Wire for Vertical, Auto-Tie, and Two-Ram Balers",
@@ -25,6 +27,7 @@ export default function WireByBalerTypePage() {
       path="/resources/wire-by-baler-type"
       faqs={FAQS}
     >
+      <JsonLd data={chooseWireHowToJsonLd()} />
       <div className="grid md:grid-cols-2 gap-4">
         <ImageSlot slot="baler-60x30" />
         <ImageSlot slot="horizontal-autotie-stump" />
@@ -58,6 +61,7 @@ export default function WireByBalerTypePage() {
         <Link href="/wire/by-baler/60x30" className="btn-ghost-green text-sm">60×30 wire</Link>
         <Link href="/wire/by-baler/72x30" className="btn-ghost-green text-sm">72×30 wire</Link>
         <Link href="/wire/stump" className="btn-ghost-green text-sm">Stump wire</Link>
+        <Link href="/resources/oem-baler-compatibility" className="btn-ghost-green text-sm">OEM compatibility</Link>
       </div>
     </GuideShell>
   );

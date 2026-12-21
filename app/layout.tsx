@@ -10,6 +10,7 @@ import { BRAND } from "@/lib/brand";
 import RetailPricingProvider from "@/components/RetailPricingProvider";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { getFallbackRetailSnapshot } from "@/lib/pricing";
+import { localBusinessJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
 
 const barlow = Barlow({
   subsets: ["latin"],
@@ -37,7 +38,6 @@ export const metadata: Metadata = {
     "bale ties", "single loop bale ties", "baling wire", "galvanized bale ties",
     "stump wire", "auto-tie wire", "60x30 baler wire", "72x30 baler wire",
   ],
-  alternates: { canonical: "/" },
   openGraph: {
     siteName: BRAND.name,
     type: "website",
@@ -68,38 +68,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              "@id": `${BRAND.siteUrl}/#organization`,
-              name: BRAND.name,
-              legalName: BRAND.legalName,
-              description: BRAND.tagline,
-              url: BRAND.siteUrl,
-              telephone: BRAND.phoneTel,
-              email: BRAND.email,
-              areaServed: "United States",
-              logo: `${BRAND.siteUrl}/bandit-circle.png`,
-              contactPoint: {
-                "@type": "ContactPoint",
-                telephone: BRAND.phoneTel,
-                email: BRAND.email,
-                contactType: "sales",
-              },
-            }),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: BRAND.name,
-              url: BRAND.siteUrl,
-            }),
-          }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
         />
       </head>
       <body className={`${barlow.className} antialiased`}>

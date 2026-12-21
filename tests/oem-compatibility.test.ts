@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  BACE_VERTICALS,
+  CRAM_A_LOT_VERTICALS,
   MAX_PAK_VERTICALS,
   OEM_48X30,
   OEM_60X30,
   OEM_72X30,
   OEM_SKU_MAP,
+  PTR_VERTICALS,
 } from "../lib/oem-compatibility";
 import { getWireSku } from "../lib/wire-catalog";
 
@@ -126,5 +129,41 @@ test("OEM SKU map lists exact Max-Pak model numbers", () => {
   const joined = OEM_SKU_MAP.map((row) => row.models).join(" ");
   for (const model of ["MP48HD-10", "MP48HD-15", "MP4820-66-7", "MP60HD-10", "MP60HD-15", "MP6020-66-7", "MP6020-52-8", "MP7230", "MP7242"]) {
     assert.match(joined, new RegExp(model));
+  }
+});
+
+test("BACE, Cram-A-Lot, and PTR compatibility rows use real published model names", () => {
+  const baceModels = BACE_VERTICALS.map((row) => row.models).join(" ");
+  assert.match(baceModels, /V63HD/);
+  assert.match(baceModels, /V63XHD/);
+  assert.match(baceModels, /V73HD/);
+  assert.doesNotMatch(baceModels, /V72HD/);
+  assert.doesNotMatch(baceModels, /V63-865/);
+
+  const cramModels = CRAM_A_LOT_VERTICALS.map((row) => row.models).join(" ");
+  assert.match(cramModels, /VB-60/);
+  assert.match(cramModels, /VB-72/);
+  assert.doesNotMatch(cramModels, /VB-60HD|VB-72HD/);
+
+  const ptrModels = PTR_VERTICALS.map((row) => row.models).join(" ");
+  assert.match(ptrModels, /2300HD/);
+  assert.match(ptrModels, /3400HD/);
+  assert.match(ptrModels, /5000HD/);
+});
+
+test("non-brochure OEM wire guidance is labeled and stays single-direction", () => {
+  for (const row of [...BACE_VERTICALS, ...CRAM_A_LOT_VERTICALS, ...PTR_VERTICALS]) {
+    assert.ok(row.guidanceNote, `${row.manufacturer} ${row.models} needs a guidance note`);
+    assert.match(row.recommendedWire, /one direction only|single-direction/);
+    assert.doesNotMatch(row.recommendedWire, /bidirectional|cross-hatch|cross-tied/i);
+    for (const sku of row.orderSkus ?? []) {
+      assert.ok(getWireSku(sku), `unknown catalog SKU ${sku} on ${row.models}`);
+    }
+  }
+});
+
+test("standard 60x30 rows recommend 14 ft ties", () => {
+  for (const row of OEM_60X30) {
+    assert.match(row.recommendedWire, /14 ft/);
   }
 });

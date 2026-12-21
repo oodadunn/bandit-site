@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Expert horizontal baler repair for industrial, manufacturing, and recycling operations nationwide. Two-ram, closed-door, and auto-tie balers. 24/7 emergency dispatch.",
   keywords: ["horizontal baler repair", "two ram baler repair", "industrial baler repair", "horizontal baler service nationwide", "auto-tie baler repair"],
+  alternates: { canonical: "/services/horizontal-baler-repair" },
 };
 
 const INDUSTRIES = [

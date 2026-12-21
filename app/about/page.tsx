@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "About Bandit Wire — Why a Raccoon Runs a Recycling Company",
   description:
     "Meet Bandit — the recycling-obsessed raccoon behind America's fastest nationwide baler repair and maintenance service. Our story, mission, and why we exist.",
+  alternates: { canonical: "/about" },
 };
 
 const VALUES = [

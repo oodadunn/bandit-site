@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import CoverImage from "@/components/CoverImage";
+import JsonLd from "@/components/JsonLd";
 import { BANDIT_PHOTOS } from "@/lib/images";
-import { GUIDES } from "@/lib/education";
+import { GUIDES, SITE_FAQS } from "@/lib/education";
+import { breadcrumbJsonLd, chooseWireHowToJsonLd, faqJsonLd } from "@/lib/jsonld";
+
+export const metadata: Metadata = {
+  title: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
+  description:
+    "Shop galvanized single-loop bale ties by gauge, length, or baler size. Quick reorder and auto-delivery for existing customers. Bandit Wire LLC, Hattiesburg, MS.",
+  alternates: { canonical: "/" },
+};
 
 const BALER_CARDS = [
   {
@@ -55,6 +65,9 @@ const GUIDE_PHOTOS = [
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }])} />
+      <JsonLd data={faqJsonLd(SITE_FAQS.slice(0, 6))} />
+      <JsonLd data={chooseWireHowToJsonLd()} />
       <section className="relative bg-[var(--bg-primary)] overflow-hidden">
         <div className="relative lg:aspect-[16/9] lg:min-h-[520px] lg:max-h-[760px] w-full">
           <div className="absolute inset-0 hidden lg:block overflow-hidden">
@@ -143,7 +156,7 @@ export default function HomePage() {
             <h2 className="section-heading text-[var(--text-primary)] mb-4">Quick Reorder & Recurring Delivery</h2>
             <p className="text-[var(--text-secondary)] leading-relaxed mb-6">
               Reload the last SKUs and bundle counts, change quantities, or set Bi-Weekly, Monthly, Quarterly, or Custom auto-delivery.
-              We email you 1 week before every shipment — postpone with one click.
+              We email you 1 week before every shipment — postpone or skip with one click.
             </p>
             <Link href="/reorder" className="btn-primary">
               Open Quick Reorder
