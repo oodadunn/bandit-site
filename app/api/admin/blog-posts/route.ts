@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
+import { sortAdminBlogPosts } from "@/lib/admin-blog";
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const TOKEN_SALT = process.env.TOKEN_SALT || "bandit-salt";
@@ -26,8 +27,7 @@ export async function GET(req: NextRequest) {
   const [{ data, error }, { data: cfg }] = await Promise.all([
     sb
       .from("blog_posts")
-      .select("id, slug, title, excerpt, category, status, image_url, published_at")
-      .order("published_at", { ascending: false, nullsFirst: false }),
+      .select("id, slug, title, excerpt, category, status, image_url, published_at, created_at"),
     sb.from("image_gen_config").select("model").eq("id", 1).maybeSingle(),
   ]);
 
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json({
-    posts: data ?? [],
+    posts: sortAdminBlogPosts(data ?? []),
     imageGenModel: cfg?.model ?? null,
   });
 }
