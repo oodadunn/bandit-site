@@ -174,7 +174,7 @@ export function isPalletDiscountEnabled(): boolean {
 }
 
 export const FREIGHT_CHECKOUT_NOTE =
-  "Wire prices are before freight. LTL freight is confirmed prior to dispatch or billed on a custom freight quote. Use Request Quote for custom freight, stump wire, or multi-pallet quotes.";
+  "Wire prices are before freight. Single-loop wire ships via LTL freight. Request a freight-included quote and we will confirm the exact delivered total to your dock or liftgate.";
 
 export function clampBundleQuantity(quantity: number): number {
   const qty = Math.floor(Number(quantity));

@@ -49,15 +49,15 @@ export const SITE_FAQS = [
   },
   {
     q: "How does recurring delivery and the 1-week postpone notice work?",
-    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence. Pay with credit card or ACH Direct Debit. Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically using your saved payment method.",
+    a: "Choose Bi-Weekly, Monthly, Quarterly, or Custom cadence on a freight-included quote. Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically on the confirmed schedule.",
   },
   {
     q: "How do I order single-loop bale ties?",
-    a: "Single-loop wire in 11–14 ga galvanized is sold by the bundle with a 5-bundle minimum, or by the full pallet. Bandit Wire publishes bundle and full-pallet prices. Horizontal baler box wire in 100-lb boxes and auto-tie stump/stem wire are available by fast quote.",
+    a: "Single-loop wire in 11–14 ga galvanized is sold by the bundle with a 5-bundle minimum, or by the full pallet. Published prices are per bundle and per pallet, before freight. Request a fast freight-included quote online, or by email or phone, before payment. Horizontal baler box wire in 100-lb boxes and auto-tie stump/stem wire are available by fast quote.",
   },
   {
     q: "Do you support tax-exempt buyers?",
-    a: "Yes. Tax-exempt buyers can mark the exemption at checkout or on a quote and send a certificate to orders@banditwire.com. Card and ACH Direct Debit are accepted.",
+    a: "Yes. Tax-exempt buyers can mark the exemption on a quote and send a certificate to orders@banditwire.com.",
   },
   {
     q: "What wire fits a BACE V63HD, V63XHD, or V73HD?",

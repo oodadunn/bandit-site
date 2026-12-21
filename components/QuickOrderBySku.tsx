@@ -47,7 +47,7 @@ export default function QuickOrderBySku() {
       return;
     }
     sessionStorage.setItem("bandit-wire-quick-order", JSON.stringify(lines));
-    setMessage(`${lines.length} SKU line${lines.length === 1 ? "" : "s"} ready. Scroll to checkout or the quote builder to review.`);
+    setMessage(`${lines.length} SKU line${lines.length === 1 ? "" : "s"} ready. Scroll to the quote builder to review quantities and request a delivered quote.`);
     window.dispatchEvent(new Event("bandit-wire-quick-order"));
   }
 

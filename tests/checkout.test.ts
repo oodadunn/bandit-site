@@ -38,5 +38,6 @@ describe("Checkout Session create params", () => {
     const source = readFileSync(new URL("../lib/checkout.ts", import.meta.url), "utf8");
     assert.match(source, /allowed_payment_method_types:\s*\["card", "us_bank_account"\]/);
     assert.doesNotMatch(source, /(?<!allowed_)payment_method_types\s*:/);
+    assert.match(source, /isDirectCheckoutEnabled/);
   });
 });

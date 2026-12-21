@@ -12,6 +12,7 @@ import {
   retailQuoteForSku,
 } from "@/lib/pricing";
 import type { WireSku } from "@/lib/wire-catalog";
+import { isDirectCheckoutEnabled, QUOTE_CTA_LABEL } from "@/lib/direct-checkout";
 
 export default function ProductOrderPanel({ product }: { product: WireSku }) {
   const [quantity, setQuantity] = useState(MIN_BUNDLES_PER_SKU);
@@ -46,7 +47,7 @@ export default function ProductOrderPanel({ product }: { product: WireSku }) {
             sessionStorage.setItem("bandit-wire-quick-order", JSON.stringify([{ sku: product.sku, quantity }]));
           }}
         >
-          Order this SKU
+          {isDirectCheckoutEnabled() ? "Order this SKU" : QUOTE_CTA_LABEL}
         </Link>
         <Link href="/wire/order" className="btn-secondary">Back to catalog</Link>
       </div>

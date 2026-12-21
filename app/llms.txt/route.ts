@@ -17,7 +17,7 @@ export function GET() {
   const marathonLines = MARATHON_VERTICALS.map((row) => `- ${formatOemVerticalLine(row)}`).join("\n");
 
   const body = `# Bandit Wire
-> Bandit Wire LLC is a Hattiesburg, Mississippi supplier of galvanized single-loop bale ties and horizontal baler wire. Canonical site: ${BRAND.siteUrl}. Single-loop catalog SKUs are sold by the bundle (5-bundle minimum) or full pallet. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Checkout accepts credit card and ACH Direct Debit. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
+> Bandit Wire LLC is a Hattiesburg, Mississippi supplier of galvanized single-loop bale ties and horizontal baler wire. Canonical site: ${BRAND.siteUrl}. Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
 
 ## Company
 - Legal name: ${BRAND.legalName}
@@ -50,9 +50,11 @@ export function GET() {
 ## Ordering
 - Single-loop wire, 11–14 ga galvanized, is sold by bundle (5-bundle minimum) or full pallet.
 - Published customer prices are per bundle and per full pallet, before freight.
+- Customers request a fast freight-included quote online at ${BRAND.siteUrl}/wire/order, or by email (${BRAND.email}) or phone (${BRAND.phoneDisplay}), before payment.
+- Wire ships via LTL freight. Quotes include delivered freight to a commercial dock or with liftgate as needed.
 - Horizontal baler box wire (100-lb boxes) and auto-tie stump/stem wire are available by fast quote.
 - Recurring cadences: Bi-Weekly, Monthly, Quarterly, or Custom every 1–12 weeks.
-- Card and ACH Direct Debit accepted. Tax-exempt buyers supported.
+- Tax-exempt buyers supported.
 
 ## OEM baler-to-wire compatibility
 Bandit Wire publishes compatibility for Marathon, Max-Pak, BACE, Cram-A-Lot, and PTR.

@@ -21,7 +21,7 @@ export default function ReorderGuidePage() {
       <p>Open Quick Reorder to reload the last SKUs on this device or review account order history. Choose one-time or recurring delivery with Bi-Weekly, Monthly, Quarterly, or Custom cadence.</p>
       <p>{AUTO_DELIVERY_COPY.reminder}</p>
       <p>{AUTO_DELIVERY_COPY.paymentReady}</p>
-      <p>Catalog checkout accepts credit card and ACH Direct Debit. Request Quote stays available for custom freight, stump wire, and multi-pallet orders.</p>
+      <p>Published bundle and pallet prices are the wire subtotal before freight. Request a fast freight-included quote online, or by email or phone, before payment. Recurring cadence still includes the 1-week postpone notice.</p>
     </GuideShell>
   );
 }

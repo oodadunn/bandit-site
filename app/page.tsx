@@ -6,6 +6,7 @@ import JsonLd from "@/components/JsonLd";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { GUIDES, SITE_FAQS } from "@/lib/education";
 import { breadcrumbJsonLd, chooseWireHowToJsonLd, faqJsonLd } from "@/lib/jsonld";
+import { isDirectCheckoutEnabled, QUOTE_CTA_LABEL } from "@/lib/direct-checkout";
 
 export const metadata: Metadata = {
   title: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
@@ -41,10 +42,17 @@ const BALER_CARDS = [
   },
 ];
 
-const TRUST = [
+const TRUST_CHECKOUT = [
   "Nationwide Freight",
   "Card & ACH via Stripe",
   "Tax-Exempt B2B Checkout",
+  "Guaranteed Mill-Spec Wire",
+];
+
+const TRUST_QUOTE = [
+  "Nationwide LTL Freight",
+  "Freight-Included Quotes",
+  "Tax-Exempt B2B Orders",
   "Guaranteed Mill-Spec Wire",
 ];
 
@@ -63,6 +71,8 @@ const GUIDE_PHOTOS = [
 ];
 
 export default function HomePage() {
+  const directCheckout = isDirectCheckoutEnabled();
+  const trust = directCheckout ? TRUST_CHECKOUT : TRUST_QUOTE;
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }])} />
@@ -91,7 +101,7 @@ export default function HomePage() {
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                 <Link href="/wire/order" className="btn-primary w-full sm:w-auto">
-                  Shop single-loop ties
+                  {directCheckout ? "Shop single-loop ties" : QUOTE_CTA_LABEL}
                 </Link>
                 <Link href="/reorder" className="btn-secondary w-full sm:w-auto bg-white/70">
                   Quick Reorder
@@ -135,7 +145,7 @@ export default function HomePage() {
 
       <section className="border-y border-[var(--border-default)] bg-[var(--bg-secondary)]">
         <div className="container-site py-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {TRUST.map((item) => (
+          {trust.map((item) => (
             <div key={item} className="text-center text-xs sm:text-sm uppercase tracking-[0.14em] text-[var(--text-primary)] font-semibold">
               {item}
             </div>
@@ -198,12 +208,14 @@ export default function HomePage() {
           <div className="min-w-0">
             <h2 className="section-heading text-[var(--text-primary)] mb-2">Published bundle and pallet prices</h2>
             <p className="text-sm text-[var(--text-secondary)] max-w-xl">
-              Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders.
+              {directCheckout
+                ? "Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders."
+                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your dock."}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/wire/order" className="btn-primary">Shop catalog</Link>
-            <Link href="/quote" className="btn-secondary">Get a Quote</Link>
+            <Link href="/wire/order" className="btn-primary">{directCheckout ? "Shop catalog" : QUOTE_CTA_LABEL}</Link>
+            <Link href="/quote" className="btn-secondary">{directCheckout ? "Get a Quote" : "Get Freight-Included Quote"}</Link>
           </div>
         </div>
       </section>

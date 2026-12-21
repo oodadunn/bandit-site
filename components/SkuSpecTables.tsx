@@ -48,7 +48,7 @@ export default function SkuSpecTables() {
                         <SkuOrderPresets product={p} />
                       </td>
                       <td className="px-4 py-3">
-                        <Link href={`/wire/order?sku=${p.sku}`} className="text-xs text-[#39FF14] hover:underline">Order</Link>
+                        <Link href={`/wire/order?sku=${p.sku}`} className="text-xs text-[#39FF14] hover:underline">Quote</Link>
                         {" · "}
                         <Link href={`/reorder`} className="text-xs text-gray-400 hover:text-white">Reorder</Link>
                       </td>

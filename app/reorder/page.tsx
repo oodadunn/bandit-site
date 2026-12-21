@@ -5,6 +5,7 @@ import Link from "next/link";
 import WireQuoteBuilder from "@/components/WireQuoteBuilder";
 import ImageSlot from "@/components/ImageSlot";
 import { AUTO_DELIVERY_COPY } from "@/lib/auto-delivery";
+import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 
 type Saved = {
   lines: { sku: string; quantity: number }[];
@@ -65,7 +66,9 @@ export default function ReorderPage() {
           </div>
         </div>
 
-        <h2 className="text-2xl font-black text-white mb-4">Checkout or request a quote</h2>
+        <h2 className="text-2xl font-black text-white mb-4">
+          {isDirectCheckoutEnabled() ? "Checkout or request a quote" : "Request a delivered quote"}
+        </h2>
         <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} />
       </div>
     </div>
