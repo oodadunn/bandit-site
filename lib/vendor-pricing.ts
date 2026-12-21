@@ -22,7 +22,9 @@ import {
 } from "@/lib/pricing";
 import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
 import {
+  parseVendorEmailUnits,
   parseVendorSubmission,
+  skuMatchSummary,
   type AttachmentInput,
   type ParsedVendorRates,
   type SkuCostOverride,
@@ -42,6 +44,7 @@ import {
 } from "@/lib/vendor-pricing-store";
 import { createAdminPricingToken } from "@/lib/vendor-pricing-tokens";
 import { ensurePublishedRetailRates, invalidatePublishedRetailCache } from "@/lib/published-retail";
+import { looksLikeRawMime, parseInboundMime } from "@/lib/inbound-mime";
 
 type SendEmailFn = (payload: EmailPayload) => Promise<EmailResult>;
 let sendEmailImpl: SendEmailFn = sendEmail;
@@ -60,8 +63,11 @@ async function sendPricingEmail(payload: EmailPayload): Promise<EmailResult> {
 }
 
 export const DEFAULT_MARGIN = 0.25;
-export const SAMPLE_SKUS = ["1414GV250", "1414GV125", "1314GV250"] as const;
 const SWING_THRESHOLD = 0.1;
+const MIN_WIRE_RATE = 0.25;
+const MAX_WIRE_RATE = 10;
+const MIN_BOX_COST = 10;
+const MAX_BOX_COST = 1000;
 
 export type ValidationFlag = {
   code: string;
@@ -75,6 +81,16 @@ export type RetailComparisonRow = {
   newBundle: string;
   oldPallet: string | null;
   newPallet: string | null;
+};
+
+export type SubmissionNotesMeta = {
+  sourceFilename?: string | null;
+  spreadsheetAttached?: boolean;
+  parseError?: string | null;
+  skuMatched?: number;
+  catalogSkuCount?: number;
+  unmatchedSkus?: string[];
+  vendorNotes?: string | null;
 };
 
 export function retailFromCost(cost: number, margin = DEFAULT_MARGIN): number {
@@ -102,6 +118,23 @@ function currentVendorBaseline(margin = DEFAULT_MARGIN): { full: number; under: 
   };
 }
 
+export function encodeSubmissionNotes(meta: SubmissionNotesMeta): string {
+  return JSON.stringify(meta);
+}
+
+export function decodeSubmissionNotes(notes: string | null | undefined): SubmissionNotesMeta {
+  if (!notes) return {};
+  try {
+    const parsed = JSON.parse(notes) as SubmissionNotesMeta;
+    if (parsed && typeof parsed === "object" && ("sourceFilename" in parsed || "skuMatched" in parsed || "spreadsheetAttached" in parsed)) {
+      return parsed;
+    }
+  } catch {
+    return { vendorNotes: notes };
+  }
+  return { vendorNotes: notes };
+}
+
 export function resolveParsedRates(
   parsed: ParsedVendorRates,
   baseline?: { fullPalletPerLb: number | null; underPalletPerLb: number | null }
@@ -119,13 +152,49 @@ export function resolveParsedRates(
   return next;
 }
 
+function rateOutOfRange(value: number | null, min: number, max: number): boolean {
+  return value != null && (value < min || value > max);
+}
+
 export function validateParsedRates(
   parsed: ParsedVendorRates,
-  previous?: { fullPalletPerLb: number | null; underPalletPerLb: number | null }
+  previous?: { fullPalletPerLb: number | null; underPalletPerLb: number | null },
+  context?: SubmissionNotesMeta
 ): ValidationFlag[] {
   const flags: ValidationFlag[] = [];
   if (parsed.fullPalletPerLb == null && parsed.underPalletPerLb == null && !Object.keys(parsed.skuOverrides).length) {
     flags.push({ code: "missing_rates", message: "No full-pallet or under-pallet rate was found.", severity: "error" });
+  }
+  if (context?.parseError) {
+    flags.push({
+      code: "attachment_parse_failed",
+      message: `Attached spreadsheet failed to parse: ${context.parseError}`,
+      severity: "error",
+    });
+  }
+  if (context?.spreadsheetAttached && Object.keys(parsed.skuOverrides).length === 0) {
+    flags.push({
+      code: "zero_skus",
+      message: "Zero SKUs parsed from the attached spreadsheet.",
+      severity: "error",
+    });
+  }
+  if (
+    rateOutOfRange(parsed.fullPalletPerLb, MIN_WIRE_RATE, MAX_WIRE_RATE) ||
+    rateOutOfRange(parsed.underPalletPerLb, MIN_WIRE_RATE, MAX_WIRE_RATE)
+  ) {
+    flags.push({
+      code: "out_of_range_price",
+      message: "A parsed wire rate is outside the expected vendor cost range.",
+      severity: "error",
+    });
+  }
+  if (rateOutOfRange(parsed.boxPer100lb, MIN_BOX_COST, MAX_BOX_COST)) {
+    flags.push({
+      code: "out_of_range_price",
+      message: "The parsed box-wire cost is outside the expected range.",
+      severity: "error",
+    });
   }
 
   const catalogSkus = new Set(WIRE_CATALOG.map((p) => p.sku));
@@ -157,6 +226,16 @@ export function validateParsedRates(
           message: `${sku} sheet weight ${row.weightLb} lb differs from catalog ${product.weightLb} lb.`,
           severity: "warning",
         });
+      }
+      if (parsed.underPalletPerLb != null && row.underPalletPriceUsd != null) {
+        const expected = product.weightLb * parsed.underPalletPerLb;
+        if (Math.abs(expected - row.underPalletPriceUsd) > 0.05) {
+          flags.push({
+            code: "bundle_price_mismatch",
+            message: `${sku} under-pallet bundle price does not match weight × rate within $0.05.`,
+            severity: "warning",
+          });
+        }
       }
       if (parsed.fullPalletPerLb != null && row.fullPalletPriceUsd != null) {
         const expected = product.weightLb * parsed.fullPalletPerLb;
@@ -194,6 +273,29 @@ export function validateParsedRates(
     }
   }
   return flags;
+}
+
+export function submissionHasErrorFlags(flags: unknown): boolean {
+  return Array.isArray(flags) && flags.some((flag) => flag && typeof flag === "object" && (flag as ValidationFlag).severity === "error");
+}
+
+export function submissionApprovalBlockReason(submission: VendorPriceSubmission): string | null {
+  const flags = Array.isArray(submission.validation_flags) ? (submission.validation_flags as ValidationFlag[]) : [];
+  if (submissionHasErrorFlags(flags)) {
+    return flags.find((flag) => flag.severity === "error")?.message || "This submission has validation errors.";
+  }
+  const meta = decodeSubmissionNotes(submission.notes);
+  const skuCount = Object.keys(submission.parsed_sku_overrides || {}).length;
+  if (meta.spreadsheetAttached && skuCount === 0) {
+    return "Zero SKUs were parsed from the attached spreadsheet.";
+  }
+  if (submission.parsed_full_pallet_per_lb == null && submission.parsed_under_pallet_per_lb == null && skuCount === 0) {
+    return "Parsed vendor costs are missing.";
+  }
+  if (meta.parseError) {
+    return `Attached spreadsheet failed to parse: ${meta.parseError}`;
+  }
+  return null;
 }
 
 export type ComputedRetail = {
@@ -266,8 +368,7 @@ export function computePublishedRetailFromSubmission(submission: VendorPriceSubm
 export function comparisonRowsForMargin(parsed: ParsedVendorRates, margin = DEFAULT_MARGIN): RetailComparisonRow[] {
   const previous = getActiveRetailSnapshot();
   const next = computeRetailFromCosts(parsed, margin);
-  return SAMPLE_SKUS.map((sku) => {
-    const product = getWireSku(sku)!;
+  return WIRE_CATALOG.map((product) => {
     applyRetailSnapshot(previous);
     const oldQuote = retailQuoteForSku(product, 1);
     applyRetailSnapshot({
@@ -282,7 +383,7 @@ export function comparisonRowsForMargin(parsed: ParsedVendorRates, margin = DEFA
     const newQuote = retailQuoteForSku(product, 1);
     applyRetailSnapshot(previous);
     return {
-      sku,
+      sku: product.sku,
       oldBundle: formatUsdFromCents(oldQuote.underPalletUnitCents),
       newBundle: formatUsdFromCents(newQuote.underPalletUnitCents),
       oldPallet: oldQuote.fullPalletTotalCents != null ? formatUsdFromCents(oldQuote.fullPalletTotalCents) : null,
@@ -311,11 +412,22 @@ export async function createPendingSubmission(input: {
   text?: string | null;
   notes?: string | null;
   parsed: ParsedVendorRates;
+  meta?: SubmissionNotesMeta;
 }): Promise<VendorPriceSubmission> {
   await ensurePublishedRetailRates();
   const previous = await previousBaseline();
   const resolved = resolveParsedRates(input.parsed, previous);
-  const flags = validateParsedRates(resolved, previous);
+  const match = skuMatchSummary(resolved);
+  const meta: SubmissionNotesMeta = {
+    sourceFilename: input.meta?.sourceFilename ?? null,
+    spreadsheetAttached: Boolean(input.meta?.spreadsheetAttached),
+    parseError: input.meta?.parseError ?? null,
+    skuMatched: match.matched,
+    catalogSkuCount: match.catalog,
+    unmatchedSkus: match.unmatchedCatalog,
+    vendorNotes: input.notes ?? input.meta?.vendorNotes ?? null,
+  };
+  const flags = validateParsedRates(resolved, previous, meta);
   return insertSubmission({
     vendor_id: input.vendor.id,
     source: input.source,
@@ -330,8 +442,12 @@ export async function createPendingSubmission(input: {
     parsed_sku_overrides: resolved.skuOverrides,
     validation_flags: flags,
     status: "pending_approval",
-    notes: input.notes ?? null,
+    notes: encodeSubmissionNotes(meta),
   });
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export async function notifyJasonOfSubmission(
@@ -350,8 +466,9 @@ export async function notifyJasonOfSubmission(
     skuOverrides: (submission.parsed_sku_overrides || {}) as Record<string, SkuCostOverride>,
     notes: [],
   };
-  const rows = comparisonRowsForMargin(parsed, DEFAULT_MARGIN);
   const flags = Array.isArray(submission.validation_flags) ? (submission.validation_flags as ValidationFlag[]) : [];
+  const meta = decodeSubmissionNotes(submission.notes);
+  const match = skuMatchSummary(parsed);
   const token = createAdminPricingToken({
     submissionId: submission.id,
     exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
@@ -362,7 +479,7 @@ export async function notifyJasonOfSubmission(
 
   const sourceLabel = submission.source === "email" ? "Email" : submission.source === "magic_link" ? "Magic Link" : "Admin";
   const flagHtml = flags.length
-    ? `<ul>${flags.map((f) => `<li>${f.message}</li>`).join("")}</ul>`
+    ? `<ul>${flags.map((f) => `<li>${escapeHtml(f.message)}</li>`).join("")}</ul>`
     : "<p>No validation flags.</p>";
   const vendorEmailSummary = vendorEmail
     ? vendorEmail.kind === "skipped"
@@ -372,29 +489,33 @@ export async function notifyJasonOfSubmission(
         : `Vendor email: ${vendorEmail.kind === "confirmation" ? "confirmation" : "clarifying questions"} could not be sent to ${vendorEmail.to}.`
     : null;
   const vendorQuestionsHtml = vendorEmail?.questions.length
-    ? `<p><strong>Vendor clarifying questions</strong></p><ul>${vendorEmail.questions.map((q) => `<li>${q.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</li>`).join("")}</ul>`
+    ? `<p><strong>Vendor clarifying questions</strong></p><ul>${vendorEmail.questions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul>`
     : "";
-  const table = rows
-    .map(
-      (row) =>
-        `<tr><td>${row.sku}</td><td>${row.oldBundle} → ${row.newBundle}</td><td>${row.oldPallet ?? "n/a"} → ${row.newPallet ?? "n/a"}</td></tr>`
-    )
-    .join("");
+  const unmatched = match.unmatchedCatalog.length
+    ? `Unmatched catalog SKUs: ${match.unmatchedCatalog.slice(0, 12).join(", ")}${match.unmatchedCatalog.length > 12 ? "…" : ""}`
+    : "Every catalog SKU matched.";
+  const skuLine = `${match.matched} of ${match.catalog} catalog SKUs matched`;
+  const costLine = [
+    parsed.fullPalletPerLb != null ? `full pallet $${parsed.fullPalletPerLb.toFixed(2)}/lb` : "full pallet —",
+    parsed.underPalletPerLb != null ? `under pallet $${parsed.underPalletPerLb.toFixed(2)}/lb` : "under pallet —",
+    parsed.boxPer100lb != null ? `100 lb box $${parsed.boxPer100lb.toFixed(2)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const html = wrapEmailHtml(
     "Vendor pricing ready for approval",
-    `<p>A ${sourceLabel.toLowerCase()} price update is waiting in the approval queue.</p>
-     <p><strong>Vendor:</strong> ${vendor.vendor_name}${vendor.contact_name ? ` · ${vendor.contact_name}` : ""}<br/>
-     <strong>Effective date:</strong> ${submission.effective_date ?? "today"}<br/>
-     <strong>Default margin:</strong> 25%</p>
-     <p>Sample customer retail prices at 25% margin:</p>
-     <table style="width:100%;border-collapse:collapse;font-size:14px;">
-       <thead><tr><th align="left">SKU</th><th align="left">Bundle</th><th align="left">Full pallet</th></tr></thead>
-       <tbody>${table}</tbody>
-     </table>
+    `<p style="margin:0 0 16px;"><img src="${getSiteBaseUrl()}/bandit-circle.png" alt="Bandit" width="56" height="56" style="border-radius:999px;display:block;" /></p>
+     <p>A ${sourceLabel.toLowerCase()} price update is waiting in the approval queue.</p>
+     <p><strong>Vendor:</strong> ${escapeHtml(vendor.vendor_name)}${vendor.contact_name ? ` · ${escapeHtml(vendor.contact_name)}` : ""}<br/>
+     <strong>Source file:</strong> ${escapeHtml(meta.sourceFilename || "email body")}<br/>
+     <strong>Effective date:</strong> ${escapeHtml(submission.effective_date ?? "today")}<br/>
+     <strong>SKU match:</strong> ${escapeHtml(skuLine)}<br/>
+     <strong>Parsed vendor cost:</strong> ${escapeHtml(costLine)}</p>
+     <p>${escapeHtml(unmatched)}</p>
      <p><strong>Flags</strong></p>
      ${flagHtml}
-     ${vendorEmailSummary ? `<p>${vendorEmailSummary}</p>` : ""}
+     ${vendorEmailSummary ? `<p>${escapeHtml(vendorEmailSummary)}</p>` : ""}
      ${vendorQuestionsHtml}
      <p><a href="${reviewUrl}" style="display:inline-block;background:#16A34A;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;">Review and approve</a></p>`
   );
@@ -402,8 +523,11 @@ export async function notifyJasonOfSubmission(
   const text = [
     `Vendor pricing ready for approval (${sourceLabel})`,
     `Vendor: ${vendor.vendor_name}`,
+    `Source file: ${meta.sourceFilename || "email body"}`,
     `Effective date: ${submission.effective_date ?? "today"}`,
-    ...rows.map((row) => `${row.sku}: bundle ${row.oldBundle} → ${row.newBundle}; pallet ${row.oldPallet ?? "n/a"} → ${row.newPallet ?? "n/a"}`),
+    `SKU match: ${skuLine}`,
+    `Parsed vendor cost: ${costLine}`,
+    unmatched,
     flags.length ? `Flags: ${flags.map((f) => f.message).join("; ")}` : "Flags: none",
     vendorEmailSummary,
     vendorEmail?.questions.length ? `Vendor questions: ${vendorEmail.questions.join(" | ")}` : null,
@@ -443,36 +567,60 @@ async function sendVendorInboundReply(input: {
   headers?: InboundMailHeaders;
   submission: VendorPriceSubmission;
   detectedEffectiveDate: string | null;
+  skipVendorReply?: boolean;
 }): Promise<VendorEmailOutcome> {
   const to = extractEmailAddress(input.senderEmail);
-  const skipReason = vendorAutoReplySkipReason({ senderEmail: to, headers: input.headers });
+  const skipReason = input.skipVendorReply
+    ? "Replay skipped vendor auto-reply."
+    : vendorAutoReplySkipReason({ senderEmail: to, headers: input.headers });
   const flags = Array.isArray(input.submission.validation_flags)
     ? (input.submission.validation_flags as ValidationFlag[])
     : [];
   const review = reviewVendorParse({
     subject: input.subject,
-    text: input.text,
+    text: looksLikeRawMime(input.text) ? "" : input.text,
     attachments: input.attachments,
     parsed: parsedFromSubmission(input.submission, input.detectedEffectiveDate),
     flags,
   });
+  const errorFlags = flags.filter((flag) => flag.severity === "error");
+  const disposition = errorFlags.length ? (review.items.length ? "partial" : "empty") : review.disposition;
 
   if (skipReason) {
     return { kind: "skipped", sent: false, to, skipReason, questions: review.questions };
   }
 
   const payload =
-    review.disposition === "clean"
+    disposition === "clean"
       ? buildVendorConfirmationEmail({ vendor: input.vendor, to, subject: input.subject, review })
-      : buildVendorClarifyingEmail({ vendor: input.vendor, to, subject: input.subject, review });
+      : buildVendorClarifyingEmail({
+          vendor: input.vendor,
+          to,
+          subject: input.subject,
+          review: {
+            ...review,
+            disposition,
+            questions: review.questions.length
+              ? review.questions
+              : errorFlags.map((flag) => flag.message),
+          },
+        });
   const result = await sendPricingEmail(payload);
   return {
-    kind: review.disposition === "clean" ? "confirmation" : "clarifying",
+    kind: disposition === "clean" ? "confirmation" : "clarifying",
     sent: result.ok,
     to,
     skipReason: result.ok ? null : result.error || "Vendor email failed.",
-    questions: review.disposition === "clean" ? [] : review.questions,
+    questions: disposition === "clean" ? [] : review.questions,
   };
+}
+
+function spreadsheetAttachmentCount(attachments: AttachmentInput[] | undefined): number {
+  return (attachments ?? []).filter((attachment) => {
+    const name = (attachment.filename || "").toLowerCase();
+    const type = (attachment.contentType || "").toLowerCase();
+    return name.endsWith(".xlsx") || name.endsWith(".xls") || name.endsWith(".csv") || type.includes("spreadsheet") || type.includes("excel") || type.includes("csv");
+  }).length;
 }
 
 export async function ingestInboundEmail(input: {
@@ -481,35 +629,85 @@ export async function ingestInboundEmail(input: {
   text?: string | null;
   attachments?: AttachmentInput[];
   headers?: InboundMailHeaders;
-}): Promise<{ ok: true; submission: VendorPriceSubmission } | { ok: false; status: number; error: string }> {
+  skipVendorReply?: boolean;
+}): Promise<
+  | { ok: true; submission: VendorPriceSubmission; submissions: VendorPriceSubmission[] }
+  | { ok: false; status: number; error: string }
+> {
   const senderEmail = extractEmailAddress(input.senderEmail);
   const vendor = await findVendorByEmail(senderEmail);
   if (!vendor) return { ok: false, status: 403, error: "Sender is not an allowed vendor address." };
-  const parsed = parseVendorSubmission({
-    subject: input.subject,
-    text: input.text,
-    attachments: input.attachments,
+
+  let subject = input.subject;
+  let text = input.text;
+  const attachments = [...(input.attachments ?? [])];
+  if (looksLikeRawMime(text)) {
+    const extracted = parseInboundMime(text || "");
+    if (extracted.subject && !subject) subject = extracted.subject;
+    text = extracted.text || "";
+    for (const file of extracted.attachments) {
+      attachments.push(file);
+    }
+  }
+
+  const units = parseVendorEmailUnits({
+    subject,
+    text,
+    attachments,
   });
-  const submission = await createPendingSubmission({
-    vendor,
-    source: "email",
-    senderEmail,
-    subject: input.subject,
-    text: input.text,
-    parsed,
-  });
+  const expectedSheets = spreadsheetAttachmentCount(attachments);
+  const parsedSheets = units.filter((unit) => unit.spreadsheet).length;
+  const submissions: VendorPriceSubmission[] = [];
+
+  for (const unit of units) {
+    const extraFlags: ValidationFlag[] = [];
+    if (expectedSheets > 0 && parsedSheets !== expectedSheets && units.length === 1) {
+      extraFlags.push({
+        code: "attachment_count_mismatch",
+        message: `Expected ${expectedSheets} spreadsheet attachment${expectedSheets === 1 ? "" : "s"} but parsed ${parsedSheets}.`,
+        severity: "error",
+      });
+    }
+    const submission = await createPendingSubmission({
+      vendor,
+      source: "email",
+      senderEmail,
+      subject,
+      text: text,
+      parsed: unit.parsed,
+      meta: {
+        sourceFilename: unit.sourceFilename,
+        spreadsheetAttached: unit.spreadsheet,
+        parseError: unit.parseError,
+      },
+    });
+    if (extraFlags.length) {
+      const flags = [...((submission.validation_flags as ValidationFlag[]) || []), ...extraFlags];
+      submissions.push(await updateSubmission(submission.id, { validation_flags: flags }));
+    } else {
+      submissions.push(submission);
+    }
+  }
+
+  const primary = submissions[0];
+  const combinedFlags = submissions.flatMap((row) =>
+    Array.isArray(row.validation_flags) ? (row.validation_flags as ValidationFlag[]) : []
+  );
   const vendorEmail = await sendVendorInboundReply({
     vendor,
     senderEmail,
-    subject: input.subject,
-    text: input.text,
-    attachments: input.attachments,
+    subject,
+    text,
+    attachments,
     headers: input.headers,
-    submission,
-    detectedEffectiveDate: parsed.effectiveDate,
+    submission: { ...primary, validation_flags: combinedFlags },
+    detectedEffectiveDate: units[0]?.parsed.effectiveDate ?? primary.effective_date,
+    skipVendorReply: input.skipVendorReply,
   });
-  await notifyJasonOfSubmission(submission, vendor, vendorEmail);
-  return { ok: true, submission };
+  for (const submission of submissions) {
+    await notifyJasonOfSubmission(submission, vendor, vendorEmail);
+  }
+  return { ok: true, submission: primary, submissions };
 }
 
 export async function ingestVendorPortalSubmission(input: {
@@ -539,6 +737,10 @@ export async function ingestVendorPortalSubmission(input: {
     text: input.notes,
     notes: input.notes,
     parsed,
+    meta: {
+      sourceFilename: input.attachments?.[0]?.filename ?? null,
+      spreadsheetAttached: Boolean(input.attachments?.length),
+    },
   });
   await notifyJasonOfSubmission(submission, input.vendor);
   return submission;
@@ -562,6 +764,11 @@ export async function decideSubmission(input: {
       reviewed_by: input.reviewedBy ?? "jason",
       reviewed_at: new Date().toISOString(),
     });
+  }
+
+  const blocked = submissionApprovalBlockReason(submission);
+  if (blocked) {
+    throw new Error(`Cannot approve this submission: ${blocked}`);
   }
 
   const margin = input.margin ?? DEFAULT_MARGIN;
@@ -602,15 +809,22 @@ export async function adminQueuePayload() {
       skuOverrides: (submission.parsed_sku_overrides || {}) as Record<string, SkuCostOverride>,
       notes: [],
     };
+    const meta = decodeSubmissionNotes(submission.notes);
+    const match = skuMatchSummary(parsed);
     items.push({
       id: submission.id,
       vendorName: vendor?.vendor_name ?? "Unknown vendor",
       contactName: vendor?.contact_name ?? null,
       source: submission.source === "email" ? "Email" : submission.source === "magic_link" ? "Magic Link" : "Admin",
       senderEmail: submission.sender_email,
+      sourceFilename: meta.sourceFilename ?? null,
       effectiveDate: submission.effective_date,
       status: submission.status,
       flags: submission.validation_flags,
+      skuMatched: match.matched,
+      catalogSkuCount: match.catalog,
+      unmatchedSkus: match.unmatchedCatalog,
+      approvalBlockedReason: submissionApprovalBlockReason(submission),
       parsed: {
         fullPalletPerLb: submission.parsed_full_pallet_per_lb,
         underPalletPerLb: submission.parsed_under_pallet_per_lb,

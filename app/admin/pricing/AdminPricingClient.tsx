@@ -17,9 +17,14 @@ type QueueItem = {
   contactName: string | null;
   source: string;
   senderEmail: string | null;
+  sourceFilename: string | null;
   effectiveDate: string | null;
   status: string;
   flags: Flag[] | unknown;
+  skuMatched: number;
+  catalogSkuCount: number;
+  unmatchedSkus: string[];
+  approvalBlockedReason: string | null;
   parsed: {
     fullPalletPerLb: number | null;
     underPalletPerLb: number | null;
@@ -48,6 +53,55 @@ function comparisonAtMargin(item: QueueItem, marginPct: number): Comparison[] {
         : row.newPallet;
     return { ...row, newBundle, newPallet };
   });
+}
+
+function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const filtered = rows.filter((row) => row.sku.toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = expanded || query.trim() ? filtered : filtered.slice(0, 8);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          className="input-field max-w-xs"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search SKUs"
+        />
+        <button className="btn-secondary" type="button" onClick={() => setExpanded((value) => !value)}>
+          {expanded ? "Collapse SKU table" : `Show all ${rows.length} SKUs`}
+        </button>
+      </div>
+      <div className="overflow-x-auto max-h-[28rem]">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr className="text-left text-gray-400">
+              <th className="py-2">SKU</th>
+              <th>Bundle old → new</th>
+              <th>Full pallet old → new</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((row) => (
+                        <tr key={row.sku} className="border-t border-white/5 text-white">
+                <td className="py-2 font-mono whitespace-nowrap">{row.sku}</td>
+                <td className="whitespace-nowrap">
+                  {row.oldBundle} → {row.newBundle}
+                </td>
+                <td className="whitespace-nowrap">
+                  {row.oldPallet ?? "n/a"} → {row.newPallet ?? "n/a"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!expanded && !query.trim() && rows.length > 8 ? (
+        <p className="text-xs text-gray-500">Showing 8 of {rows.length} catalog SKUs. Expand or search to review the full sheet.</p>
+      ) : null}
+    </div>
+  );
 }
 
 export default function AdminPricingClient({
@@ -209,13 +263,18 @@ export default function AdminPricingClient({
           list.map((item) => {
             const flags = Array.isArray(item.flags) ? (item.flags as Flag[]) : [];
             const comparison = comparisonAtMargin(item, Number(margins[item.id] ?? "25") || 25);
+            const blocked = Boolean(item.approvalBlockedReason);
             return (
               <article key={item.id} className="card-dark space-y-4">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-bold text-white">{item.vendorName}</h2>
                     <p className="text-sm text-gray-400">
-                      {item.source} · {item.senderEmail || "no sender"} · effective {item.effectiveDate || "today"} · {item.status}
+                      {item.source} · {item.senderEmail || "no sender"} · {item.sourceFilename || "email body"} · effective {item.effectiveDate || "today"} · {item.status}
+                    </p>
+                    <p className="text-sm text-gray-300 mt-1">
+                      {item.skuMatched} of {item.catalogSkuCount} catalog SKUs matched
+                      {item.unmatchedSkus?.length ? ` · unmatched: ${item.unmatchedSkus.slice(0, 8).join(", ")}${item.unmatchedSkus.length > 8 ? "…" : ""}` : ""}
                     </p>
                   </div>
                   <label className="text-sm text-gray-300">
@@ -229,39 +288,27 @@ export default function AdminPricingClient({
                 </div>
                 <p className="text-sm text-gray-300">
                   Vendor cost: full pallet {item.parsed.fullPalletPerLb ?? "—"} /lb · under pallet {item.parsed.underPalletPerLb ?? "—"} /lb
-                  {item.parsed.stumpPerSpool != null ? ` · stump ${item.parsed.stumpPerSpool}/spool` : ""}
+                  {item.parsed.stumpPerSpool != null ? ` · stump ${item.parsed.stumpPerSpool}/spool` : " · spools quoted as needed"}
                   {item.parsed.boxPer100lb != null ? ` · box ${item.parsed.boxPer100lb}/box` : ""}
                 </p>
                 {flags.length > 0 && (
                   <ul className="text-sm text-amber-300 list-disc pl-5">
                     {flags.map((flag, idx) => (
-                      <li key={idx}>{flag.message || flag.code}</li>
+                      <li key={idx} className={flag.severity === "error" ? "text-red-400" : undefined}>
+                        {flag.message || flag.code}
+                      </li>
                     ))}
                   </ul>
                 )}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-gray-400">
-                        <th className="py-2">SKU</th>
-                        <th>Bundle old → new</th>
-                        <th>Full pallet old → new</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {comparison.map((row) => (
-                        <tr key={row.sku} className="border-t border-white/5 text-white">
-                          <td className="py-2 font-mono">{row.sku}</td>
-                          <td>{row.oldBundle} → {row.newBundle}</td>
-                          <td>{row.oldPallet ?? "n/a"} → {row.newPallet ?? "n/a"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <SkuComparisonTable rows={comparison} />
                 {item.status === "pending_approval" && (
-                  <div className="flex flex-wrap gap-3">
-                    <button className="btn-primary" disabled={busyId === item.id} onClick={() => void decide(item.id, "approve")}>
+                  <div className="flex flex-wrap gap-3 items-center">
+                    <button
+                      className="btn-primary"
+                      disabled={busyId === item.id || blocked}
+                      aria-disabled={busyId === item.id || blocked}
+                      onClick={() => void decide(item.id, "approve")}
+                    >
                       {item.effectiveDate && item.effectiveDate > new Date().toISOString().slice(0, 10)
                         ? "Approve for Effective Date"
                         : "Approve & Publish"}
@@ -269,6 +316,7 @@ export default function AdminPricingClient({
                     <button className="btn-secondary" disabled={busyId === item.id} onClick={() => void decide(item.id, "reject")}>
                       Reject
                     </button>
+                    {blocked ? <p className="text-sm text-red-400">{item.approvalBlockedReason}</p> : null}
                   </div>
                 )}
               </article>
