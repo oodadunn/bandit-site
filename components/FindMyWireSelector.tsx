@@ -35,7 +35,7 @@ const STEP1 = [
   {
     id: "72x30" as const,
     title: "Vertical 72×30",
-    line: "Typical: 14 ft ties, 5–6 per bale",
+    line: "Typical: 14 ft ties, 4–5 strands per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {
