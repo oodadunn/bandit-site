@@ -14,8 +14,12 @@ export type RecurringInterval = {
 
 export const AUTO_DELIVERY_COPY = {
   reminder:
-    "Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically using your saved card or ACH.",
+    "Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically on the confirmed cadence.",
   paymentReady:
+    "Recurring auto-delivery can run Bi-Weekly, Monthly, Quarterly, or Custom. You will receive a reminder 1 week before every future shipment with a 1-click postpone or skip option.",
+  checkoutReminder:
+    "Bandit Wire emails you 1 week before every shipment so you can postpone or skip with one click. If you do nothing, the order ships automatically using your saved card or ACH.",
+  checkoutPaymentReady:
     "Recurring auto-delivery saves a card or ACH Direct Debit payment method in Stripe. You will receive a reminder 1 week before every future shipment with a 1-click postpone or skip option.",
 } as const;
 

@@ -6,6 +6,7 @@ import {
   retailQuoteForSku,
   type BundleTier,
 } from "@/lib/pricing";
+import { directCheckoutPausedResult, isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 import { getSiteBaseUrl, getStripe } from "@/lib/stripe";
 import { parseTaxExemption, taxExemptionMetadata, type TaxExemptionInput } from "@/lib/tax-exemption";
 import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
@@ -87,6 +88,10 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
   | { ok: true; url: string; id: string }
   | { ok: false; status: number; error: string }
 > {
+  if (!isDirectCheckoutEnabled()) {
+    return directCheckoutPausedResult();
+  }
+
   const mode = body.mode === "subscription" ? "subscription" : "payment";
   await ensurePublishedRetailRates();
   const parsed = normalizeCheckoutItems(body.items);

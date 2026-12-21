@@ -44,7 +44,7 @@ export default function TaxExemptionFields({
         />
         <span>
           <span className="block text-sm font-medium text-white">Tax-exempt buyer?</span>
-          <span className="block text-xs text-gray-500 mt-0.5">Optional. Checkout is never blocked if this is left unchecked.</span>
+          <span className="block text-xs text-gray-500 mt-0.5">Optional. Your quote or order is never blocked if this is left unchecked.</span>
         </span>
       </label>
 

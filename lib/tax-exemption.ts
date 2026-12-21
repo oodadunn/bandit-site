@@ -7,7 +7,7 @@
  */
 
 export const TAX_EXEMPTION_HELPER =
-  "We'll email you a quick prompt after checkout so you can reply once with your PDF exemption or resale certificate.";
+  "We'll email you a quick prompt after your quote or order so you can reply once with your PDF exemption or resale certificate.";
 
 export const TAX_EXEMPTION_ORDERS_EMAIL = "orders@banditwire.com";
 

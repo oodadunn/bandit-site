@@ -46,6 +46,7 @@ export async function GET() {
 - Length range: 7–22 ft depending on SKU
 - Sold by the bundle with a 5-bundle minimum, or by the full pallet
 - Published customer prices are per bundle and per full pallet, before freight
+- Customers request a fast freight-included quote online, or by email or phone, before payment
 - Horizontal baler box wire (100-lb boxes) and auto-tie stump/stem wire are available by fast quote
 
 ## Retail pricing
@@ -55,6 +56,7 @@ export async function GET() {
 - Straight-bundle SKUs without a gaylord count use the under-pallet bundle price.
 - Prices are before freight.
 - Minimum order is 5 bundles per SKU.
+- After the wire subtotal is shown, customers request a freight-included delivered quote before payment.
 
 ## SKU table
 ${skuTable}
@@ -67,14 +69,15 @@ ${skuTable}
 
 ## Recurring auto-delivery
 - Cadences: Bi-Weekly, Monthly, Quarterly, or Custom every 1–12 weeks.
-- Payment: credit card or ACH Direct Debit.
+- Recurring delivery starts from a freight-included quote. Payment is collected after the delivered total is confirmed.
 - Bandit Wire emails the buyer 1 week before every shipment.
 - The buyer can postpone or skip with one click from that email.
-- If the buyer takes no action, the order ships automatically on schedule using the saved payment method.
+- If the buyer takes no action, the order ships automatically on the confirmed schedule.
 
 ## Payment and tax exemption
-- Card and ACH Direct Debit accepted.
-- Tax-exempt buyers are supported at checkout and on quote forms.
+- Online checkout is paused while delivered LTL freight pricing is finalized.
+- Customers request a fast freight-included quote online at ${BRAND.siteUrl}/wire/order, or by email or phone, before payment.
+- Tax-exempt buyers are supported on quote forms.
 - Tax-exempt buyers should send a certificate to ${BRAND.email}.
 
 ## Gauge diameters
@@ -120,13 +123,14 @@ ${OEM_HORIZONTAL.map((r) => `${r.manufacturer} ${r.models}: ${r.balerType}; ${r.
 ${SITE_FAQS.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
 
 ## Ordering and delivery
-- One-time Checkout and recurring auto-delivery accept credit card and ACH Direct Debit.
+- Published single-loop prices are per bundle (5-bundle minimum) and per pallet, before freight.
+- Customers request a fast freight-included quote online, or by email or phone, before payment.
 - Recurring cadences: Bi-Weekly, Monthly, Quarterly, Custom every 1–12 weeks.
 - Reminder email 1 week before each future shipment with a 1-click postpone or skip option.
-- If the customer takes no action, the order ships automatically on schedule using the saved payment method.
-- Request Quote remains available for custom freight, stump wire, box wire, and multi-pallet quotes.
+- If the customer takes no action, the order ships automatically on the confirmed schedule.
+- Stump wire, box wire, and multi-pallet orders also use a fast quote.
 - Minimum 5 bundles per single-loop SKU.
-- Freight quoted separately. Liftgate needed when there is no dock-high unload.
+- Wire ships via LTL freight. Liftgate needed when there is no dock-high unload.
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

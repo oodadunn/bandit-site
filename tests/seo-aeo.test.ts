@@ -64,7 +64,8 @@ describe("technical SEO and agentic search files", () => {
     for (const source of [llms, full]) {
       assert.match(source, /Hattiesburg/);
       assert.match(source, /5-bundle minimum/);
-      assert.match(source, /ACH Direct Debit/);
+      assert.match(source, /before freight/);
+      assert.match(source, /freight-included quote/);
       assert.match(source, /Tax-exempt|tax-exempt/);
       assert.match(source, /1 week before every shipment/);
       assert.match(source, /BACE/);

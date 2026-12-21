@@ -11,6 +11,7 @@ import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { retailQuoteForSku } from "@/lib/pricing";
+import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 
 export const metadata: Metadata = {
   title: "Single-Loop Galvanized Bale Ties — 118 SKUs",
@@ -29,6 +30,7 @@ export default async function WireOrderPage({
   const count = params.count ? Number(params.count) : null;
   const qty = params.qty ? Number(params.qty) : undefined;
   await ensurePublishedRetailRates();
+  const directCheckout = isDirectCheckoutEnabled();
   const featured = getWireSku(params.sku || "1414GV125") ?? WIRE_CATALOG[0];
   const quote = retailQuoteForSku(featured, 1);
 
@@ -85,7 +87,10 @@ export default async function WireOrderPage({
             <p className="badge-green mb-4">Single-Loop Bale Ties</p>
             <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Galvanized single-loop catalog</h1>
             <p className="text-[var(--text-secondary)] mb-6">
-              All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, optional tax-exemption details, then checkout with card or ACH.
+              All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
+              {directCheckout
+                ? "Then checkout with card or ACH."
+                : "Wire ships via LTL freight. Request a delivered quote with your ZIP and dock or liftgate details, and we will confirm the freight-included total before you pay."}
             </p>
             <WireQuoteBuilder
               initialSku={params.sku}

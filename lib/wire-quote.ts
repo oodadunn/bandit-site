@@ -1,0 +1,428 @@
+import { NextRequest } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { MIN_BUNDLES_PER_SKU, priceForQuantity } from "@/lib/pricing";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { BRAND } from "@/lib/brand";
+import { syncLeadToAttio } from "@/lib/attio";
+import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
+import { buildQuoteNotificationEmail } from "@/lib/order-emails";
+import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
+
+export type QuoteItemInput = { productId?: string; sku?: string; quantity?: number };
+
+export type ReceivingAccess = "commercial_dock" | "liftgate";
+
+export type WireQuoteBody = TaxExemptionInput & {
+  customer_name?: string;
+  name?: string;
+  company?: string;
+  email?: string;
+  phone?: string;
+  delivery_address?: string;
+  delivery_city?: string;
+  delivery_state?: string;
+  delivery_zip?: string;
+  zip?: string;
+  receiving?: string;
+  receiving_access?: string;
+  dock_or_liftgate?: string;
+  equipment_make?: string;
+  equipment_model?: string;
+  customer_notes?: string;
+  notes?: string;
+  fulfillment?: "one_time" | "recurring";
+  cadence?: string | null;
+  custom_cadence?: string | null;
+  customCadence?: string | null;
+  items?: QuoteItemInput[];
+};
+
+export type WireQuoteSubmitResult =
+  | { ok: true; order_id: string | null; created_at: string | null }
+  | { ok: false; status: number; error: string };
+
+function resolveProduct(productId: string) {
+  const tie = getWireSku(productId);
+  if (tie) {
+    return {
+      id: tie.sku,
+      name: tie.name,
+      gauge: tie.gauge,
+      lengthFt: tie.lengthFt,
+      packageLabel: `${tie.tiesPerBundle} ties / ${tie.weightLb} lb bundle`,
+      gaylordQty: tie.bundlesPerGaylord,
+      minQty: MIN_BUNDLES_PER_SKU,
+    };
+  }
+  const spool = getStumpSpool(productId);
+  if (spool) {
+    return {
+      id: spool.id,
+      name: spool.name,
+      gauge: spool.gauge,
+      lengthFt: null as number | null,
+      packageLabel: `~${spool.weightLb} lb spool`,
+      gaylordQty: null as number | null,
+      minQty: 1,
+    };
+  }
+  return null;
+}
+
+export function parseReceivingAccess(value: unknown): ReceivingAccess | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (["commercial_dock", "dock", "dock_high", "commercial"].includes(normalized)) {
+    return "commercial_dock";
+  }
+  if (["liftgate", "lift_gate", "needs_liftgate"].includes(normalized)) {
+    return "liftgate";
+  }
+  return null;
+}
+
+export function receivingAccessLabel(value: ReceivingAccess | null): string {
+  if (value === "liftgate") return "Liftgate needed";
+  if (value === "commercial_dock") return "Commercial dock";
+  return "Receiving access not specified";
+}
+
+export function buildCustomerQuoteConfirmationEmail(input: {
+  customerName: string;
+  company: string;
+  zip: string;
+  receiving: ReceivingAccess | null;
+  summary: string;
+  fulfillment: string;
+  cadence?: string | null;
+  orderId: string | null;
+}): { subject: string; text: string; htmlBody: string } {
+  const receiving = receivingAccessLabel(input.receiving);
+  const lines = [
+    `Hi ${input.customerName || input.company},`,
+    "",
+    "Thanks for requesting a delivered quote from Bandit Wire. We received your freight-included request and will confirm the delivered total right away.",
+    "",
+    "Single-loop wire ships via LTL freight. We quote exact delivered freight to your dock or liftgate so you never overpay on shipping.",
+    "",
+    `Company: ${input.company}`,
+    `Ship-to ZIP: ${input.zip}`,
+    `Receiving: ${receiving}`,
+    `Items:\n${input.summary}`,
+    `Fulfillment: ${input.fulfillment}`,
+    input.cadence ? `Cadence: ${input.cadence}` : null,
+    input.orderId ? `Request ID: ${input.orderId}` : null,
+    "",
+    "Published bundle and pallet prices are the wire subtotal before freight. No payment is due until you approve the delivered quote.",
+    "",
+    `Questions? Call ${BRAND.phoneDisplay} or reply to ${BRAND.email}.`,
+  ].filter((line) => line !== null);
+
+  const text = lines.join("\n");
+  const htmlBody = `<p>${lines
+    .filter((line) => line !== "")
+    .map((line) => String(line).replace(/\n/g, "<br/>"))
+    .join("</p><p>")}</p>`;
+
+  return {
+    subject: "Bandit Wire received your freight-included quote request",
+    text,
+    htmlBody,
+  };
+}
+
+async function getVerifiedUser(request: NextRequest) {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  try {
+    const { data, error } = await getSupabaseAdmin().auth.getUser(token);
+    return error ? null : data.user;
+  } catch {
+    return null;
+  }
+}
+
+export async function submitWireQuote(
+  request: NextRequest,
+  body: WireQuoteBody,
+  options: { requireFullAddress?: boolean; requireReceiving?: boolean } = {}
+): Promise<WireQuoteSubmitResult> {
+  await ensurePublishedRetailRates();
+
+  const customerName = (body.customer_name || body.name || "").trim();
+  const company = (body.company || "").trim();
+  const emailRaw = (body.email || "").trim();
+  const zip = (body.delivery_zip || body.zip || "").trim();
+  const address = (body.delivery_address || "").trim();
+  const city = (body.delivery_city || "").trim();
+  const state = (body.delivery_state || "").trim();
+  const receiving = parseReceivingAccess(body.receiving_access || body.receiving || body.dock_or_liftgate);
+  const notes = (body.customer_notes || body.notes || "").trim();
+  const customCadence = body.custom_cadence || body.customCadence || null;
+  const requireFullAddress = options.requireFullAddress ?? false;
+  const requireReceiving = options.requireReceiving ?? false;
+
+  if (!company || !emailRaw.includes("@") || !zip || !body.items?.length) {
+    return { ok: false, status: 400, error: "Please add at least one item and complete company, email, and shipping ZIP." };
+  }
+  if (!customerName) {
+    return { ok: false, status: 400, error: "Please include a contact name." };
+  }
+  if (requireFullAddress && (!address || !city || !state)) {
+    return { ok: false, status: 400, error: "Please complete the required fields and add at least one item." };
+  }
+  if (requireReceiving && !receiving) {
+    return { ok: false, status: 400, error: "Please tell us whether the site has a commercial dock or needs a liftgate." };
+  }
+
+  let normalizedItems: Array<{
+    product: NonNullable<ReturnType<typeof resolveProduct>>;
+    quantity: number;
+    unitPrice: number | null;
+    lineTotal: number;
+  }>;
+  try {
+    normalizedItems = body.items.map((item) => {
+      const productId = (item.productId || item.sku || "").trim();
+      const product = productId ? resolveProduct(productId) : null;
+      const quantity = Math.floor(Number(item.quantity));
+      if (!product || !Number.isFinite(quantity) || quantity < product.minQty || quantity > 999) {
+        throw new Error("Invalid quote item");
+      }
+      const unitPrice = priceForQuantity(product.id, quantity, product.gaylordQty);
+      const lineTotal = unitPrice == null ? 0 : Math.round(unitPrice * quantity * 100) / 100;
+      return { product, quantity, unitPrice, lineTotal };
+    });
+  } catch {
+    return { ok: false, status: 400, error: "Invalid quote request." };
+  }
+
+  const productSubtotal = Math.round(normalizedItems.reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100;
+  const taxExemption = parseTaxExemption(body);
+  const user = await getVerifiedUser(request);
+  const email = emailRaw.toLowerCase();
+  if (user?.email && user.email.toLowerCase() !== email) {
+    return { ok: false, status: 400, error: "The quote email must match your signed-in email." };
+  }
+
+  const shipAddress = address || `ZIP ${zip}`;
+  const shipCity = city || "To be confirmed";
+  const shipState = state || "US";
+  const receivingNote = receiving ? `Receiving: ${receivingAccessLabel(receiving)}` : null;
+
+  const sb = getSupabaseAdmin();
+  let orderId: string | null = null;
+  let createdAt: string | null = null;
+
+  const { data: order, error: orderError } = await sb
+    .from("wire_orders")
+    .insert({
+      customer_id: user?.id ?? null,
+      customer_name: customerName,
+      company,
+      email,
+      phone: body.phone?.trim() || null,
+      delivery_address: shipAddress,
+      delivery_city: shipCity,
+      delivery_state: shipState,
+      delivery_zip: zip,
+      equipment_make: body.equipment_make?.trim() || null,
+      equipment_model: body.equipment_model?.trim() || null,
+      customer_notes: appendTaxExemptionToNotes(
+        [
+          notes || null,
+          receivingNote,
+          body.fulfillment ? `Fulfillment: ${body.fulfillment}` : null,
+          body.cadence ? `Cadence: ${body.cadence}${customCadence ? ` (${customCadence})` : ""}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n") || null,
+        taxExemption
+      ),
+      product_subtotal: productSubtotal,
+      freight_status: "quoted_separately",
+    })
+    .select("id, created_at")
+    .single();
+
+  if (!orderError && order) {
+    orderId = order.id;
+    createdAt = order.created_at;
+    const { error: itemError } = await sb.from("wire_order_items").insert(
+      normalizedItems.map(({ product, quantity, unitPrice, lineTotal }) => ({
+        order_id: order.id,
+        product_id: product.id,
+        product_name: product.name,
+        gauge: product.gauge,
+        length_ft: product.lengthFt,
+        package_label: product.packageLabel,
+        unit_price: unitPrice ?? 0,
+        quantity,
+        line_total: lineTotal,
+      }))
+    );
+    if (itemError) {
+      console.error("wire order item insert failed", itemError);
+    }
+  } else if (orderError) {
+    console.error("wire order insert failed", orderError);
+  }
+
+  const summary = normalizedItems
+    .map(({ product, quantity }) => `${quantity} x ${product.name} (${product.packageLabel})`)
+    .join("\n");
+
+  const { data: lead } = await sb
+    .from("leads")
+    .insert({
+      form_type: "wire_quote",
+      name: customerName,
+      company,
+      email,
+      phone: body.phone,
+      address: shipAddress,
+      city: shipCity,
+      state: shipState,
+      equipment_type: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
+      product_type: "Bale wire",
+      quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
+      issue_description: appendTaxExemptionToNotes(
+        `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nZIP: ${zip}${receivingNote ? `\n${receivingNote}` : ""}\nFreight: quoted separately${notes ? `\nNotes: ${notes}` : ""}`,
+        taxExemption
+      ),
+    })
+    .select("id")
+    .single();
+
+  const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL;
+  if (webhookUrl) {
+    try {
+      await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          form_type: "wire_quote",
+          order_id: orderId,
+          lead_id: lead?.id ?? null,
+          email,
+          product_subtotal: productSubtotal,
+          fulfillment: body.fulfillment ?? "one_time",
+          cadence: body.cadence ?? null,
+          receiving: receiving,
+          source: BRAND.domain,
+          items: normalizedItems.map(({ product, quantity, unitPrice }) => ({
+            product_id: product.id,
+            name: product.name,
+            quantity,
+            unit_price: unitPrice,
+          })),
+        }),
+      });
+    } catch (error) {
+      console.error("wire quote webhook failed", error);
+    }
+  }
+
+  const notification = buildQuoteNotificationEmail({
+    title: "New Bandit Wire quote request",
+    taxExemption,
+    lines: [
+      `Quote / order id: ${orderId ?? lead?.id ?? "pending"}`,
+      `Customer: ${customerName} <${email}>`,
+      `Company: ${company}`,
+      body.phone ? `Phone: ${body.phone}` : null,
+      `Ship to: ${[shipAddress, shipCity, shipState, zip].filter(Boolean).join(", ")}`,
+      receivingNote,
+      body.equipment_make || body.equipment_model
+        ? `Baler: ${[body.equipment_make, body.equipment_model].filter(Boolean).join(" ")}`
+        : null,
+      `Items:\n${summary}`,
+      `Fulfillment: ${body.fulfillment ?? "one_time"}`,
+      body.cadence ? `Cadence: ${body.cadence}${customCadence ? ` (${customCadence})` : ""}` : null,
+      notes ? `Notes: ${notes}` : null,
+    ],
+  });
+  try {
+    await sendEmail({
+      to: orderNotifyEmail(),
+      subject: `Bandit Wire quote request: ${company || customerName}`,
+      text: notification.text,
+      html: wrapEmailHtml("Quote request", `<pre style="white-space:pre-wrap;font-family:inherit;">${notification.text}</pre>`),
+      tags: ["quote-request"],
+    });
+  } catch (error) {
+    console.error("wire quote notification email failed", error);
+  }
+
+  const confirmation = buildCustomerQuoteConfirmationEmail({
+    customerName,
+    company,
+    zip,
+    receiving,
+    summary,
+    fulfillment: body.fulfillment ?? "one_time",
+    cadence: body.cadence,
+    orderId: orderId ?? lead?.id ?? null,
+  });
+  try {
+    await sendEmail({
+      to: email,
+      subject: confirmation.subject,
+      text: confirmation.text,
+      html: wrapEmailHtml("Quote request received", confirmation.htmlBody),
+      tags: ["quote-confirmation"],
+      replyTo: BRAND.email,
+    });
+  } catch (error) {
+    console.error("wire quote confirmation email failed", error);
+  }
+
+  try {
+    await syncLeadToAttio({
+      email,
+      name: customerName,
+      phone: body.phone,
+      companyName: company,
+      note: {
+        formType: "wire_quote",
+        balerType: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
+        wireSpecs: summary,
+        quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
+        notes: [notes || null, receivingNote, `ZIP ${zip}`].filter(Boolean).join(" · ") || null,
+        taxExemption,
+        customerName,
+        customerEmail: email,
+        companyName: company,
+        phone: body.phone,
+        city: shipCity,
+        state: shipState,
+      },
+    });
+  } catch (error) {
+    console.error("Attio wire quote sync failed", error);
+  }
+
+  return { ok: true, order_id: orderId ?? lead?.id ?? null, created_at: createdAt };
+}
+
+export async function listWireQuotesForUser(request: NextRequest) {
+  const user = await getVerifiedUser(request);
+  if (!user?.email) return { ok: false as const, status: 401, error: "Sign in required." };
+
+  try {
+    const sb = getSupabaseAdmin();
+    const columns =
+      "id, created_at, status, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, equipment_make, equipment_model, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
+    const [{ data: accountOrders }, { data: emailOrders }] = await Promise.all([
+      sb.from("wire_orders").select(columns).eq("customer_id", user.id),
+      sb.from("wire_orders").select(columns).eq("email", user.email.toLowerCase()),
+    ]);
+    const merged = [...(accountOrders ?? []), ...(emailOrders ?? [])];
+    const unique = Array.from(new Map(merged.map((row) => [row.id, row])).values());
+    return { ok: true as const, orders: unique };
+  } catch (error) {
+    console.error("wire quote history failed", error);
+    return { ok: true as const, orders: [] };
+  }
+}
