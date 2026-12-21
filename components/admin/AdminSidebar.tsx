@@ -14,6 +14,7 @@ import {
   BookOpen,
   Image as ImageIcon,
   Map,
+  ClipboardList,
   LogOut,
   Menu,
   X,
@@ -50,6 +51,7 @@ const NAV: NavGroup[] = [
       { label: "Calls", href: "/admin/dashboard?tab=calls", icon: Phone, matchTab: "calls" },
       { label: "Site Surveys", href: "/admin/dashboard?tab=surveys", icon: FileSearch, matchTab: "surveys" },
       { label: "Accounts", href: "/admin/dashboard?tab=accounts", icon: Building2, matchTab: "accounts" },
+      { label: "Purchase Orders", href: "/admin/purchase-orders", icon: ClipboardList },
     ],
   },
   {
