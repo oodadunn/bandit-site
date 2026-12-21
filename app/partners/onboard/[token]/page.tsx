@@ -2090,48 +2090,6 @@ export default function PartnerOnboardPage() {
             >
               Download Signed Partnership Agreement (PDF)
             </a>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <a
-                href="/docs/mutual_nda.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  flex: 1,
-                  display: 'inline-block',
-                  padding: '12px 20px',
-                  backgroundColor: '#1F2937',
-                  color: '#39FF14',
-                  textDecoration: 'none',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: '500',
-                  border: '1px solid #39FF14',
-                  textAlign: 'center',
-                }}
-              >
-                NDA Template
-              </a>
-              <a
-                href="/docs/master_service_agreement.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  flex: 1,
-                  display: 'inline-block',
-                  padding: '12px 20px',
-                  backgroundColor: '#1F2937',
-                  color: '#39FF14',
-                  textDecoration: 'none',
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  fontWeight: '500',
-                  border: '1px solid #39FF14',
-                  textAlign: 'center',
-                }}
-              >
-                MSA Template
-              </a>
-            </div>
           </div>
         </div>
 

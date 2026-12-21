@@ -22,7 +22,7 @@ export default function FindMyWirePage() {
           Match the wire to the baler in three steps.
         </h1>
         <p className="text-[var(--text-secondary)] max-w-2xl mb-10">
-          Start with the machine, confirm the OEM model or bale size, then order the recommended gauge and length. Max-Pak 48 in verticals typically use 13–14 ft single-loop ties, 4 per bale. Standard 60×30×48 bales typically use 14 ft ties, 4–5 per bale; 72×30×48 wide bales typically use 14 ft ties, 5–6 per bale. Max-Pak MP7242 extra-deep chambers use 15–16 ft ties. Vertical ties wrap in one direction only.
+          Start with the machine, confirm the OEM model or bale size, then order the recommended gauge and length. Max-Pak 48 in verticals typically use 13–14 ft single-loop ties, 4 per bale. Standard 60×30×48 and 72×30×48 vertical bales typically use 14 ft ties, 4–5 strands per bale. Max-Pak MP7242 extra-deep chambers use 15–16 ft ties. Vertical ties wrap in one direction only.
         </p>
         <FindMyWireSelector />
         <p className="text-sm text-[var(--text-secondary)] mt-10">
