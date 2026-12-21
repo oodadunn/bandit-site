@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ImageIcon, RefreshCw, Loader2, CheckCircle2, AlertCircle, Wand2, CreditCard, ExternalLink } from "lucide-react";
+import { ImageIcon, RefreshCw, Loader2, CheckCircle2, AlertCircle, Wand2, CreditCard, ExternalLink, Send } from "lucide-react";
+import { formatAdminPublishedDate, sortAdminBlogPosts } from "@/lib/admin-blog";
 
 /**
  * Detect Gemini "billing required" 429s.
@@ -39,6 +39,7 @@ interface Post {
   status: string;
   image_url: string | null;
   published_at: string | null;
+  created_at?: string | null;
 }
 
 interface PageAsset {
@@ -56,6 +57,8 @@ export default function AdminBlogPage() {
   const [assets, setAssets] = useState<PageAsset[]>([]);
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState<Record<string, { ok: boolean; msg: string }>>({});
+  const [publishing, setPublishing] = useState<Record<string, boolean>>({});
+  const [publishResults, setPublishResults] = useState<Record<string, { ok: boolean; msg: string }>>({});
   const [assetBusy, setAssetBusy] = useState<Record<string, boolean>>({});
   const [assetResults, setAssetResults] = useState<Record<string, { ok: boolean; msg: string }>>({});
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
@@ -76,7 +79,7 @@ export default function AdminBlogPage() {
     fetch("/api/admin/blog-posts")
       .then((r) => r.json())
       .then((d) => {
-        setPosts(d.posts ?? []);
+        setPosts(sortAdminBlogPosts(d.posts ?? []));
         setImageGenModel(typeof d.imageGenModel === "string" ? d.imageGenModel : null);
       })
       .catch(() => setPosts([]));
@@ -120,6 +123,50 @@ export default function AdminBlogPage() {
     if (typeof window !== "undefined") router.replace("/admin");
     return null;
   }
+
+  const publish = async (postId: string) => {
+    setPublishing((b) => ({ ...b, [postId]: true }));
+    setPublishResults((r) => {
+      const next = { ...r };
+      delete next[postId];
+      return next;
+    });
+
+    try {
+      const r = await fetch("/api/admin/publish-post", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId }),
+      });
+      let d: { ok?: boolean; error?: string; post?: { published_at?: unknown } } = {};
+      try {
+        d = await r.json();
+      } catch {
+        setPublishResults((res) => ({ ...res, [postId]: { ok: false, msg: "Publish failed" } }));
+        return;
+      }
+      if (r.ok && d.ok) {
+        const publishedAt = typeof d.post?.published_at === "string" ? d.post.published_at : new Date().toISOString();
+        setPublishResults((res) => ({ ...res, [postId]: { ok: true, msg: "Published" } }));
+        setPosts((ps) =>
+          sortAdminBlogPosts(
+            ps.map((p) =>
+              p.id === postId ? { ...p, status: "published", published_at: publishedAt } : p
+            )
+          )
+        );
+      } else {
+        setPublishResults((res) => ({
+          ...res,
+          [postId]: { ok: false, msg: d.error ?? "Failed to publish" },
+        }));
+      }
+    } catch (e: any) {
+      setPublishResults((res) => ({ ...res, [postId]: { ok: false, msg: e.message } }));
+    } finally {
+      setPublishing((b) => ({ ...b, [postId]: false }));
+    }
+  };
 
   const generate = async (postId: string, regen: boolean) => {
     setBusy((b) => ({ ...b, [postId]: true }));
@@ -330,11 +377,16 @@ export default function AdminBlogPage() {
             {posts.map((p) => {
               const r = results[p.id];
               const isBusy = busy[p.id];
+              const publishResult = publishResults[p.id];
+              const isPublishing = publishing[p.id];
+              const publishedLabel =
+                p.status === "published" ? formatAdminPublishedDate(p.published_at) : null;
               return (
-                <div key={p.id} className="card-dark p-4 flex gap-4 items-stretch min-w-0 overflow-hidden">
+                <div key={p.id} className="card-dark p-4 flex flex-col gap-3 sm:flex-row sm:gap-4 sm:items-stretch min-w-0">
+                  <div className="flex gap-4 min-w-0 flex-1">
                   {/* Thumbnail */}
                   <div
-                    className="w-32 h-20 shrink-0 rounded bg-[#111] bg-cover bg-center flex items-center justify-center text-gray-700"
+                    className="w-20 h-14 sm:w-32 sm:h-20 shrink-0 rounded bg-[#111] bg-cover bg-center flex items-center justify-center text-gray-700"
                     style={p.image_url ? { backgroundImage: `url(${p.image_url})` } : undefined}
                   >
                     {!p.image_url && <ImageIcon size={20} />}
@@ -342,7 +394,7 @@ export default function AdminBlogPage() {
 
                   {/* Meta */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                         {p.category}
                       </span>
@@ -355,6 +407,9 @@ export default function AdminBlogPage() {
                       >
                         {p.status}
                       </span>
+                      {publishedLabel && (
+                        <span className="text-[10px] text-gray-400">Published {publishedLabel}</span>
+                      )}
                     </div>
                     <h3 className="font-bold text-white truncate">
                       {p.status === "published" ? (
@@ -372,10 +427,46 @@ export default function AdminBlogPage() {
                     </h3>
                     <p className="text-xs text-gray-500 truncate">{p.excerpt}</p>
                   </div>
+                  </div>
 
                   {/* Action */}
-                  <div className="flex flex-col items-end gap-2 shrink-0">
+                  <div className="flex flex-row flex-wrap items-center gap-2 sm:flex-col sm:items-end shrink-0">
+                    {p.status === "draft" && (
+                      <button
+                        type="button"
+                        onClick={() => publish(p.id)}
+                        disabled={isPublishing}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#39FF14]/40 text-[#39FF14] text-sm font-bold whitespace-nowrap hover:bg-[#39FF14]/10 disabled:opacity-50"
+                      >
+                        {isPublishing ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" />
+                            Publishing…
+                          </>
+                        ) : (
+                          <>
+                            <Send size={14} />
+                            Publish
+                          </>
+                        )}
+                      </button>
+                    )}
+                    {publishResult && (
+                      <p
+                        className={`text-[11px] flex items-start gap-1 max-w-[200px] text-right ${
+                          publishResult.ok ? "text-[#39FF14]" : "text-red-400"
+                        }`}
+                      >
+                        {publishResult.ok ? (
+                          <CheckCircle2 size={11} className="shrink-0 mt-0.5" />
+                        ) : (
+                          <AlertCircle size={11} className="shrink-0 mt-0.5" />
+                        )}
+                        <span className="line-clamp-3">{publishResult.msg}</span>
+                      </p>
+                    )}
                     <button
+                      type="button"
                       onClick={() => generate(p.id, !!p.image_url)}
                       disabled={isBusy}
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#39FF14] text-black text-sm font-bold hover:bg-[#39FF14]/90 disabled:opacity-50"
