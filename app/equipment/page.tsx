@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description:
     "Buy or lease vertical balers, horizontal balers, waste compactors, and conveyor systems. New and used equipment nationwide. Flexible leasing terms available.",
   keywords: ["baler equipment", "vertical baler", "horizontal baler", "baler sales", "baler leasing", "waste compactor", "conveyor system"],
+  alternates: { canonical: "/equipment" },
 };
 
 const EQUIPMENT_CATEGORIES = [

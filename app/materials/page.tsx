@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     "baling wire materials", "recyclables glossary", "scrap metal grades",
     "paper recycling grades", "plastic recycling codes", "ReMA specifications",
   ],
+  alternates: { canonical: "/materials" },
 };
 
 const STATS = [

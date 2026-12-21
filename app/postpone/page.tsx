@@ -18,7 +18,7 @@ export default async function PostponePage({
         <div className="badge-green mb-4">Auto-delivery</div>
         <h1 className="text-4xl font-black text-white mb-4">Postpone this shipment</h1>
         <p className="text-gray-400 mb-8">
-          Use the link from your 7-day reminder email. No login is required. If you take no action, the order ships automatically on the scheduled date using your saved payment method.
+          Use the link from your 1-week reminder email. No login is required. Postpone or skip this shipment, or take no action and the order ships automatically on the scheduled date using your saved payment method.
         </p>
         <PostponeClient token={token ?? ""} />
       </div>

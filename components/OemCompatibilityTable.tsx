@@ -5,8 +5,10 @@ import {
   OEM_60X30,
   OEM_72X30,
   OEM_HORIZONTAL,
+  BACE_V72HD_NOTE,
   formatOemMachineLine,
   oemOrderHref,
+  specSourceLabel,
   type OemHorizontalRow,
   type OemVerticalRow,
 } from "@/lib/oem-compatibility";
@@ -20,7 +22,7 @@ function TableShell({
 }) {
   return (
     <div className="overflow-x-auto min-w-0 rounded-xl border border-[var(--border-default)]">
-      <table className="w-full min-w-[640px] text-sm">
+      <table className="w-full min-w-[760px] text-sm">
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -55,8 +57,11 @@ export function OemVerticalTable({
     <section className="space-y-3 min-w-0">
       <h2 className="font-display text-2xl text-[var(--text-primary)]">{title}</h2>
       <p className="text-sm text-[var(--text-secondary)]">Vertical bales are tied in one direction only, never bidirectional.</p>
-      {(note || hasMaxPak) && (
-        <p className="text-sm text-[var(--text-secondary)]">{note ?? MAX_PAK_BALE_SIZE_NOTE}</p>
+      {hasMaxPak && (
+        <p className="text-sm text-[var(--text-secondary)]">{MAX_PAK_BALE_SIZE_NOTE}</p>
+      )}
+      {note && (
+        <p className="text-sm text-[var(--text-secondary)]">{note}</p>
       )}
       <TableShell caption={title}>
         <thead>
@@ -67,6 +72,7 @@ export function OemVerticalTable({
             <th scope="col" className="px-4 py-3 font-semibold">Typical OCC weight</th>
             <th scope="col" className="px-4 py-3 font-semibold">Ties per bale</th>
             <th scope="col" className="px-4 py-3 font-semibold">Recommended Bandit Wire</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Guidance</th>
           </tr>
         </thead>
         <tbody>
@@ -85,6 +91,10 @@ export function OemVerticalTable({
                 <td className="px-4 py-3 text-[var(--text-primary)]">
                   {row.recommendedWire}
                   <SkuLinks skus={row.orderSkus} />
+                </td>
+                <td className="px-4 py-3 text-[var(--text-secondary)]">
+                  <div>{specSourceLabel(row.specSource)}</div>
+                  {row.guidanceNote && <div className="text-xs mt-1">{row.guidanceNote}</div>}
                 </td>
               </tr>
             );
@@ -114,6 +124,7 @@ export function OemHorizontalTable({
             <th scope="col" className="px-4 py-3 font-semibold">Cross-section</th>
             <th scope="col" className="px-4 py-3 font-semibold">Wire feed</th>
             <th scope="col" className="px-4 py-3 font-semibold">Recommended Bandit Wire</th>
+            <th scope="col" className="px-4 py-3 font-semibold">Guidance</th>
           </tr>
         </thead>
         <tbody>
@@ -125,6 +136,10 @@ export function OemHorizontalTable({
               <td className="px-4 py-3 text-[var(--text-secondary)]">{row.crossSection}</td>
               <td className="px-4 py-3 text-[var(--text-secondary)]">{row.feedSystem}</td>
               <td className="px-4 py-3 text-[var(--text-primary)]">{row.recommendedWire}</td>
+              <td className="px-4 py-3 text-[var(--text-secondary)]">
+                <div>{specSourceLabel(row.specSource)}</div>
+                {row.guidanceNote && <div className="text-xs mt-1">{row.guidanceNote}</div>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -141,7 +156,7 @@ export function OemTablesForBaler({ size }: { size?: "48x30" | "60x30" | "72x30"
     return <OemVerticalTable title="60×30 mill-size vertical balers" rows={OEM_60X30} />;
   }
   if (size === "72x30") {
-    return <OemVerticalTable title="72×30 wide-mouth vertical balers" rows={OEM_72X30} />;
+    return <OemVerticalTable title="72×30 wide-mouth vertical balers" rows={OEM_72X30} note={BACE_V72HD_NOTE} />;
   }
   if (size === "stump") {
     return <OemHorizontalTable />;
@@ -150,7 +165,7 @@ export function OemTablesForBaler({ size }: { size?: "48x30" | "60x30" | "72x30"
     <div className="space-y-10">
       <OemVerticalTable title="Max-Pak 48 in vertical balers" rows={OEM_48X30} />
       <OemVerticalTable title="60×30 mill-size vertical balers" rows={OEM_60X30} />
-      <OemVerticalTable title="72×30 wide-mouth vertical balers" rows={OEM_72X30} />
+      <OemVerticalTable title="72×30 wide-mouth vertical balers" rows={OEM_72X30} note={BACE_V72HD_NOTE} />
       <OemHorizontalTable />
     </div>
   );

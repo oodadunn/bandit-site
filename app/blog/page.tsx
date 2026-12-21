@@ -12,6 +12,7 @@ export const metadata: Metadata = {
     "baler repair tips", "OCC recycling", "nationwide recycling",
     "baler troubleshooting", "recycling operations",
   ],
+  alternates: { canonical: "/blog" },
 };
 
 const CATEGORY_COLORS: Record<string, string> = {

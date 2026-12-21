@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import FindMyWireSelector from "@/components/FindMyWireSelector";
 import JsonLd from "@/components/JsonLd";
-import { breadcrumbJsonLd, howToJsonLd } from "@/lib/jsonld";
+import { breadcrumbJsonLd, chooseWireHowToJsonLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
   title: "Find Your Bale Wire",
@@ -15,17 +15,7 @@ export default function FindMyWirePage() {
   return (
     <div className="bg-[var(--bg-primary)] py-16">
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Find My Wire", path: "/wire/find-my-wire" }])} />
-      <JsonLd
-        data={howToJsonLd({
-          name: "Find the right baling wire for your baler",
-          description: "Match Bandit Wire to a vertical or horizontal baler in three steps.",
-          steps: [
-            "Choose Vertical 48×30, Vertical 60×30, Vertical 72×30, or Horizontal auto-tie / closed-end.",
-            "Pick an OEM brand and model from Marathon, Max-Pak, BACE, Cram-A-Lot, or PTR, or continue with bale size.",
-            "Review the recommended gauge, tie length, and ties per bale, then order bundles or a pallet.",
-          ],
-        })}
-      />
+      <JsonLd data={chooseWireHowToJsonLd()} />
       <div className="container-site">
         <p className="badge-green mb-4">Find My Wire</p>
         <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4">

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Scheduled baler maintenance plans designed to eliminate unplanned downtime. Monthly, bi-monthly, and quarterly PM programs nationwide.",
   keywords: ["baler preventive maintenance", "baler PM plan", "baler maintenance contract", "scheduled baler service", "baler maintenance nationwide"],
+  alternates: { canonical: "/services/preventive-maintenance" },
 };
 
 const PLANS = [
