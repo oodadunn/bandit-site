@@ -2,8 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Copy, Mail, RefreshCw, Search } from "lucide-react";
+import { Check, Copy, Mail, RefreshCw, Search } from "lucide-react";
 import { useConfirmDialog, type ConfirmDialogOptions } from "@/components/ConfirmDialog";
+import {
+  defaultTabForOpsStatus,
+  orderNextStep,
+  salesOrderEsignCopy,
+  type WorkspaceTab,
+} from "@/lib/order-next-step";
 
 type Item = {
   product_id: string;
@@ -33,6 +39,7 @@ type Order = {
   vendor_quote_notes: string | null;
   target_margin_pct: number;
   customer_delivered_total_cents: number | null;
+  customer_quote_sent_at: string | null;
   sales_order_number: string | null;
   sales_order_token: string | null;
   sales_order_signed_at: string | null;
@@ -71,7 +78,6 @@ type VendorRfq = {
 };
 
 type StageFilter = "" | "new" | "vendor" | "customer" | "signed" | "paid";
-type WorkspaceTab = "rfqs" | "customer" | "billing" | "shipping";
 
 const RFQ_STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
@@ -112,11 +118,8 @@ function moneyDollars(amount: number | null | undefined): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
 }
 
-function defaultTabForStatus(status: string): WorkspaceTab {
-  if (["customer_quoted", "sales_order_signed"].includes(status)) return "customer";
-  if (["po_issued", "paid"].includes(status)) return "billing";
-  if (["in_transit", "delivered", "vendor_paid"].includes(status)) return "shipping";
-  return "rfqs";
+function dollarsFromCents(cents: number | null | undefined): string {
+  return cents != null ? String(cents / 100) : "";
 }
 
 export default function OrdersClient() {
@@ -150,6 +153,7 @@ export default function OrdersClient() {
   const [deliveredAt, setDeliveredAt] = useState("");
   const [logisticsNotes, setLogisticsNotes] = useState("");
   const [copiedVendorId, setCopiedVendorId] = useState<string | null>(null);
+  const [winnerBanner, setWinnerBanner] = useState("");
   const { confirm, dialog } = useConfirmDialog();
 
   const visibleOrders = useMemo(() => {
@@ -209,11 +213,11 @@ export default function OrdersClient() {
     if (!selected) return;
     setVendorId(selected.vendor_id || vendors[0]?.id || "");
     setSelectedVendorIds(selected.vendor_id ? [selected.vendor_id] : vendors[0]?.id ? [vendors[0].id] : []);
-    setWireCost(selected.vendor_wire_cost_cents != null ? String(selected.vendor_wire_cost_cents / 100) : "");
-    setFreightCost(selected.vendor_freight_cost_cents != null ? String(selected.vendor_freight_cost_cents / 100) : "");
-    setDeliveredCost(selected.vendor_delivered_cost_cents != null ? String(selected.vendor_delivered_cost_cents / 100) : "");
+    setWireCost(dollarsFromCents(selected.vendor_wire_cost_cents));
+    setFreightCost(dollarsFromCents(selected.vendor_freight_cost_cents));
+    setDeliveredCost(dollarsFromCents(selected.vendor_delivered_cost_cents));
     setMargin(String(selected.target_margin_pct ?? 25));
-    setCustomerTotal(selected.customer_delivered_total_cents != null ? String(selected.customer_delivered_total_cents / 100) : "");
+    setCustomerTotal(dollarsFromCents(selected.customer_delivered_total_cents));
     setVendorNotes(selected.vendor_quote_notes || "");
     setCarrier(selected.carrier_name || "");
     setProBol(selected.pro_bol_number || "");
@@ -221,7 +225,6 @@ export default function OrdersClient() {
     setEta(selected.estimated_delivery_date || "");
     setDeliveredAt(selected.delivered_at ? selected.delivered_at.slice(0, 10) : "");
     setLogisticsNotes(selected.logistics_notes || "");
-    setTab(defaultTabForStatus(selected.ops_status));
 
     const controller = new AbortController();
     let cancelled = false;
@@ -254,6 +257,18 @@ export default function OrdersClient() {
     };
   }, [selected, vendors]);
 
+  const selectedOrderId = selected?.id;
+  const selectedOpsStatus = selected?.ops_status;
+
+  useEffect(() => {
+    if (!selectedOrderId || !selectedOpsStatus) return;
+    setTab(defaultTabForOpsStatus(selectedOpsStatus));
+  }, [selectedOrderId, selectedOpsStatus]);
+
+  useEffect(() => {
+    setWinnerBanner("");
+  }, [selectedOrderId]);
+
   useEffect(() => {
     if (!selected || selectedVendorIds.length !== 1) return;
     const vendorIdForDraft = selectedVendorIds[0];
@@ -284,8 +299,8 @@ export default function OrdersClient() {
     });
   }
 
-  async function runAction(action: string, extra: Record<string, unknown> = {}) {
-    if (!selected) return;
+  async function runAction(action: string, extra: Record<string, unknown> = {}): Promise<boolean> {
+    if (!selected) return false;
     setBusy(true);
     setError("");
     const res = await fetch(`/api/admin/orders/${selected.id}/action`, {
@@ -298,13 +313,37 @@ export default function OrdersClient() {
     setBusy(false);
     if (!data.ok) {
       setError(data.error || "Action failed.");
-      return;
+      return false;
     }
     if (data.redirect) {
       window.location.href = data.redirect;
-      return;
+      return true;
     }
     await load();
+    return true;
+  }
+
+  const pricingDirty = Boolean(
+    selected &&
+      (wireCost !== dollarsFromCents(selected.vendor_wire_cost_cents) ||
+        freightCost !== dollarsFromCents(selected.vendor_freight_cost_cents) ||
+        deliveredCost !== dollarsFromCents(selected.vendor_delivered_cost_cents) ||
+        margin !== String(selected.target_margin_pct ?? 25) ||
+        customerTotal !== dollarsFromCents(selected.customer_delivered_total_cents) ||
+        vendorNotes !== (selected.vendor_quote_notes || ""))
+  );
+  const quoteReadyToSend = Boolean(selected?.customer_delivered_total_cents || selected?.vendor_delivered_cost_cents);
+  const nextStep = selected ? orderNextStep(selected.ops_status) : null;
+
+  async function savePricingChanges(): Promise<boolean> {
+    return runAction("record_vendor_quote", {
+      vendor_wire_cost: wireCost,
+      vendor_freight_cost: freightCost,
+      vendor_delivered_cost: deliveredCost,
+      target_margin_pct: margin,
+      customer_delivered_total: customerTotal,
+      vendor_quote_notes: vendorNotes,
+    });
   }
 
   const winningFreight = selected?.vendor_freight_cost_cents ?? rfqs.find((rfq) => rfq.status === "selected")?.freight_cost_cents ?? null;
@@ -445,6 +484,23 @@ export default function OrdersClient() {
                     ))}
                   </div>
                 </div>
+                {nextStep ? (
+                  <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[var(--green-border)] bg-[var(--green-bg)] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{nextStep.message}</p>
+                    <button
+                      type="button"
+                      onClick={() => setTab(nextStep.tab)}
+                      className="rounded-lg bg-[#39FF14] px-3 py-1.5 text-xs font-black text-black"
+                    >
+                      {nextStep.actionLabel}
+                    </button>
+                  </div>
+                ) : null}
+                {winnerBanner ? (
+                  <p className="mt-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-sm font-semibold text-[#166534]">
+                    {winnerBanner}
+                  </p>
+                ) : null}
               </section>
 
               <div className="flex flex-wrap gap-2">
@@ -598,46 +654,57 @@ export default function OrdersClient() {
                                 >
                                   Save Quote
                                 </button>
-                                <button
-                                  disabled={busy || rfqLanded == null}
-                                  type="button"
-                                  onClick={() => {
-                                    void (async () => {
-                                      const ok = await confirmOutbound({
-                                        title: "Confirm Winning Vendor",
-                                        description: `${rfq.vendor_name}${rfq.vendor_email ? ` · ${rfq.vendor_email}` : ""}`,
-                                        confirmLabel: "Confirm Winning Vendor",
-                                        children: (
-                                          <div className="space-y-3">
-                                            <dl className="grid grid-cols-2 gap-2 text-sm">
-                                              {[
-                                                ["Wire cost", money(Number.isFinite(wire) ? Math.round(wire * 100) : rfq.wire_cost_cents)],
-                                                ["LTL freight", money(Number.isFinite(freight) ? Math.round(freight * 100) : rfq.freight_cost_cents)],
-                                                ["Landed cost", money(rfqLanded)],
-                                                ["Suggested customer total", money(suggested)],
-                                                ["Gross margin", `${money(marginDollars)}${marginPct != null ? ` / ${marginPct}%` : ""}`],
-                                                ...(draft.lead || rfq.lead_time ? [["Lead time", draft.lead || rfq.lead_time || "—"]] : []),
-                                              ].map(([label, value]) => (
-                                                <div key={label} className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
-                                                  <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">{label}</dt>
-                                                  <dd className="mt-0.5 font-bold text-[#111827]">{value}</dd>
-                                                </div>
-                                              ))}
-                                            </dl>
-                                            <p className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-sm leading-relaxed text-[#166534]">
-                                              What happens next: selecting this vendor marks them as the winning vendor and pre-fills the Customer Quote & Sales Order tab. This does not email the customer or issue a vendor PO yet.
-                                            </p>
-                                          </div>
-                                        ),
-                                      });
-                                      if (!ok) return;
-                                      void runAction("select_rfq_winner", { vendor_id: rfq.vendor_id });
-                                    })();
-                                  }}
-                                  className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
-                                >
-                                  Select Winner
-                                </button>
+                                {rfq.status === "selected" ? (
+                                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-2 text-sm font-semibold text-[var(--text-secondary)]">
+                                    <Check size={14} /> Selected Winner
+                                  </span>
+                                ) : (
+                                  <button
+                                    disabled={busy || rfqLanded == null}
+                                    type="button"
+                                    onClick={() => {
+                                      void (async () => {
+                                        const ok = await confirmOutbound({
+                                          title: "Confirm Winning Vendor",
+                                          description: `${rfq.vendor_name}${rfq.vendor_email ? ` · ${rfq.vendor_email}` : ""}`,
+                                          confirmLabel: "Confirm Winning Vendor",
+                                          children: (
+                                            <div className="space-y-3">
+                                              <dl className="grid grid-cols-2 gap-2 text-sm">
+                                                {[
+                                                  ["Wire cost", money(Number.isFinite(wire) ? Math.round(wire * 100) : rfq.wire_cost_cents)],
+                                                  ["LTL freight", money(Number.isFinite(freight) ? Math.round(freight * 100) : rfq.freight_cost_cents)],
+                                                  ["Landed cost", money(rfqLanded)],
+                                                  ["Suggested customer total", money(suggested)],
+                                                  ["Gross margin", `${money(marginDollars)}${marginPct != null ? ` / ${marginPct}%` : ""}`],
+                                                  ...(draft.lead || rfq.lead_time ? [["Lead time", draft.lead || rfq.lead_time || "—"]] : []),
+                                                ].map(([label, value]) => (
+                                                  <div key={label} className="rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
+                                                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#6B7280]">{label}</dt>
+                                                    <dd className="mt-0.5 font-bold text-[#111827]">{value}</dd>
+                                                  </div>
+                                                ))}
+                                              </dl>
+                                              <p className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-sm leading-relaxed text-[#166534]">
+                                                What happens next: selecting this vendor marks them as the winning vendor and pre-fills the Customer Quote & Sales Order tab. This does not email the customer or issue a vendor PO yet.
+                                              </p>
+                                            </div>
+                                          ),
+                                        });
+                                        if (!ok) return;
+                                        const succeeded = await runAction("select_rfq_winner", { vendor_id: rfq.vendor_id });
+                                        if (!succeeded) return;
+                                        setWinnerBanner(
+                                          `Winning vendor set to ${rfq.vendor_name} (${money(rfqLanded)} landed). Next step: review the delivered total below and email the Quote & Sales Order to the customer.`
+                                        );
+                                        setTab("customer");
+                                      })();
+                                    }}
+                                    className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                                  >
+                                    Select Winner
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -658,41 +725,58 @@ export default function OrdersClient() {
                     <label className="text-sm">Target margin %<input className="input-field mt-1 text-sm" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
                     <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="input-field mt-1 text-sm" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
                   </div>
-                  <textarea className="input-field text-sm" rows={3} placeholder="Vendor quote notes" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
+                  <label className="block text-sm font-semibold text-[var(--text-primary)]">
+                    Internal vendor & pricing notes (never shown to customer)
+                    <textarea className="input-field mt-1 text-sm" rows={3} placeholder="Internal notes for this vendor quote" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
+                  </label>
                   <p className="text-sm text-gray-400">Customer sees {money(selected.customer_delivered_total_cents)} delivered. Vendor cost stays on this admin screen.</p>
-                  <p className="text-sm text-gray-400">
-                    E-sign: {selected.sales_order_signed_at ? `Signed ${new Date(selected.sales_order_signed_at).toLocaleString()}` : "Waiting for customer signature"}
-                  </p>
+                  <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
                   {selected.sales_order_token && (
                     <a className="inline-block text-sm font-semibold text-[#39FF14] underline" href={`/orders/so/${selected.sales_order_token}`} target="_blank" rel="noreferrer">
                       Open customer Sales Order
                     </a>
                   )}
+                  {pricingDirty ? <p className="text-xs font-semibold text-[var(--text-secondary)]">Unsaved changes</p> : null}
                   <div className="flex flex-wrap gap-2">
-                    <button disabled={busy} type="button" onClick={() => void runAction("record_vendor_quote", {
-                      vendor_wire_cost: wireCost,
-                      vendor_freight_cost: freightCost,
-                      vendor_delivered_cost: deliveredCost,
-                      target_margin_pct: margin,
-                      customer_delivered_total: customerTotal,
-                      vendor_quote_notes: vendorNotes,
-                    })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save vendor quote</button>
                     <button
-                      disabled={busy}
+                      disabled={busy || !quoteReadyToSend}
                       type="button"
                       onClick={() => {
                         void (async () => {
+                          const customerLabel = [selected.customer_name, selected.company].filter(Boolean).join(" · ") || "the customer";
                           if (!(await confirmOutbound({
-                            title: "Email customer quote",
-                            description: `Send the customer quote and Sales Order link to ${selected.email || "the customer"}?`,
-                            confirmLabel: "Send quote",
+                            title: "Email Quote & Sales Order",
+                            description: `Email the delivered quote and e-sign Sales Order link to ${customerLabel}${selected.email ? ` (${selected.email})` : ""}.`,
+                            confirmLabel: "Email Quote & Sales Order Link to Customer",
+                            children: (
+                              <div className="space-y-2 text-sm text-[#111827]">
+                                <p><span className="font-semibold">Customer:</span> {customerLabel}</p>
+                                <p><span className="font-semibold">Email:</span> {selected.email || "No email on file"}</p>
+                                <p><span className="font-semibold">Delivered total:</span> {money(selected.customer_delivered_total_cents)}</p>
+                                <p className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2 text-[#166534]">
+                                  This emails the delivered quote and the e-sign Sales Order link. It does not issue a vendor PO.
+                                </p>
+                              </div>
+                            ),
                           }))) return;
+                          if (pricingDirty) {
+                            const saved = await savePricingChanges();
+                            if (!saved) return;
+                          }
                           void runAction("send_customer_quote");
                         })();
                       }}
-                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
                     >
                       Email Quote & Sales Order Link to Customer
+                    </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => void savePricingChanges()}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Save pricing changes
                     </button>
                   </div>
                 </section>
@@ -701,7 +785,7 @@ export default function OrdersClient() {
               {tab === "billing" && (
                 <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
                   <h3 className="font-black text-white">PO and billing</h3>
-                  <p className="text-sm text-gray-400">Signed: {selected.sales_order_signed_at ? new Date(selected.sales_order_signed_at).toLocaleString() : "Waiting for customer signature"}</p>
+                  <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
                   <p className="text-sm text-gray-400">Payment: {selected.stripe_payment_status || "No invoice yet"}</p>
                   <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
                   {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
