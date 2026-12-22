@@ -8,7 +8,8 @@ import { syncLeadToAttio } from "@/lib/attio";
 import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
 import { buildQuoteNotificationEmail } from "@/lib/order-emails";
 import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
-import { isOrderOpsDbConfigured, updateOpsOrder, upsertOpsFromQuote } from "@/lib/order-to-cash";
+import { getOpsOrder, isOrderOpsDbConfigured, updateOpsOrder, upsertOpsFromQuote } from "@/lib/order-to-cash";
+import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 import { randomUUID } from "crypto";
 
@@ -506,6 +507,33 @@ export async function submitWireQuote(
     });
   } catch (error) {
     console.error("Attio wire quote sync failed", error);
+  }
+
+  if (orderId) {
+    try {
+      const ops = await getOpsOrder(orderId);
+      await syncOpsOrderDealBestEffort(
+        ops ?? {
+          id: orderId,
+          sales_order_number: null,
+          company,
+          customer_name: customerName,
+          email,
+          phone: body.phone?.trim() || null,
+          product_subtotal: productSubtotal,
+          customer_delivered_total_cents: null,
+          ops_status: "quote_requested",
+          attio_deal_id: null,
+          sales_order_signed_by_name: null,
+          sales_order_signed_by_title: null,
+          carrier_name: null,
+          pro_bol_number: null,
+        },
+        null
+      );
+    } catch (error) {
+      console.error("Attio wire quote deal sync failed", error);
+    }
   }
 
   return { ok: true, order_id: orderId ?? lead?.id ?? null, created_at: createdAt };

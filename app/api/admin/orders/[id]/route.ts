@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getOpsOrder, updateOpsOrder, type OpsOrderPatch } from "@/lib/order-to-cash";
+import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 
 export const runtime = "nodejs";
@@ -34,6 +35,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const body = (await request.json().catch(() => ({}))) as OpsOrderPatch;
   try {
     const order = await updateOpsOrder(existing.id, body);
+    await syncOpsOrderDealBestEffort(order);
     return NextResponse.json({ ok: true, order });
   } catch (error) {
     return NextResponse.json(
