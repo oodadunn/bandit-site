@@ -89,6 +89,7 @@ export default function HomePage() {
               sizes="100vw"
               className="object-cover object-center"
             />
+            <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/88 to-transparent" />
           </div>
           <div className="relative z-10 container-site pt-10 pb-6 lg:h-full lg:flex lg:items-center lg:py-0">
             <div className="min-w-0 lg:max-w-[42%]">
@@ -210,7 +211,7 @@ export default function HomePage() {
             <p className="text-sm text-[var(--text-secondary)] max-w-xl">
               {directCheckout
                 ? "Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders."
-                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your dock."}
+                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your loading dock, or with liftgate delivery if you don't have a dock or forklift."}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

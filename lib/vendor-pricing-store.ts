@@ -384,3 +384,21 @@ export async function latestApprovedVendorCosts(): Promise<VendorPriceSubmission
   const rows = await listSubmissions(["approved", "scheduled", "published"]);
   return rows[0] ?? null;
 }
+
+export async function latestApprovedVendorCostsForVendor(vendor: {
+  id: string;
+  name: string;
+  email?: string | null;
+}): Promise<VendorPriceSubmission | null> {
+  const profiles = await listVendorProfiles();
+  const email = vendor.email?.trim().toLowerCase() ?? "";
+  const profile =
+    profiles.find((row) => row.id === vendor.id) ||
+    profiles.find((row) => row.vendor_name.trim().toLowerCase() === vendor.name.trim().toLowerCase()) ||
+    (email
+      ? profiles.find((row) => row.allowed_emails.map((value) => value.trim().toLowerCase()).includes(email))
+      : undefined);
+  if (!profile) return null;
+  const rows = await listSubmissions(["approved", "scheduled", "published"]);
+  return rows.find((row) => row.vendor_id === profile.id) ?? null;
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AUTO_DELIVERY_CADENCES, AUTO_DELIVERY_COPY, type AutoDeliveryCadence } from "@/lib/auto-delivery";
 import {
   isDirectCheckoutEnabled,
@@ -27,7 +28,9 @@ import {
   type WireSelection,
 } from "@/lib/wire-selector";
 import { BRAND } from "@/lib/brand";
+import { quoteReferenceFromOrderId, writeQuoteConfirmation } from "@/lib/quote-confirmation";
 import { ActiveLinePrice } from "@/components/RetailPrice";
+import AddressAutofill from "@/components/AddressAutofill";
 import QuantityPresets from "@/components/QuantityPresets";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "@/components/TaxExemptionFields";
 import WireSkuSelector from "@/components/WireSkuSelector";
@@ -58,6 +61,7 @@ export default function WireQuoteBuilder({
   initialService?: string;
   includeHorizontalWire?: boolean;
 }) {
+  const router = useRouter();
   const directCheckout = isDirectCheckoutEnabled();
   const startProduct = getQuoteProduct(initialSku);
   const startAllowed =
@@ -103,7 +107,6 @@ export default function WireQuoteBuilder({
   });
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
-  const successRef = useRef<HTMLDivElement>(null);
 
   const selected = useMemo(
     () =>
@@ -165,11 +168,6 @@ export default function WireQuoteBuilder({
       );
     }
   }, [initialSku, initialGauge, initialLength, initialCount]);
-
-  useEffect(() => {
-    if (status !== "success") return;
-    successRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [status]);
 
   function addLine(sku: string, quantity?: number) {
     const product = getQuoteProduct(sku);
@@ -262,25 +260,55 @@ export default function WireQuoteBuilder({
         "bandit-wire-last-order",
         JSON.stringify({ lines, fulfillment, cadence, customWeeks, customCadence, savedAt: new Date().toISOString() })
       );
+      const orderId = typeof data.order_id === "string" ? data.order_id : null;
+      const reference = quoteReferenceFromOrderId(orderId);
+      writeQuoteConfirmation({
+        orderId,
+        reference,
+        email: form.email,
+        company: form.company,
+        customerName: form.customer_name,
+        items: selected.map((line) => ({
+          sku: line.sku,
+          name: line.product.name,
+          quantity: line.quantity,
+          unitLabel:
+            line.product.kind === "single-loop"
+              ? line.quantity === 1
+                ? "bundle"
+                : "bundles"
+              : line.product.kind === "stump"
+                ? line.quantity === 1
+                  ? "spool"
+                  : "spools"
+                : line.quantity === 1
+                  ? "box"
+                  : "boxes",
+          lineTotalCents: line.quote?.lineTotalCents ?? null,
+        })),
+        subtotalCents: catalogLines.length > 0 ? subtotalCents : null,
+        deliveryAddress: form.delivery_address,
+        deliveryCity: form.delivery_city,
+        deliveryState: form.delivery_state,
+        deliveryZip: form.delivery_zip,
+        receiving,
+        taxExempt: quoteTaxExemption.taxExempt,
+        taxExemptionId: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionId : "",
+        taxExemptionState: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionState : "",
+        fulfillment,
+        cadenceLabel:
+          fulfillment === "recurring"
+            ? cadence === "custom"
+              ? customCadence || `every ${customWeeks} weeks`
+              : cadence.replace("_", "-")
+            : null,
+      });
       setStatus("success");
-      setMessage(
-        data.order_id
-          ? `Request ${data.order_id} received. We will confirm freight and the delivered total, and a confirmation email is on the way.`
-          : "Request received. We will confirm freight and the delivered total, and a confirmation email is on the way."
-      );
+      router.push(`/quote/thank-you?ref=${encodeURIComponent(reference)}`);
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : "Something went wrong. Call " + BRAND.phoneDisplay);
     }
-  }
-
-  if (status === "success") {
-    return (
-      <div ref={successRef} className="card-dark text-center py-12">
-        <h3 className="text-xl font-bold text-white mb-2">Delivered quote request received</h3>
-        <p className="text-gray-400 text-sm">{message}</p>
-      </div>
-    );
   }
 
   const quoteFields = (
@@ -291,7 +319,7 @@ export default function WireQuoteBuilder({
           onClick={() => setReceiving("commercial_dock")}
           className={`rounded-xl border p-4 text-left ${receiving === "commercial_dock" ? "border-[#39FF14]" : "border-[#1F2937]"}`}
         >
-          <div className="text-white font-semibold">Commercial dock</div>
+          <div className="text-white font-semibold">Loading dock</div>
           <div className="text-xs text-gray-400 mt-1">Dock-high door or forklift that can unload a pallet from the truck.</div>
         </button>
         <button
@@ -299,8 +327,8 @@ export default function WireQuoteBuilder({
           onClick={() => setReceiving("liftgate")}
           className={`rounded-xl border p-4 text-left ${receiving === "liftgate" ? "border-[#39FF14]" : "border-[#1F2937]"}`}
         >
-          <div className="text-white font-semibold">Liftgate needed</div>
-          <div className="text-xs text-gray-400 mt-1">No dock-high unload. We include liftgate in the delivered freight quote.</div>
+          <div className="text-white font-semibold">Liftgate delivery</div>
+          <div className="text-xs text-gray-400 mt-1">No loading dock or forklift. The carrier lowers the pallet to ground level with a truck liftgate.</div>
         </button>
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -309,19 +337,83 @@ export default function WireQuoteBuilder({
           ["company", "Company *"],
           ["email", "Email *"],
           ["phone", "Phone"],
-          ["delivery_zip", "Shipping ZIP *"],
-          ["delivery_city", directCheckout ? "City *" : "City"],
-          ["delivery_state", directCheckout ? "State *" : "State"],
-          ["delivery_address", directCheckout ? "Address *" : "Address"],
-          ["equipment_make", "Baler make"],
-          ["equipment_model", "Baler model"],
         ].map(([name, label]) => (
-          <div key={name} className={name === "delivery_address" ? "sm:col-span-2" : ""}>
+          <div key={name}>
             <label className="input-label">{label}</label>
             <input
               className="input-field"
               type={name === "email" ? "email" : "text"}
               required={label.includes("*")}
+              value={form[name as keyof typeof form]}
+              onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))}
+            />
+          </div>
+        ))}
+        <div className="sm:col-span-2">
+          <label className="input-label" htmlFor="quote-street-address">
+            {directCheckout ? "Street Address *" : "Street Address"}
+          </label>
+          <AddressAutofill
+            id="quote-street-address"
+            name="delivery_address"
+            value={form.delivery_address}
+            fillMode="street"
+            showIcon={false}
+            required={directCheckout}
+            placeholder="123 Industrial Blvd"
+            onChange={(value) => setForm((prev) => ({ ...prev, delivery_address: value }))}
+            onSelect={(parts) =>
+              setForm((prev) => ({
+                ...prev,
+                delivery_address: parts.street || parts.full_address,
+                delivery_city: parts.city || prev.delivery_city,
+                delivery_state: parts.state || prev.delivery_state,
+                delivery_zip: parts.zip || prev.delivery_zip,
+              }))
+            }
+          />
+        </div>
+        <div className="sm:col-span-2 grid sm:grid-cols-3 gap-4">
+          <div>
+            <label className="input-label">{directCheckout ? "City *" : "City"}</label>
+            <input
+              className="input-field"
+              autoComplete="address-level2"
+              required={directCheckout}
+              value={form.delivery_city}
+              onChange={(e) => setForm((prev) => ({ ...prev, delivery_city: e.target.value }))}
+            />
+          </div>
+          <div>
+            <label className="input-label">{directCheckout ? "State *" : "State"}</label>
+            <input
+              className="input-field"
+              autoComplete="address-level1"
+              required={directCheckout}
+              value={form.delivery_state}
+              onChange={(e) => setForm((prev) => ({ ...prev, delivery_state: e.target.value }))}
+            />
+          </div>
+          <div>
+            <label className="input-label">Shipping ZIP *</label>
+            <input
+              className="input-field"
+              autoComplete="postal-code"
+              required
+              value={form.delivery_zip}
+              onChange={(e) => setForm((prev) => ({ ...prev, delivery_zip: e.target.value }))}
+            />
+          </div>
+        </div>
+        {[
+          ["equipment_make", "Baler make"],
+          ["equipment_model", "Baler model"],
+        ].map(([name, label]) => (
+          <div key={name}>
+            <label className="input-label">{label}</label>
+            <input
+              className="input-field"
+              type="text"
               value={form[name as keyof typeof form]}
               onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))}
             />
@@ -419,7 +511,11 @@ export default function WireQuoteBuilder({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {line.quote ? (
-                    <ActiveLinePrice quote={line.quote} />
+                    <ActiveLinePrice
+                      quote={line.quote}
+                      tiesPerBundle={line.product.wireSku?.tiesPerBundle}
+                      showUnitPrices
+                    />
                   ) : (
                     <div className="text-right text-xs text-gray-400">Quoted with freight</div>
                   )}
@@ -575,7 +671,7 @@ export default function WireQuoteBuilder({
         )}
       </div>
 
-      <div className="card-dark space-y-4">
+      <div className="card-dark space-y-4 overflow-visible">
         <h3 className="text-lg font-bold text-white">
           {directCheckout ? "3. Request a quote instead" : "3. Where it ships"}
         </h3>
@@ -586,8 +682,8 @@ export default function WireQuoteBuilder({
         </p>
         {quoteFields}
         {status === "error" && !directCheckout && <p className="text-sm text-red-400">{message}</p>}
-        <button type="submit" disabled={status === "loading" || selected.length === 0} className={`${directCheckout ? "btn-secondary" : "btn-primary"} w-full justify-center disabled:opacity-60`}>
-          {status === "loading" ? "Sending..." : directCheckout ? "Request Quote" : QUOTE_CTA_LABEL}
+        <button type="submit" disabled={status === "loading" || status === "success" || selected.length === 0} className={`${directCheckout ? "btn-secondary" : "btn-primary"} w-full justify-center disabled:opacity-60`}>
+          {status === "loading" || status === "success" ? "Sending..." : directCheckout ? "Request Quote" : QUOTE_CTA_LABEL}
         </button>
       </div>
     </form>

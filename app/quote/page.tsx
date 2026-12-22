@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 const TRUST_SIGNALS = [
-  { label: "Nationwide LTL freight", desc: "Delivered quotes to dock or liftgate" },
+  { label: "Nationwide LTL freight", desc: "Loading dock or liftgate delivery" },
   { label: "Quote before you pay", desc: "Freight-included total confirmed first" },
   { label: "Tax-exempt B2B orders", desc: "Exemption details captured with the request" },
 ];
@@ -96,7 +96,7 @@ export default async function QuotePage({
             </h1>
             <p className="text-[var(--text-secondary)] mb-6">
               Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
-              Share the shipping ZIP and dock or liftgate details.{" "}
+              Share the shipping ZIP and whether you have a loading dock or need liftgate delivery.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH, or request a delivered quote."
                 : "We confirm the delivered total, including LTL freight, before you pay."}{" "}

@@ -6,6 +6,9 @@ import {
   BANDIT_JASON_FROM,
   BANDIT_ORDERS_FROM,
   BANDIT_REPLY_TO,
+  EMAIL_IMAGE_BOUQUET,
+  EMAIL_IMAGE_FULL_PALLET,
+  EMAIL_IMAGE_SINGLE_LOOP,
   emailSummaryCard,
   escapeHtml,
   orderFromEmail,
@@ -47,29 +50,68 @@ function receivingLabel(order: WireOpsOrder): string {
   return "Receiving access not specified";
 }
 
+export function vendorGreeting(contactName?: string | null): string {
+  const first = contactName?.trim().split(/\s+/).filter(Boolean)[0];
+  return first ? `Hello ${first},` : "Hello team,";
+}
+
+export function distinctVendorDeliveryNotes(order: WireOpsOrder): string | null {
+  const raw = order.customer_notes?.trim();
+  if (!raw) return null;
+  const receiving = receivingLabel(order).toLowerCase();
+  const lines = raw
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .filter((line) => {
+      const lower = line.toLowerCase();
+      if (lower === receiving) return false;
+      if (lower === `receiving: ${receiving}`) return false;
+      if (/^receiving(\s+notes)?:\s*/i.test(line)) {
+        const value = line.replace(/^receiving(\s+notes)?:\s*/i, "").trim().toLowerCase();
+        if (!value || value === receiving) return false;
+      }
+      return true;
+    });
+  return lines.length ? lines.join("\n") : null;
+}
+
+export type VendorFreightContact = {
+  contact_name?: string | null;
+  name?: string | null;
+  email?: string | null;
+};
+
 function assertCustomerSafe(text: string, html: string): void {
   if (customerFacingTextLeaks(text) || customerFacingTextLeaks(html)) {
     throw new Error("Customer email failed the privacy check.");
   }
 }
 
-export function buildVendorFreightRequestDraft(order: WireOpsOrder): { subject: string; text: string; html: string } {
+export function buildVendorFreightRequestDraft(
+  order: WireOpsOrder,
+  vendor?: VendorFreightContact | null
+): { subject: string; text: string; html: string } {
   const destination = [order.delivery_city, order.delivery_state, order.delivery_zip].filter(Boolean).join(", ");
+  const greeting = vendorGreeting(vendor?.contact_name);
+  const notes = distinctVendorDeliveryNotes(order);
+  const liftgate = order.receiving_access === "liftgate" ? " (including liftgate)" : "";
   const subject = `Bandit Wire freight quote request · ${order.company || order.customer_name || "customer"} · ${order.delivery_zip || ""}`.trim();
   const text = [
-    "Hello Amanda,",
+    greeting,
     "",
-    "Please quote delivered pricing and lead time for the Bandit Wire LLC order below.",
+    "Please quote LTL freight cost and lead time for the Bandit Wire LLC order below. Wire pricing is already on file.",
     "",
     `Destination: ${destination || "See notes"}`,
+    order.delivery_zip ? `Destination ZIP: ${order.delivery_zip}` : null,
     `Receiving: ${receivingLabel(order)}`,
-    order.customer_notes ? `Receiving notes: ${order.customer_notes}` : null,
+    notes ? `Delivery notes: ${notes}` : null,
     "",
     "Items:",
     itemLines(order) || "See attached request.",
     "",
     "Please reply with:",
-    "- Delivered price (wire + freight, or a single delivered total)",
+    `- LTL freight cost to the destination ZIP${liftgate ? " (including liftgate if needed)" : ""}`,
     "- Lead time / estimated ship window",
     "",
     "Thank you,",
@@ -82,19 +124,25 @@ export function buildVendorFreightRequestDraft(order: WireOpsOrder): { subject: 
 
   const html = wrapEmailHtml(
     "Freight quote request",
-    `<p>Hello Amanda,</p>
-     <p>Please quote delivered pricing and lead time for the Bandit Wire LLC order below.</p>
-     <p>Please reply with the delivered price (wire + freight, or a single delivered total) and lead time.</p>
+    `<p>${escapeHtml(greeting)}</p>
+     <p>Please quote LTL freight cost and lead time for the Bandit Wire LLC order below. Wire pricing is already on file.</p>
+     <p>Please reply with:</p>
+     <ul>
+       <li>LTL freight cost to the destination ZIP${order.receiving_access === "liftgate" ? " (including liftgate if needed)" : ""}</li>
+       <li>Lead time / estimated ship window</li>
+     </ul>
      <p>Thank you,<br/>Jason Dunn<br/>Bandit Wire LLC<br/>jason@banditwire.com</p>`,
     {
+      productImage: EMAIL_IMAGE_FULL_PALLET,
       items: order.items,
       cards: [
         {
           title: "Ship-to",
           rows: [
             { label: "Destination", value: destination },
+            { label: "ZIP", value: order.delivery_zip },
             { label: "Receiving", value: receivingLabel(order) },
-            { label: "Notes", value: order.customer_notes },
+            { label: "Delivery notes", value: notes },
           ],
         },
         {
@@ -206,6 +254,7 @@ export function buildCustomerDeliveredQuoteEmail(order: WireOpsOrder): {
      <p>Your freight-included quote is ready. Review the Sales Order and sign to authorize the order. After you sign, you can pay by card or ACH.</p>
      <p>Questions? Reply to this email or write <a href="mailto:jason@banditwire.com">jason@banditwire.com</a>.</p>`,
     {
+      productImage: EMAIL_IMAGE_SINGLE_LOOP,
       items: order.items,
       cards: [
         {
@@ -266,6 +315,7 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
      <p>Your Bandit Wire order has shipped. Tracking details are below.</p>`,
     {
+      productImage: EMAIL_IMAGE_BOUQUET,
       items: order.items,
       cards: [
         {
@@ -318,6 +368,7 @@ export function buildDeliveredConfirmationEmail(order: WireOpsOrder): {
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
      <p>Your Bandit Wire order has been delivered. Thank you for choosing Bandit Wire.</p>`,
     {
+      productImage: EMAIL_IMAGE_BOUQUET,
       items: order.items,
       cards: [
         {
@@ -378,6 +429,7 @@ export function buildInternalSalesOrderSignedEmail(order: WireOpsOrder): {
     `<p>${escapeHtml(order.sales_order_number)} was e-signed. Send the Stripe invoice and issue the vendor PO.</p>
      <p><a href="${escapeHtml(pdfUrl)}">Open signed Sales Order PDF</a></p>`,
     {
+      productImage: EMAIL_IMAGE_FULL_PALLET,
       items: order.items,
       cards: [
         {
@@ -461,6 +513,7 @@ export function buildCustomerSalesOrderSignedEmail(order: WireOpsOrder): {
      <p><a href="${escapeHtml(pdfUrl)}">Download signed Sales Order PDF</a></p>
      <p>Questions? Reply to this email or write <a href="mailto:jason@banditwire.com">jason@banditwire.com</a>.</p>`,
     {
+      productImage: EMAIL_IMAGE_FULL_PALLET,
       items: order.items,
       cards: [
         {
@@ -520,17 +573,24 @@ export async function sendSalesOrderSignedEmails(order: WireOpsOrder): Promise<v
   }
 }
 
-export function vendorFreightSendPayload(order: WireOpsOrder, override?: { subject?: string; text?: string }) {
-  const draft = buildVendorFreightRequestDraft(order);
+export function vendorFreightSendPayload(
+  order: WireOpsOrder,
+  override?: { subject?: string; text?: string; vendor?: VendorFreightContact | null }
+) {
+  const draft = buildVendorFreightRequestDraft(order, override?.vendor);
+  const text = override?.text?.trim() || draft.text;
   return {
-    to: vendorFreightRecipient(),
+    to: vendorFreightRecipient(override?.vendor?.email),
     from: BANDIT_JASON_FROM,
     replyTo: BANDIT_REPLY_TO,
-    subject: override?.subject?.trim() || order.vendor_freight_email_subject || draft.subject,
-    text: override?.text?.trim() || order.vendor_freight_email_body || draft.text,
-    html: wrapEmailHtml("Freight quote request", `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(override?.text?.trim() || order.vendor_freight_email_body || draft.text)}</pre>`, {
-      items: order.items,
-    }),
+    bcc: "jason@oodaloli.com",
+    subject: override?.subject?.trim() || draft.subject,
+    text,
+    html: wrapEmailHtml(
+      "Freight quote request",
+      `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(text)}</pre>`,
+      { productImage: EMAIL_IMAGE_FULL_PALLET, items: order.items }
+    ),
     tags: ["vendor-freight-request"],
   };
 }

@@ -1,8 +1,8 @@
 /** Editorial Bandit Wire photography served from /public/images/bandit. */
 export const BANDIT_PHOTOS = {
   hero: {
-    src: "/images/bandit/hero-baler-wire-editorial.png",
-    alt: "Green vertical baler beside two wire-tied cardboard bales on pallets in a bright warehouse",
+    src: "/images/bandit/hero-baler-wire-editorial.jpg",
+    alt: "Five-wire vertical-baler OCC bale with galvanized single-loop ties in a bright warehouse",
     width: 1280,
     height: 720,
   },
@@ -25,12 +25,30 @@ export const BANDIT_PHOTOS = {
     height: 864,
   },
   singleLoopBundle: {
-    src: "/images/bandit/single-loop-wire-bundle.png",
-    alt: "Coil of galvanized single-loop bale ties with formed loops on a concrete surface",
+    src: "/images/bandit/single-loop-bundle-on-pallet.jpg",
+    alt: "Single 125-count bundle of galvanized single-loop bale ties on a pallet",
     width: 1152,
     height: 864,
   },
   palletShipping: {
+    src: "/images/bandit/single-loop-full-pallet-warehouse.jpg",
+    alt: "Full pallet of stacked galvanized single-loop bale tie bundles in a warehouse",
+    width: 1152,
+    height: 864,
+  },
+  tiesFanned: {
+    src: "/images/bandit/single-loop-ties-fanned-slate.jpg",
+    alt: "Fanned cluster of matte-galvanized single-loop bale ties on dark charcoal slate",
+    width: 1152,
+    height: 864,
+  },
+  bouquetMacro: {
+    src: "/images/bandit/single-loop-bouquet-macro-warehouse.jpg",
+    alt: "Macro view of galvanized single-loop ends on stacked bale-tie coils",
+    width: 1152,
+    height: 864,
+  },
+  stumpShipping: {
     src: "/images/bandit/wire-pallet-stump-shipping.png",
     alt: "Pallet of galvanized bale-tie coils beside a black annealed stump wire spool in a warehouse",
     width: 1152,
@@ -53,10 +71,10 @@ export const AUTHENTIC_IMAGES = {
     height: BANDIT_PHOTOS.singleLoopBundle.height,
   },
   singleTie: {
-    src: "/wire/single-tie-approved.png",
-    alt: "Single-loop bale tie showing the looped end and straight end",
-    width: 1024,
-    height: 1536,
+    src: BANDIT_PHOTOS.tiesFanned.src,
+    alt: BANDIT_PHOTOS.tiesFanned.alt,
+    width: BANDIT_PHOTOS.tiesFanned.width,
+    height: BANDIT_PHOTOS.tiesFanned.height,
   },
 } as const;
 
@@ -91,8 +109,8 @@ export const IMAGE_SLOTS: Record<
   },
   "single-loop-anatomy": {
     id: "single-loop-anatomy",
-    src: BANDIT_PHOTOS.singleLoopBundle.src,
-    alt: BANDIT_PHOTOS.singleLoopBundle.alt,
+    src: BANDIT_PHOTOS.tiesFanned.src,
+    alt: BANDIT_PHOTOS.tiesFanned.alt,
     aspect: "4/3",
   },
   "pallet-freight": {

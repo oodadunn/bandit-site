@@ -125,7 +125,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     "",
     "Thanks for requesting a delivered quote from Bandit Wire. We received your freight-included request and will confirm the delivered total right away.",
     "",
-    "Single-loop wire ships via LTL freight. We quote exact delivered freight to your dock or liftgate so you never overpay on shipping.",
+    "Single-loop wire ships via LTL freight. We quote exact delivered freight to your loading dock — or with liftgate delivery if you don't have a dock or forklift — so you never overpay on shipping.",
     "",
     `Company: ${input.company}`,
     `Ship-to ZIP: ${input.zip}`,
@@ -544,6 +544,8 @@ export async function listWireQuotesForUser(request: NextRequest) {
   if (!user?.email) return { ok: false as const, status: 401, error: "Sign in required." };
 
   try {
+    const { linkWireOrdersToCustomer } = await import("@/lib/account-auth");
+    await linkWireOrdersToCustomer(user.id, user.email);
     const sb = getSupabaseAdmin();
     const columns =
       "id, created_at, status, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, equipment_make, equipment_model, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
