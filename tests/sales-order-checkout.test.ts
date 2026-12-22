@@ -55,6 +55,7 @@ describe("Sales Order checkout page", () => {
     assert.match(SALES_ORDER_CLIENT, /BANDIT WIRE LLC|Bandit Wire LLC/);
     assert.match(SALES_ORDER_CLIENT, /Electronic Signature &amp; Acceptance/);
     assert.match(SALES_ORDER_CLIENT, /PaymentElement/);
+    assert.match(SALES_ORDER_CLIENT, /Payment Method/);
     assert.match(SALES_ORDER_CLIENT, /Accept Sales Order & Pay/);
     assert.match(SALES_ORDER_CLIENT, /Create my Bandit Wire account for/);
     assert.match(SALES_ORDER_CLIENT, /Signer title \(optional\)/);

@@ -217,11 +217,19 @@ function AcceptAndPayForm({
         </section>
       )}
 
-      {payNow && (
+      {order.payment_required && !order.paid && !order.payment_processing && (
         <section className="space-y-3 rounded-xl border border-green-100 p-4">
           <h2 className="text-lg font-black text-green-950">Payment Method</h2>
-          <p className="text-sm text-slate-600">Pay securely by ACH Direct Debit or card. Payment details stay with Stripe.</p>
-          <PaymentElement options={{ layout: "tabs" }} />
+          {payNow ? (
+            <>
+              <p className="text-sm text-slate-600">Pay securely by ACH Direct Debit or card. Payment details stay with Stripe.</p>
+              <PaymentElement options={{ layout: "tabs" }} />
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">
+              Card and ACH checkout will be available here when Stripe is configured. You can still accept this Sales Order now, and Bandit Wire will send a payment link next.
+            </p>
+          )}
         </section>
       )}
 
@@ -241,7 +249,7 @@ function AcceptAndPayForm({
       )}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button disabled={busy} className="w-full rounded-lg bg-green-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
+      <button disabled={busy} className="w-full rounded-lg bg-green-800 px-4 py-3 text-sm font-semibold text-[#FFFFFF] disabled:opacity-50 sm:w-auto">
         {busy ? "Submitting…" : buttonLabel}
       </button>
     </form>
@@ -267,22 +275,21 @@ export default function SalesOrderClient({ token }: { token: string }) {
 
   const stripePromise = useMemo(() => (publishableKey ? loadStripe(publishableKey) : null), [publishableKey]);
 
-  async function loadOrder() {
-    const res = await fetch(`/api/orders/so/${encodeURIComponent(token)}`);
-    const data = await res.json();
-    if (!data.ok) {
-      setError(data.error || "Sales Order not found.");
-      return null;
-    }
-    setOrder(data.salesOrder);
-    setAccountExists(Boolean(data.accountExists));
-    setEmbeddedPaymentAvailable(Boolean(data.embeddedPaymentAvailable));
-    setPublishableKey(data.stripePublishableKey || null);
-    return data.salesOrder as SalesOrder;
-  }
-
   useEffect(() => {
     let cancelled = false;
+    async function loadOrder() {
+      const res = await fetch(`/api/orders/so/${encodeURIComponent(token)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        setError(data.error || "Sales Order not found.");
+        return null;
+      }
+      setOrder(data.salesOrder);
+      setAccountExists(Boolean(data.accountExists));
+      setEmbeddedPaymentAvailable(Boolean(data.embeddedPaymentAvailable));
+      setPublishableKey(data.stripePublishableKey || null);
+      return data.salesOrder as SalesOrder;
+    }
     void (async () => {
       try {
         const salesOrder = await loadOrder();
@@ -468,7 +475,7 @@ export default function SalesOrderClient({ token }: { token: string }) {
                 </p>
               )}
               {order.paid || order.payment_processing || !order.payment_required ? null : order.stripe_invoice_url ? (
-                <a href={order.stripe_invoice_url} className="mt-3 inline-flex rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white print:hidden">
+                <a href={order.stripe_invoice_url} className="mt-3 inline-flex rounded-lg bg-green-800 px-4 py-2 text-sm font-semibold text-[#FFFFFF] print:hidden">
                   Pay by card or ACH
                 </a>
               ) : !embeddedPaymentAvailable ? (

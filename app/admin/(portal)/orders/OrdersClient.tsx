@@ -691,7 +691,7 @@ export default function OrdersClient() {
                                 <label className="text-sm">Lead time<input className="input-field mt-1 text-sm" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
                                 <label className="text-sm">Notes<input className="input-field mt-1 text-sm" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
                               </div>
-                              <div className="space-y-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-300">
+                              <div className="space-y-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)]">
                                 <p>Wire wholesale cost: {money(rfqMath?.wireCostCents ?? rfq.wire_cost_cents)} → Wire retail (@ {selected.target_margin_pct ?? 25}% GM): {money(rfqMath?.wireRetailCents)}</p>
                                 <p>LTL freight cost: {money(rfqMath?.freightCostCents ?? rfq.freight_cost_cents)} → Freight in quote ({rfqMath?.freightQuoteLabel || (freightMarkupMode === "wire_only" ? "Pass-through at cost" : `@ ${selected.target_margin_pct ?? 25}% GM`)}): {money(rfqMath?.freightInQuoteCents)}</p>
                                 <p>Total landed vendor cost: {money(rfqLanded)} (wire + freight)</p>
@@ -785,7 +785,7 @@ export default function OrdersClient() {
                   </div>
                   <fieldset className="space-y-2 rounded-lg border border-white/10 p-3">
                     <legend className="px-1 text-sm font-semibold text-white">Freight pricing</legend>
-                    <label className="flex items-start gap-2 text-sm text-gray-200">
+                    <label className="flex items-start gap-2 text-sm text-[var(--text-primary)]">
                       <input
                         className="mt-1"
                         type="radio"
@@ -795,7 +795,7 @@ export default function OrdersClient() {
                       />
                       <span>25% gross margin on full delivered cost (wire + freight)</span>
                     </label>
-                    <label className="flex items-start gap-2 text-sm text-gray-200">
+                    <label className="flex items-start gap-2 text-sm text-[var(--text-primary)]">
                       <input
                         className="mt-1"
                         type="radio"
@@ -807,8 +807,8 @@ export default function OrdersClient() {
                     </label>
                   </fieldset>
                   {liveMath ? (
-                    <div className="space-y-1 rounded-lg border border-[#39FF14]/30 bg-black/20 px-3 py-3 text-sm text-gray-200">
-                      <p className="font-black text-white">Line-by-Line Math Breakdown</p>
+                    <div className="space-y-1 rounded-lg border border-[var(--green-border)] bg-[var(--bg-secondary)] px-3 py-3 text-sm text-[var(--text-primary)]">
+                      <p className="font-black text-[var(--text-primary)]">Line-by-Line Math Breakdown</p>
                       <p>Wire wholesale cost: {money(liveMath.wireCostCents)} → Wire retail (@ {liveMath.marginPct}% GM): {money(liveMath.wireRetailCents)}</p>
                       <p>LTL freight cost: {money(liveMath.freightCostCents)} → Freight in quote ({liveMath.freightQuoteLabel}): {money(liveMath.freightInQuoteCents)}</p>
                       <p>Total landed vendor cost: {money(liveMath.landedCostCents)} (wire + freight)</p>
