@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  COMMERCIAL_TERMS_PATH,
+  COMMERCIAL_TERMS_URL,
+  SALES_ORDER_TERMS_SUMMARY,
+} from "@/lib/commercial-terms";
 import { formatUsdFromCents } from "@/lib/pricing";
 
 type SalesOrder = {
@@ -22,6 +27,7 @@ type SalesOrder = {
   sales_order_signed_by_name: string | null;
   sales_order_signed_by_title: string | null;
   sales_order_signed_at: string | null;
+  sales_order_signature_ip: string | null;
   stripe_invoice_url: string | null;
   paid: boolean;
   items: Array<{
@@ -33,6 +39,24 @@ type SalesOrder = {
     quantity: number;
   }>;
 };
+
+function formatSignedTimestamp(iso: string): { central: string; utc: string } {
+  const date = new Date(iso);
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "short",
+  };
+  return {
+    central: new Intl.DateTimeFormat("en-US", { ...options, timeZone: "America/Chicago" }).format(date),
+    utc: new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(date),
+  };
+}
 
 export default function SalesOrderClient({ token }: { token: string }) {
   const [order, setOrder] = useState<SalesOrder | null>(null);
@@ -76,6 +100,8 @@ export default function SalesOrderClient({ token }: { token: string }) {
   if (!order) {
     return <div className="container-site py-16 text-center text-gray-400">Loading Sales Order…</div>;
   }
+
+  const signedAt = order.sales_order_signed_at ? formatSignedTimestamp(order.sales_order_signed_at) : null;
 
   return (
     <div className="bg-[#F4FBF6] py-12 text-slate-900 print:bg-white print:py-0">
@@ -144,10 +170,39 @@ export default function SalesOrderClient({ token }: { token: string }) {
             <p className="mt-1 text-sm text-slate-600">Terms: {order.payment_terms}</p>
           </div>
 
+          <section className="mt-6 rounded-xl border border-green-100 p-4">
+            <h2 className="text-lg font-black text-green-950">Commercial Terms &amp; Conditions</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
+              {SALES_ORDER_TERMS_SUMMARY.map((paragraph) => (
+                <li key={paragraph}>{paragraph}</li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-slate-700">
+              This Sales Order incorporates the full Bandit Wire LLC Commercial Terms &amp; Conditions of Sale at{" "}
+              <a
+                href={COMMERCIAL_TERMS_PATH}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-green-800 underline"
+              >
+                {COMMERCIAL_TERMS_URL}
+              </a>
+              .
+            </p>
+          </section>
+
           {order.signed ? (
             <div className="mt-6 rounded-xl border border-green-200 p-4">
-              <p className="font-semibold text-green-950">Accepted by {order.sales_order_signed_by_name}, {order.sales_order_signed_by_title}</p>
-              {order.sales_order_signed_at && <p className="text-sm text-slate-600">{new Date(order.sales_order_signed_at).toLocaleString()}</p>}
+              <p className="font-semibold text-green-950">Electronic signature audit record</p>
+              <p className="mt-2 text-sm text-slate-700">Signer name: {order.sales_order_signed_by_name}</p>
+              <p className="text-sm text-slate-700">Signer title: {order.sales_order_signed_by_title}</p>
+              {signedAt && (
+                <>
+                  <p className="text-sm text-slate-600">Signed: {signedAt.central}</p>
+                  <p className="text-sm text-slate-600">Signed: {signedAt.utc}</p>
+                </>
+              )}
+              <p className="text-sm text-slate-600">Signer IP: {order.sales_order_signature_ip || "not captured"}</p>
               {order.paid ? (
                 <p className="mt-3 text-sm font-semibold text-green-800">Payment received. Thank you.</p>
               ) : order.stripe_invoice_url ? (
@@ -163,9 +218,31 @@ export default function SalesOrderClient({ token }: { token: string }) {
               <h2 className="text-lg font-black text-green-950">E-sign this Sales Order</h2>
               <input className="w-full rounded-lg border border-green-200 px-3 py-2" placeholder="Signer full name" value={name} onChange={(e) => setName(e.target.value)} required />
               <input className="w-full rounded-lg border border-green-200 px-3 py-2" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
-                <span>I agree & authorize this Sales Order</span>
+              <label className="flex items-start gap-2 text-sm leading-relaxed">
+                <input className="mt-1" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+                <span>
+                  I represent that I am authorized to bind the Buyer named above, agree to the{" "}
+                  <a
+                    href={COMMERCIAL_TERMS_PATH}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-green-800 underline"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    Commercial Terms &amp; Conditions
+                  </a>{" "}
+                  (including the full Terms &amp; Conditions at{" "}
+                  <a
+                    href={COMMERCIAL_TERMS_PATH}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-green-800 underline"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    banditwire.com/terms
+                  </a>
+                  ), authorize payment per the stated terms, and consent to execute this Sales Order electronically under the ESIGN Act and UETA.
+                </span>
               </label>
               {error && <p className="text-sm text-red-600">{error}</p>}
               <button disabled={busy} className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">

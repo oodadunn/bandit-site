@@ -236,7 +236,7 @@ export default function PrivacyPage() {
           </div>
 
           <div className="mt-12 pt-8 border-t border-[#1F2937] flex items-center gap-4">
-            <Link href="/terms" className="text-sm text-[#39FF14] hover:underline">Terms of Service</Link>
+            <Link href="/terms" className="text-sm text-[#39FF14] hover:underline">Terms &amp; Conditions</Link>
             <span className="text-gray-600">·</span>
             <Link href="/" className="text-sm text-gray-400 hover:text-white transition-colors">Back to Home</Link>
           </div>
