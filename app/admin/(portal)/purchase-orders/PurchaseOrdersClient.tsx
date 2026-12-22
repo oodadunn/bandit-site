@@ -230,34 +230,34 @@ export default function PurchaseOrdersClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4FBF6] text-slate-900">
-      <div className="px-6 py-8 lg:px-10">
+    <div className="text-white pb-20">
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 pt-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-green-700">Accounts payable</p>
-            <h1 className="mt-1 text-3xl font-black text-green-950">Vendor purchase orders</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
-              Draft POs from paid checkout, email the vendor PDF, then track Mercury Bill Pay through paid.
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#39FF14]">Accounts payable</p>
+            <h1 className="mt-1 text-3xl font-black text-white">Vendor purchase orders</h1>
+            <p className="mt-2 max-w-2xl text-sm text-gray-400">
+              Create draft vendor POs from signed Sales Orders, email the vendor PDF, then track Mercury Bill Pay through paid.
             </p>
           </div>
           <div className="flex gap-2">
             <a
               href="/admin/orders"
-              className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-900"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white"
             >
               Orders
             </a>
             <button
               type="button"
               onClick={() => void load()}
-              className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-900"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white"
             >
               <RefreshCw size={15} /> Refresh
             </button>
             <button
               type="button"
               onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black"
             >
               <Plus size={15} /> New Manual PO
             </button>
@@ -271,9 +271,9 @@ export default function PurchaseOrdersClient() {
             ["Scheduled in Mercury", String(summary?.scheduledCount ?? 0)],
             ["Paid MTD", money(summary?.paidMtdCents ?? 0)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-green-100 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-green-700">{label}</p>
-              <p className="mt-2 text-2xl font-black text-green-950">{value}</p>
+            <div key={label} className="card-dark">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#39FF14]">{label}</p>
+              <p className="mt-2 text-2xl font-black text-white">{value}</p>
             </div>
           ))}
         </div>
@@ -282,7 +282,7 @@ export default function PurchaseOrdersClient() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
           >
             <option value="">All statuses</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
@@ -295,15 +295,15 @@ export default function PurchaseOrdersClient() {
             value={vendor}
             onChange={(e) => setVendor(e.target.value)}
             placeholder="Filter by vendor"
-            className="rounded-lg border border-green-200 bg-white px-3 py-2 text-sm"
+            className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
           />
         </div>
 
-        {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
 
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-green-100 bg-white shadow-sm">
+        <div className="mt-4 overflow-x-auto card-dark">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-green-50 text-xs uppercase tracking-wide text-green-800">
+            <thead className="bg-[#111]/5 text-xs uppercase tracking-wide text-[#39FF14]">
               <tr>
                 <th className="px-4 py-3">PO</th>
                 <th className="px-4 py-3">Vendor</th>
@@ -317,42 +317,42 @@ export default function PurchaseOrdersClient() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td className="px-4 py-8 text-slate-500" colSpan={7}>
+                  <td className="px-4 py-8 text-gray-500" colSpan={7}>
                     Loading purchase orders…
                   </td>
                 </tr>
               ) : orders.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-8 text-slate-500" colSpan={7}>
-                    No purchase orders yet. Paid Stripe checkouts create drafts automatically.
+                  <td className="px-4 py-8 text-gray-500" colSpan={7}>
+                    No purchase orders yet. Signed Sales Orders can create draft vendor POs from the Orders screen.
                   </td>
                 </tr>
               ) : (
                 orders.map((order) => (
-                  <tr key={order.id} className="border-t border-green-50 align-top">
-                    <td className="px-4 py-3 font-semibold text-green-950">
+                  <tr key={order.id} className="border-t border-white/5 align-top">
+                    <td className="px-4 py-3 font-semibold text-white">
                       {order.po_number}
-                      <div className="text-xs font-normal text-slate-500">
+                      <div className="text-xs font-normal text-gray-500">
                         {new Date(order.created_at).toLocaleDateString()}
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       {order.vendor_name}
-                      <div className="text-xs text-slate-500">{order.vendor_email || "No vendor email"}</div>
+                      <div className="text-xs text-gray-500">{order.vendor_email || "No vendor email"}</div>
                     </td>
                     <td className="px-4 py-3">
                       {order.ship_to.company || order.ship_to.name || "—"}
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-gray-500">
                         {[order.ship_to.city, order.ship_to.state].filter(Boolean).join(", ")}
                       </div>
                     </td>
                     <td className="px-4 py-3">
                       {order.payment_terms}
-                      <div className="text-xs text-slate-500">{order.due_date || "No due date"}</div>
+                      <div className="text-xs text-gray-500">{order.due_date || "No due date"}</div>
                     </td>
                     <td className="px-4 py-3 font-semibold">{money(order.total_cents)}</td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">
+                      <span className="rounded-full bg-[#111]/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
                         {STATUS_LABEL[order.status]}
                       </span>
                     </td>
@@ -362,7 +362,7 @@ export default function PurchaseOrdersClient() {
                           href={`/api/admin/purchase-orders/${order.id}/pdf`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-green-200 px-2 py-1 text-xs font-semibold text-green-900"
+                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white"
                         >
                           <Download size={12} /> PDF
                         </a>
@@ -370,7 +370,7 @@ export default function PurchaseOrdersClient() {
                           type="button"
                           disabled={busyId === order.id || order.status === "void"}
                           onClick={() => void sendOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-md border border-green-200 px-2 py-1 text-xs font-semibold text-green-900 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Mail size={12} /> Email vendor
                         </button>
@@ -378,7 +378,7 @@ export default function PurchaseOrdersClient() {
                           type="button"
                           disabled={busyId === order.id || order.status === "paid" || order.status === "void"}
                           onClick={() => void markScheduled(order)}
-                          className="rounded-md border border-green-200 px-2 py-1 text-xs font-semibold text-green-900 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Mark scheduled
                         </button>
@@ -386,14 +386,14 @@ export default function PurchaseOrdersClient() {
                           type="button"
                           disabled={busyId === order.id || order.status === "paid" || order.status === "void"}
                           onClick={() => void markPaid(order)}
-                          className="inline-flex items-center gap-1 rounded-md bg-green-700 px-2 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#39FF14] px-2 py-1 text-xs font-semibold text-black disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <CheckCircle2 size={12} /> Mark paid
                         </button>
                         <button
                           type="button"
                           onClick={() => void archiveLink(order)}
-                          className="inline-flex items-center gap-1 rounded-md border border-green-200 px-2 py-1 text-xs font-semibold text-green-900"
+                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white"
                         >
                           <Archive size={12} /> Archive link
                         </button>
@@ -402,7 +402,7 @@ export default function PurchaseOrdersClient() {
                             href={order.drive_web_view_link}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-md px-2 py-1 text-xs font-semibold text-green-700 underline"
+                            className="rounded-md px-2 py-1 text-xs font-semibold text-[#39FF14] underline"
                           >
                             Open Drive
                           </a>
@@ -418,10 +418,10 @@ export default function PurchaseOrdersClient() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <form onSubmit={(e) => void createManual(e)} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
+          <form onSubmit={(e) => void createManual(e)} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto card-dark p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-xl font-black text-green-950">New manual PO</h2>
+              <h2 className="text-xl font-black text-white">New manual PO</h2>
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close">
                 <X size={18} />
               </button>
@@ -440,7 +440,7 @@ export default function PurchaseOrdersClient() {
                       payment_terms: selected?.payment_terms || prev.payment_terms,
                     }));
                   }}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                 >
                   <option value="">Default active vendor</option>
                   {vendorOptions.map((item) => (
@@ -455,7 +455,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.vendor_email}
                   onChange={(e) => setForm((prev) => ({ ...prev, vendor_email: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                 />
               </label>
               <label className="text-sm">
@@ -463,7 +463,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.sku}
                   onChange={(e) => setForm((prev) => ({ ...prev, sku: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                   required
                 />
               </label>
@@ -472,7 +472,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.quantity}
                   onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                   required
                 />
               </label>
@@ -481,7 +481,7 @@ export default function PurchaseOrdersClient() {
                 <select
                   value={form.payment_terms}
                   onChange={(e) => setForm((prev) => ({ ...prev, payment_terms: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                 >
                   <option>Net 15</option>
                   <option>Net 30</option>
@@ -493,7 +493,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.freight}
                   onChange={(e) => setForm((prev) => ({ ...prev, freight: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                 />
               </label>
               {(
@@ -513,7 +513,7 @@ export default function PurchaseOrdersClient() {
                   <input
                     value={form[key]}
                     onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                    className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                   />
                 </label>
               ))}
@@ -522,12 +522,12 @@ export default function PurchaseOrdersClient() {
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2"
+                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
                   rows={3}
                 />
               </label>
             </div>
-            <button type="submit" className="mt-5 w-full rounded-lg bg-green-700 py-2.5 text-sm font-bold text-white">
+            <button type="submit" className="mt-5 w-full rounded-lg bg-[#39FF14] text-black py-2.5 text-sm font-bold text-white">
               Create draft PO
             </button>
           </form>

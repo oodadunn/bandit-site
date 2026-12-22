@@ -16,6 +16,7 @@ import {
   Map,
   ClipboardList,
   Package,
+  BadgeDollarSign,
   LogOut,
   Menu,
   X,
@@ -54,6 +55,7 @@ const NAV: NavGroup[] = [
       { label: "Accounts", href: "/admin/dashboard?tab=accounts", icon: Building2, matchTab: "accounts" },
       { label: "Orders", href: "/admin/orders", icon: Package },
       { label: "Purchase Orders", href: "/admin/purchase-orders", icon: ClipboardList },
+      { label: "Pricing", href: "/admin/pricing", icon: BadgeDollarSign },
     ],
   },
   {

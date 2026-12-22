@@ -4,7 +4,7 @@ import AdminPricingClient from "./AdminPricingClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pricing approval",
+  title: "Pricing | Bandit Wire Admin",
   robots: { index: false, follow: false },
 };
 
@@ -14,5 +14,5 @@ export default async function AdminPricingPage({
   searchParams: Promise<{ submission?: string; token?: string }>;
 }) {
   const params = await searchParams;
-  return <AdminPricingClient initialSubmissionId={params.submission ?? null} initialToken={params.token ?? null} />;
+  return <AdminPricingClient initialSubmissionId={params.submission ?? null} />;
 }

@@ -1,24 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { fetchGA4Data, GA4DailyRow } from "@/lib/ga4";
-import crypto from "crypto";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const TOKEN_SALT = process.env.TOKEN_SALT || "bandit-salt";
 
-function generateToken(password: string): string {
-  return crypto
-    .createHash("sha256")
-    .update(password + TOKEN_SALT)
-    .digest("hex");
-}
 
-async function isAuthenticated(request: NextRequest): Promise<boolean> {
-  const cookie = request.cookies.get("bandit-admin");
-  if (!cookie || !cookie.value) return false;
-  const expectedToken = generateToken(ADMIN_PASSWORD!);
-  return cookie.value === expectedToken;
-}
 
 // ── Cache logic ────────────────────────────────────────────────────────
 // We store daily rows in analytics_daily. On each request we check if
@@ -126,7 +112,7 @@ function calculateSummary(days: GA4DailyRow[]) {
 
 export async function GET(request: NextRequest) {
   try {
-    const authenticated = await isAuthenticated(request);
+    const authenticated = isAdminAuthenticated(request);
     if (!authenticated) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

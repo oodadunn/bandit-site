@@ -1,31 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { generatePostImage } from "@/lib/imageGen";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const TOKEN_SALT = process.env.TOKEN_SALT || "bandit-salt";
 
 // Additional "server-to-server" secret for the auto-publish hook to call this
 // route without a cookie (used by the approve-post flow).
 const AUTOGEN_SECRET = process.env.AUTOGEN_SECRET;
 
-function generateToken(pw: string) {
-  return crypto.createHash("sha256").update(pw + TOKEN_SALT).digest("hex");
-}
-
 function isAuthorized(req: NextRequest): boolean {
-  // 1. Admin cookie (manual button from /admin/blog)
-  const cookie = req.cookies.get("bandit-admin");
-  if (cookie?.value && ADMIN_PASSWORD && cookie.value === generateToken(ADMIN_PASSWORD)) {
-    return true;
-  }
-  // 2. Server-to-server secret (auto-on-publish hook)
+  if (isAdminAuthenticated(req)) return true;
   const header = req.headers.get("x-autogen-secret");
   if (AUTOGEN_SECRET && header === AUTOGEN_SECRET) {
     return true;
   }
   return false;
 }
+
+
+
 
 export async function POST(req: NextRequest) {
   if (!isAuthorized(req)) {

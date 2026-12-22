@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { todayInChicago } from "@/lib/chicago-date";
 
 export type VendorProfile = {
   id: string;
@@ -341,7 +342,23 @@ export async function insertPublishedRetail(
   return data as PublishedRetailRow;
 }
 
-export async function getActivePublishedRetail(today = new Date().toISOString().slice(0, 10)): Promise<PublishedRetailRow | null> {
+export async function listPublishedRetail(): Promise<PublishedRetailRow[]> {
+  const client = db();
+  if (!client) {
+    return [...memoryDb().published].sort((a, b) =>
+      a.effective_date === b.effective_date ? b.published_at.localeCompare(a.published_at) : b.effective_date.localeCompare(a.effective_date)
+    );
+  }
+  const { data, error } = await client
+    .from("published_retail_pricing")
+    .select("*")
+    .order("effective_date", { ascending: false })
+    .order("published_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as PublishedRetailRow[];
+}
+
+export async function getActivePublishedRetail(today = todayInChicago()): Promise<PublishedRetailRow | null> {
   const client = db();
   if (!client) {
     return (

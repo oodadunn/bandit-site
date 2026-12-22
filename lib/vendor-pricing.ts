@@ -13,14 +13,19 @@ import {
   type VendorEmailOutcome,
 } from "@/lib/vendor-pricing-emails";
 import { reviewVendorParse } from "@/lib/vendor-pricing-line-items";
-import {
-  applyRetailSnapshot,
-  formatUsdFromCents,
-  getActiveRetailSnapshot,
-  retailQuoteForSku,
-  unitAmountCentsForWeight,
-} from "@/lib/pricing";
+import { getActiveRetailSnapshot, getFallbackRetailSnapshot, type PublishedRetailSnapshot } from "@/lib/pricing";
 import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { todayInChicago } from "@/lib/chicago-date";
+import {
+  applyCwtIncrease,
+  comparisonRowsForMargin as comparisonRowsForMarginMath,
+  computeRetailFromCosts as computeRetailFromCostsMath,
+  DEFAULT_MARGIN,
+  retailFromCost,
+  roundRetailRate,
+  type ComputedRetail,
+  type RetailComparisonRow,
+} from "@/lib/vendor-pricing-math";
 import {
   parseVendorEmailUnits,
   parseVendorSubmission,
@@ -31,18 +36,19 @@ import {
 } from "@/lib/vendor-pricing-parser";
 import {
   findVendorByEmail,
+  getActivePublishedRetail,
   getSubmission,
   getVendorProfile,
   insertPublishedRetail,
   insertSubmission,
   latestApprovedVendorCosts,
+  listPublishedRetail,
   listSubmissions,
   updateSubmission,
   type SubmissionSource,
   type VendorPriceSubmission,
   type VendorProfile,
 } from "@/lib/vendor-pricing-store";
-import { createAdminPricingToken } from "@/lib/vendor-pricing-tokens";
 import { ensurePublishedRetailRates, invalidatePublishedRetailCache } from "@/lib/published-retail";
 import { looksLikeRawMime, parseInboundMime } from "@/lib/inbound-mime";
 
@@ -62,7 +68,8 @@ async function sendPricingEmail(payload: EmailPayload): Promise<EmailResult> {
   }
 }
 
-export const DEFAULT_MARGIN = 0.25;
+export { DEFAULT_MARGIN, retailFromCost, roundRetailRate, applyCwtIncrease };
+export type { ComputedRetail, RetailComparisonRow };
 const SWING_THRESHOLD = 0.1;
 const MIN_WIRE_RATE = 0.25;
 const MAX_WIRE_RATE = 10;
@@ -75,14 +82,6 @@ export type ValidationFlag = {
   severity: "warning" | "error";
 };
 
-export type RetailComparisonRow = {
-  sku: string;
-  oldBundle: string;
-  newBundle: string;
-  oldPallet: string | null;
-  newPallet: string | null;
-};
-
 export type SubmissionNotesMeta = {
   sourceFilename?: string | null;
   spreadsheetAttached?: boolean;
@@ -93,21 +92,8 @@ export type SubmissionNotesMeta = {
   vendorNotes?: string | null;
 };
 
-export function retailFromCost(cost: number, margin = DEFAULT_MARGIN): number {
-  if (margin >= 1) throw new Error("Margin must be less than 1.");
-  return cost / (1 - margin);
-}
-
-export function roundRetailRate(rate: number): number {
-  return Math.round(rate * 100) / 100;
-}
-
-export function applyCwtIncrease(currentPerLb: number, cwtIncreasePerLb: number): number {
-  return Math.round((currentPerLb + cwtIncreasePerLb) * 10000) / 10000;
-}
-
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayInChicago();
 }
 
 function currentVendorBaseline(margin = DEFAULT_MARGIN): { full: number; under: number } {
@@ -298,15 +284,6 @@ export function submissionApprovalBlockReason(submission: VendorPriceSubmission)
   return null;
 }
 
-export type ComputedRetail = {
-  defaultMargin: number;
-  fullPalletRetailPerLb: number;
-  underPalletRetailPerLb: number;
-  stumpRetailPerSpool: number | null;
-  boxRetailPer100lb: number | null;
-  skuRetailOverrides: Record<string, { underPalletUnitCents: number; fullPalletUnitCents?: number }>;
-};
-
 export function computeRetailFromCosts(
   parsed: {
     fullPalletPerLb: number | null;
@@ -315,41 +292,10 @@ export function computeRetailFromCosts(
     boxPer100lb: number | null;
     skuOverrides?: Record<string, SkuCostOverride>;
   },
-  margin = DEFAULT_MARGIN
+  margin = DEFAULT_MARGIN,
+  snapshot: PublishedRetailSnapshot = getActiveRetailSnapshot()
 ): ComputedRetail {
-  const snapshot = getActiveRetailSnapshot();
-  const fullCost = parsed.fullPalletPerLb ?? snapshot.fullPalletRetailPerLb * (1 - margin);
-  const underCost = parsed.underPalletPerLb ?? snapshot.underPalletRetailPerLb * (1 - margin);
-  const fullRetail = roundRetailRate(retailFromCost(fullCost, margin));
-  const underRetail = roundRetailRate(retailFromCost(underCost, margin));
-  const skuRetailOverrides: ComputedRetail["skuRetailOverrides"] = {};
-
-  for (const product of WIRE_CATALOG) {
-    const override = parsed.skuOverrides?.[product.sku];
-    const underUnit =
-      override?.underPalletPriceUsd != null
-        ? Math.round(retailFromCost(override.underPalletPriceUsd, margin) * 100)
-        : unitAmountCentsForWeight(product.weightLb, underRetail);
-    const fullUnit =
-      product.bundlesPerGaylord == null
-        ? undefined
-        : override?.fullPalletPriceUsd != null
-          ? Math.round(retailFromCost(override.fullPalletPriceUsd, margin) * 100)
-          : unitAmountCentsForWeight(product.weightLb, fullRetail);
-    skuRetailOverrides[product.sku] = {
-      underPalletUnitCents: underUnit,
-      ...(fullUnit != null ? { fullPalletUnitCents: fullUnit } : {}),
-    };
-  }
-
-  return {
-    defaultMargin: margin,
-    fullPalletRetailPerLb: fullRetail,
-    underPalletRetailPerLb: underRetail,
-    stumpRetailPerSpool: parsed.stumpPerSpool != null ? Math.round(retailFromCost(parsed.stumpPerSpool, margin) * 100) / 100 : null,
-    boxRetailPer100lb: parsed.boxPer100lb != null ? Math.round(retailFromCost(parsed.boxPer100lb, margin) * 100) / 100 : null,
-    skuRetailOverrides,
-  };
+  return computeRetailFromCostsMath(parsed, margin, snapshot);
 }
 
 export function computePublishedRetailFromSubmission(submission: VendorPriceSubmission, margin = DEFAULT_MARGIN): ComputedRetail {
@@ -365,31 +311,12 @@ export function computePublishedRetailFromSubmission(submission: VendorPriceSubm
   );
 }
 
-export function comparisonRowsForMargin(parsed: ParsedVendorRates, margin = DEFAULT_MARGIN): RetailComparisonRow[] {
-  const previous = getActiveRetailSnapshot();
-  const next = computeRetailFromCosts(parsed, margin);
-  return WIRE_CATALOG.map((product) => {
-    applyRetailSnapshot(previous);
-    const oldQuote = retailQuoteForSku(product, 1);
-    applyRetailSnapshot({
-      underPalletRetailPerLb: next.underPalletRetailPerLb,
-      fullPalletRetailPerLb: next.fullPalletRetailPerLb,
-      stumpRetailPerSpool: next.stumpRetailPerSpool,
-      boxRetailPer100lb: next.boxRetailPer100lb,
-      skuOverrides: next.skuRetailOverrides,
-      source: "published",
-      effectiveDate: parsed.effectiveDate,
-    });
-    const newQuote = retailQuoteForSku(product, 1);
-    applyRetailSnapshot(previous);
-    return {
-      sku: product.sku,
-      oldBundle: formatUsdFromCents(oldQuote.underPalletUnitCents),
-      newBundle: formatUsdFromCents(newQuote.underPalletUnitCents),
-      oldPallet: oldQuote.fullPalletTotalCents != null ? formatUsdFromCents(oldQuote.fullPalletTotalCents) : null,
-      newPallet: newQuote.fullPalletTotalCents != null ? formatUsdFromCents(newQuote.fullPalletTotalCents) : null,
-    };
-  });
+export function comparisonRowsForMargin(
+  parsed: ParsedVendorRates,
+  margin = DEFAULT_MARGIN,
+  previous: PublishedRetailSnapshot = getActiveRetailSnapshot()
+): RetailComparisonRow[] {
+  return comparisonRowsForMarginMath(parsed, margin, previous);
 }
 
 async function previousBaseline() {
@@ -469,13 +396,7 @@ export async function notifyJasonOfSubmission(
   const flags = Array.isArray(submission.validation_flags) ? (submission.validation_flags as ValidationFlag[]) : [];
   const meta = decodeSubmissionNotes(submission.notes);
   const match = skuMatchSummary(parsed);
-  const token = createAdminPricingToken({
-    submissionId: submission.id,
-    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
-  });
-  const reviewUrl = token
-    ? `${getSiteBaseUrl()}/admin/pricing?submission=${submission.id}&token=${encodeURIComponent(token)}`
-    : `${getSiteBaseUrl()}/admin/pricing?submission=${submission.id}`;
+  const reviewUrl = `${getSiteBaseUrl()}/admin/pricing?submission=${submission.id}`;
 
   const sourceLabel = submission.source === "email" ? "Email" : submission.source === "magic_link" ? "Magic Link" : "Admin";
   const flagHtml = flags.length
@@ -754,7 +675,7 @@ export async function decideSubmission(input: {
 }): Promise<VendorPriceSubmission> {
   const submission = await getSubmission(input.submissionId);
   if (!submission) throw new Error("Submission not found.");
-  if (submission.status !== "pending_approval" && submission.status !== "scheduled") {
+  if (submission.status !== "pending_approval") {
     throw new Error("This submission is no longer pending.");
   }
 
@@ -830,12 +751,73 @@ export async function adminQueuePayload() {
         underPalletPerLb: submission.parsed_under_pallet_per_lb,
         stumpPerSpool: submission.parsed_stump_per_spool,
         boxPer100lb: submission.parsed_box_per_100lb,
+        skuOverrides: parsed.skuOverrides,
       },
       comparison: comparisonRowsForMargin(parsed, DEFAULT_MARGIN),
       createdAt: submission.created_at,
     });
   }
   return items;
+}
+
+function snapshotFromPublishedRow(row: {
+  under_pallet_retail_per_lb: number;
+  full_pallet_retail_per_lb: number;
+  stump_retail_per_spool: number | null;
+  box_retail_per_100lb: number | null;
+  sku_retail_overrides: Record<string, unknown>;
+  effective_date: string;
+}): PublishedRetailSnapshot {
+  const skuOverrides: PublishedRetailSnapshot["skuOverrides"] = {};
+  for (const [sku, value] of Object.entries(row.sku_retail_overrides || {})) {
+    if (!value || typeof value !== "object") continue;
+    const rec = value as Record<string, unknown>;
+    skuOverrides[sku] = {
+      underPalletUnitCents: rec.underPalletUnitCents != null ? Number(rec.underPalletUnitCents) : undefined,
+      fullPalletUnitCents: rec.fullPalletUnitCents != null ? Number(rec.fullPalletUnitCents) : undefined,
+    };
+  }
+  return {
+    underPalletRetailPerLb: Number(row.under_pallet_retail_per_lb),
+    fullPalletRetailPerLb: Number(row.full_pallet_retail_per_lb),
+    stumpRetailPerSpool: row.stump_retail_per_spool != null ? Number(row.stump_retail_per_spool) : null,
+    boxRetailPer100lb: row.box_retail_per_100lb != null ? Number(row.box_retail_per_100lb) : null,
+    skuOverrides,
+    source: "published",
+    effectiveDate: row.effective_date,
+  };
+}
+
+export async function adminPricingStatus() {
+  const today = todayIso();
+  const published = await listPublishedRetail();
+  const activeRow = await getActivePublishedRetail(today);
+  const live = activeRow
+    ? snapshotFromPublishedRow(activeRow)
+    : { ...getFallbackRetailSnapshot(), source: "fallback" as const, effectiveDate: null };
+  const scheduled = published
+    .filter((row) => row.effective_date > today)
+    .map((row) => ({
+      effectiveDate: row.effective_date,
+      publishedAt: row.published_at,
+      underPalletRetailPerLb: Number(row.under_pallet_retail_per_lb),
+      fullPalletRetailPerLb: Number(row.full_pallet_retail_per_lb),
+      label: `Approved – scheduled for ${row.effective_date}`,
+    }));
+  return {
+    today,
+    timeZone: "America/Chicago",
+    live: {
+      source: live.source,
+      sourceLabel: live.source === "published" ? "Currently Active Live Pricing" : "Fallback",
+      effectiveDate: live.effectiveDate,
+      underPalletRetailPerLb: live.underPalletRetailPerLb,
+      fullPalletRetailPerLb: live.fullPalletRetailPerLb,
+      snapshot: live,
+    },
+    scheduled,
+    publishedRowCount: published.length,
+  };
 }
 
 export function publicSubmissionAck(submission: VendorPriceSubmission) {

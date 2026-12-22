@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getWireSku } from "@/lib/wire-catalog";
+import { formatChicagoDateLabel } from "@/lib/chicago-date";
+import type { PublishedRetailSnapshot } from "@/lib/pricing";
+import { comparisonRowsForMargin, DEFAULT_MARGIN } from "@/lib/vendor-pricing-math";
+
+type SkuCostOverride = {
+  weightLb?: number;
+  fullPalletPriceUsd?: number;
+  underPalletPriceUsd?: number;
+  bundlesPerGaylord?: number | null;
+};
 
 type Flag = { code?: string; message?: string; severity?: string };
 type Comparison = {
@@ -30,30 +39,30 @@ type QueueItem = {
     underPalletPerLb: number | null;
     stumpPerSpool: number | null;
     boxPer100lb: number | null;
+    skuOverrides?: Record<string, SkuCostOverride>;
   };
   comparison: Comparison[];
 };
 type Vendor = { id: string; name: string; contactName: string | null; emails: string[] };
-
-function money(cents: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-}
-
-function comparisonAtMargin(item: QueueItem, marginPct: number): Comparison[] {
-  const margin = marginPct / 100;
-  const underRate = item.parsed.underPalletPerLb != null ? Math.round((item.parsed.underPalletPerLb / (1 - margin)) * 100) / 100 : null;
-  const fullRate = item.parsed.fullPalletPerLb != null ? Math.round((item.parsed.fullPalletPerLb / (1 - margin)) * 100) / 100 : null;
-  return item.comparison.map((row) => {
-    const product = getWireSku(row.sku);
-    if (!product || underRate == null) return row;
-    const newBundle = money(Math.round(product.weightLb * underRate * 100));
-    const newPallet =
-      product.bundlesPerGaylord != null && fullRate != null
-        ? money(Math.round(product.weightLb * fullRate * 100) * product.bundlesPerGaylord)
-        : row.newPallet;
-    return { ...row, newBundle, newPallet };
-  });
-}
+type LiveStatus = {
+  today: string;
+  live: {
+    source: "published" | "fallback";
+    sourceLabel: string;
+    effectiveDate: string | null;
+    underPalletRetailPerLb: number;
+    fullPalletRetailPerLb: number;
+    snapshot: PublishedRetailSnapshot;
+  };
+  scheduled: Array<{
+    effectiveDate: string;
+    publishedAt: string;
+    underPalletRetailPerLb: number;
+    fullPalletRetailPerLb: number;
+    label: string;
+  }>;
+  publishedRowCount: number;
+};
 
 function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
   const [query, setQuery] = useState("");
@@ -64,12 +73,16 @@ function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <input
-          className="input-field max-w-xs"
+          className="w-full max-w-xs rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search SKUs"
         />
-        <button className="btn-secondary" type="button" onClick={() => setExpanded((value) => !value)}>
+        <button
+          className="rounded-md border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+        >
           {expanded ? "Collapse SKU table" : `Show all ${rows.length} SKUs`}
         </button>
       </div>
@@ -84,7 +97,7 @@ function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
           </thead>
           <tbody>
             {visible.map((row) => (
-                        <tr key={row.sku} className="border-t border-white/5 text-white">
+              <tr key={row.sku} className="border-t border-white/5 text-white">
                 <td className="py-2 font-mono whitespace-nowrap">{row.sku}</td>
                 <td className="whitespace-nowrap">
                   {row.oldBundle} → {row.newBundle}
@@ -104,18 +117,11 @@ function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
   );
 }
 
-export default function AdminPricingClient({
-  initialSubmissionId,
-  initialToken,
-}: {
-  initialSubmissionId: string | null;
-  initialToken: string | null;
-}) {
-  const [authed, setAuthed] = useState(false);
-  const [password, setPassword] = useState("");
+export default function AdminPricingClient({ initialSubmissionId }: { initialSubmissionId: string | null }) {
   const [error, setError] = useState("");
   const [items, setItems] = useState<QueueItem[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [status, setStatus] = useState<LiveStatus | null>(null);
   const [margins, setMargins] = useState<Record<string, string>>({});
   const [magicUrl, setMagicUrl] = useState("");
   const [vendorEmail, setVendorEmail] = useState("");
@@ -125,7 +131,7 @@ export default function AdminPricingClient({
   async function loadQueue() {
     const res = await fetch("/api/admin/pricing/queue", { credentials: "include" });
     if (res.status === 401) {
-      setAuthed(false);
+      window.location.href = "/admin?next=/admin/pricing";
       return;
     }
     const data = await res.json();
@@ -133,52 +139,22 @@ export default function AdminPricingClient({
       setError(data.error || "Unable to load queue.");
       return;
     }
-    setAuthed(true);
     setItems(data.items);
     setVendors(data.vendors);
+    setStatus(data.status);
     if (!vendorEmail && data.vendors[0]?.emails?.[0]) setVendorEmail(data.vendors[0].emails[0]);
     if (!vendorName && data.vendors[0]?.name) setVendorName(data.vendors[0].name);
   }
 
   useEffect(() => {
-    async function boot() {
-      if (initialToken) {
-        await fetch("/api/admin/pricing/auth", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ token: initialToken }),
-        });
-      } else {
-        await fetch("/api/admin/pricing/auth", { credentials: "include" });
-      }
-      await loadQueue();
-    }
-    void boot();
+    void loadQueue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialToken]);
+  }, []);
 
   const focused = useMemo(
     () => items.find((item) => item.id === initialSubmissionId) ?? null,
     [items, initialSubmissionId]
   );
-
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    const res = await fetch("/api/admin/pricing/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ password }),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      setError(data.error || "Invalid password");
-      return;
-    }
-    await loadQueue();
-  }
 
   async function decide(id: string, decision: "approve" | "reject") {
     setBusyId(id);
@@ -214,45 +190,78 @@ export default function AdminPricingClient({
     setMagicUrl(data.url);
   }
 
-  if (!authed) {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4" style={{ backgroundColor: "var(--bg-primary)" }}>
-        <form onSubmit={login} className="card-dark w-full max-w-md space-y-4">
-          <h1 className="text-2xl font-black text-white">Pricing approval</h1>
-          <p className="text-sm text-gray-400">Enter the admin pricing password or open a signed approval link.</p>
-          <input className="input-field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Admin pricing secret" />
-          {error && <p className="text-sm text-red-400">{error}</p>}
-          <button className="btn-primary w-full" type="submit">Unlock queue</button>
-        </form>
-      </div>
-    );
-  }
-
   const list = focused ? [focused, ...items.filter((i) => i.id !== focused.id)] : items;
+  const today = status?.today ?? "";
+  const baseline = status?.live.snapshot;
 
   return (
-    <div className="min-h-screen py-10 px-4" style={{ backgroundColor: "var(--bg-primary)" }}>
-      <div className="max-w-5xl mx-auto space-y-8">
+    <div className="text-white pb-20">
+      <div className="max-w-5xl mx-auto px-6 lg:px-10 pt-10 space-y-8">
         <div>
-          <h1 className="text-3xl font-black text-white">Vendor pricing queue</h1>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Catalog</p>
+          <h1 className="text-3xl font-black text-white">Pricing</h1>
           <p className="text-gray-400 mt-2">Review inbound cost updates, set margin, and publish customer bundle and pallet prices.</p>
         </div>
+
+        {status && (
+          <div className="grid gap-4 md:grid-cols-2">
+            <section className="card-dark space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#39FF14]">Currently Active Live Pricing</p>
+              <p className="text-lg font-black text-white">
+                {status.live.source === "fallback" ? "Fallback" : formatChicagoDateLabel(status.live.effectiveDate)}
+              </p>
+              <p className="text-sm text-gray-400">
+                {status.live.source === "fallback"
+                  ? "No published retail rows exist yet. Comparisons use the hardcoded catalog fallback."
+                  : `Effective ${formatChicagoDateLabel(status.live.effectiveDate)} · Central Time today is ${status.today}`}
+              </p>
+              <p className="text-sm text-gray-300">
+                Under pallet ${status.live.underPalletRetailPerLb.toFixed(2)}/lb · Full pallet ${status.live.fullPalletRetailPerLb.toFixed(2)}/lb
+              </p>
+            </section>
+            <section className="card-dark space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-yellow-400">Approved Scheduled Future Pricing</p>
+              {status.scheduled.length === 0 ? (
+                <p className="text-sm text-gray-400">No approved future sheet is scheduled.</p>
+              ) : (
+                status.scheduled.map((row) => (
+                  <div key={`${row.effectiveDate}-${row.publishedAt}`}>
+                    <p className="text-sm font-semibold text-white">Approved – scheduled for {formatChicagoDateLabel(row.effectiveDate)}</p>
+                    <p className="text-xs text-gray-400">
+                      Under pallet ${row.underPalletRetailPerLb.toFixed(2)}/lb · Full pallet ${row.fullPalletRetailPerLb.toFixed(2)}/lb
+                    </p>
+                  </div>
+                ))
+              )}
+            </section>
+          </div>
+        )}
 
         <div className="card-dark space-y-3">
           <h2 className="text-lg font-bold text-white">Generate vendor magic link</h2>
           <div className="grid sm:grid-cols-2 gap-3">
-            <input className="input-field" value={vendorName} onChange={(e) => setVendorName(e.target.value)} placeholder="Vendor company" />
-            <input className="input-field" value={vendorEmail} onChange={(e) => setVendorEmail(e.target.value)} placeholder="Vendor email" />
+            <input
+              className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+              value={vendorName}
+              onChange={(e) => setVendorName(e.target.value)}
+              placeholder="Vendor company"
+            />
+            <input
+              className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+              value={vendorEmail}
+              onChange={(e) => setVendorEmail(e.target.value)}
+              placeholder="Vendor email"
+            />
           </div>
-          <button className="btn-secondary" type="button" onClick={() => void mintLink()}>Generate Vendor Magic Link</button>
+          <button className="rounded-md border border-white/15 px-3 py-2 text-sm font-semibold text-white" type="button" onClick={() => void mintLink()}>
+            Generate Vendor Magic Link
+          </button>
           {magicUrl && (
             <p className="text-sm break-all text-[#39FF14]">
               <a href={magicUrl}>{magicUrl}</a>
             </p>
           )}
-          {vendors.length > 0 && (
-            <p className="text-xs text-gray-500">Known vendors: {vendors.map((v) => v.name).join(", ")}</p>
-          )}
+          {vendors.length > 0 && <p className="text-xs text-gray-500">Known vendors: {vendors.map((v) => v.name).join(", ")}</p>}
         </div>
 
         {error && <p className="text-sm text-red-400">{error}</p>}
@@ -262,8 +271,22 @@ export default function AdminPricingClient({
         ) : (
           list.map((item) => {
             const flags = Array.isArray(item.flags) ? (item.flags as Flag[]) : [];
-            const comparison = comparisonAtMargin(item, Number(margins[item.id] ?? "25") || 25);
+            const margin = (Number(margins[item.id] ?? "25") || 25) / 100;
+            const comparison = baseline
+              ? comparisonRowsForMargin(
+                  {
+                    fullPalletPerLb: item.parsed.fullPalletPerLb,
+                    underPalletPerLb: item.parsed.underPalletPerLb,
+                    stumpPerSpool: item.parsed.stumpPerSpool,
+                    boxPer100lb: item.parsed.boxPer100lb,
+                    skuOverrides: item.parsed.skuOverrides,
+                  },
+                  margin || DEFAULT_MARGIN,
+                  baseline
+                )
+              : item.comparison;
             const blocked = Boolean(item.approvalBlockedReason);
+            const alreadyDecided = item.status !== "pending_approval";
             return (
               <article key={item.id} className="card-dark space-y-4">
                 <div className="flex flex-wrap justify-between gap-3">
@@ -276,11 +299,14 @@ export default function AdminPricingClient({
                       {item.skuMatched} of {item.catalogSkuCount} catalog SKUs matched
                       {item.unmatchedSkus?.length ? ` · unmatched: ${item.unmatchedSkus.slice(0, 8).join(", ")}${item.unmatchedSkus.length > 8 ? "…" : ""}` : ""}
                     </p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Old prices compare against {status?.live.source === "fallback" ? "Fallback catalog" : "currently active published retail"}.
+                    </p>
                   </div>
                   <label className="text-sm text-gray-300">
                     Margin %
                     <input
-                      className="input-field mt-1 w-24"
+                      className="mt-1 w-24 rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
                       value={margins[item.id] ?? "25"}
                       onChange={(e) => setMargins((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     />
@@ -304,20 +330,25 @@ export default function AdminPricingClient({
                 {item.status === "pending_approval" && (
                   <div className="flex flex-wrap gap-3 items-center">
                     <button
-                      className="btn-primary"
-                      disabled={busyId === item.id || blocked}
-                      aria-disabled={busyId === item.id || blocked}
+                      className="rounded-md bg-[#39FF14] px-3 py-2 text-sm font-bold text-black disabled:opacity-50"
+                      disabled={busyId === item.id || blocked || alreadyDecided}
+                      aria-disabled={busyId === item.id || blocked || alreadyDecided}
                       onClick={() => void decide(item.id, "approve")}
                     >
-                      {item.effectiveDate && item.effectiveDate > new Date().toISOString().slice(0, 10)
-                        ? "Approve for Effective Date"
-                        : "Approve & Publish"}
+                      {item.effectiveDate && today && item.effectiveDate > today ? "Approve for Effective Date" : "Approve & Publish"}
                     </button>
-                    <button className="btn-secondary" disabled={busyId === item.id} onClick={() => void decide(item.id, "reject")}>
+                    <button
+                      className="rounded-md border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      disabled={busyId === item.id}
+                      onClick={() => void decide(item.id, "reject")}
+                    >
                       Reject
                     </button>
                     {blocked ? <p className="text-sm text-red-400">{item.approvalBlockedReason}</p> : null}
                   </div>
+                )}
+                {item.status === "scheduled" && (
+                  <p className="text-sm text-yellow-300">Approved – scheduled for {formatChicagoDateLabel(item.effectiveDate)}. This sheet cannot be approved again.</p>
                 )}
               </article>
             );

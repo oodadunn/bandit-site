@@ -144,6 +144,10 @@ export default function OrdersClient() {
       .catch(() => undefined);
   }, [selected, vendors]);
 
+  function confirmOutbound(message: string): boolean {
+    return window.confirm(message);
+  }
+
   async function runAction(action: string, extra: Record<string, unknown> = {}) {
     if (!selected) return;
     setBusy(true);
@@ -168,21 +172,21 @@ export default function OrdersClient() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4FBF6] text-slate-900">
-      <div className="px-6 py-8 lg:px-10">
+    <div className="text-white pb-20">
+      <div className="max-w-6xl mx-auto px-6 lg:px-10 pt-10">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-green-700">Order to cash</p>
-            <h1 className="mt-1 text-3xl font-black text-green-950">Orders</h1>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#39FF14]">Order to cash</p>
+            <h1 className="mt-1 text-3xl font-black text-white">Orders</h1>
+            <p className="mt-2 max-w-2xl text-sm text-gray-400">
               Quote intake, vendor freight, signed Sales Orders, Stripe invoices, POs, and delivery updates. Outbound emails wait for your click.
             </p>
           </div>
           <div className="flex gap-2">
-            <Link href="/admin/purchase-orders" className="rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-900">
+            <Link href="/admin/purchase-orders" className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               Purchase orders
             </Link>
-            <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-900">
+            <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               <RefreshCw size={15} /> Refresh
             </button>
           </div>
@@ -196,15 +200,15 @@ export default function OrdersClient() {
             ["Signed / PO", summary?.signedUnpaid ?? 0],
             ["Paid / transit", summary?.inTransit ?? 0],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-2xl border border-green-100 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-green-700">{label}</p>
-              <p className="mt-2 text-2xl font-black text-green-950">{value}</p>
+            <div key={String(label)} className="card-dark">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#39FF14]">{label}</p>
+              <p className="mt-2 text-2xl font-black text-white">{value}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-6">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-green-200 bg-white px-3 py-2 text-sm">
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
             <option value="">All statuses</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -212,14 +216,14 @@ export default function OrdersClient() {
           </select>
         </div>
 
-        {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
 
         <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="overflow-hidden rounded-2xl border border-green-100 bg-white shadow-sm">
+          <div className="overflow-hidden card-dark">
             {loading ? (
-              <p className="px-4 py-8 text-sm text-slate-500">Loading orders…</p>
+              <p className="px-4 py-8 text-sm text-gray-500">Loading orders…</p>
             ) : orders.length === 0 ? (
-              <p className="px-4 py-8 text-sm text-slate-500">No quote requests yet. New /api/quote submissions land here as quote_requested.</p>
+              <p className="px-4 py-8 text-sm text-gray-500">No quote requests yet. New /api/quote submissions land here as quote_requested.</p>
             ) : (
               <ul>
                 {orders.map((order) => (
@@ -227,13 +231,13 @@ export default function OrdersClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(order.id)}
-                      className={`w-full border-t border-green-50 px-4 py-3 text-left ${selected?.id === order.id ? "bg-green-50" : "bg-white"}`}
+                      className={`w-full border-t border-white/5 px-4 py-3 text-left ${selected?.id === order.id ? "bg-[#111]/5" : "bg-[#111]"}`}
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold text-green-950">{order.company || order.customer_name || "Quote"}</span>
-                        <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">{STATUS_LABEL[order.ops_status] || order.ops_status}</span>
+                        <span className="font-semibold text-white">{order.company || order.customer_name || "Quote"}</span>
+                        <span className="rounded-full bg-[#111]/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">{STATUS_LABEL[order.ops_status] || order.ops_status}</span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-gray-500">
                         {[order.delivery_city, order.delivery_state, order.delivery_zip].filter(Boolean).join(", ")} · {new Date(order.created_at).toLocaleString()}
                       </p>
                     </button>
@@ -245,46 +249,55 @@ export default function OrdersClient() {
 
           {selected && (
             <div className="space-y-4">
-              <section className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-black text-green-950">{selected.company || selected.customer_name}</h2>
-                <p className="text-sm text-slate-600">{selected.email} · {selected.sales_order_number || "Sales Order not issued yet"}</p>
+              <section className="card-dark">
+                <h2 className="text-lg font-black text-white">{selected.company || selected.customer_name}</h2>
+                <p className="text-sm text-gray-400">{selected.email} · {selected.sales_order_number || "Sales Order not issued yet"}</p>
                 <ul className="mt-3 space-y-1 text-sm">
                   {selected.items.map((item) => (
                     <li key={`${item.product_id}-${item.quantity}`}>{item.quantity} × {item.product_name} {item.package_label ? `(${item.package_label})` : ""}</li>
                   ))}
                 </ul>
                 {selected.sales_order_token && (
-                  <a className="mt-3 inline-block text-sm font-semibold text-green-800 underline" href={`/orders/so/${selected.sales_order_token}`} target="_blank" rel="noreferrer">
+                  <a className="mt-3 inline-block text-sm font-semibold text-[#39FF14] underline" href={`/orders/so/${selected.sales_order_token}`} target="_blank" rel="noreferrer">
                     Open customer Sales Order
                   </a>
                 )}
               </section>
 
-              <section className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm space-y-3">
-                <h3 className="font-black text-green-950">1. Vendor freight request</h3>
-                <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full rounded-lg border border-green-200 px-3 py-2 text-sm">
+              <section className="card-dark space-y-3">
+                <h3 className="font-black text-white">1. Vendor freight request</h3>
+                <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
                   {vendors.map((vendor) => (
                     <option key={vendor.id} value={vendor.id}>{vendor.name} {vendor.email ? `· ${vendor.email}` : ""}</option>
                   ))}
                 </select>
-                <input className="w-full rounded-lg border border-green-200 px-3 py-2 text-sm" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
-                <textarea className="w-full rounded-lg border border-green-200 px-3 py-2 text-sm" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
-                <button disabled={busy} type="button" onClick={() => void runAction("send_freight", { subject: freightSubject, text: freightBody })} className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                <input className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
+                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
+                <button
+                  disabled={busy}
+                  type="button"
+                  onClick={() => {
+                    const vendor = vendors.find((item) => item.id === vendorId);
+                    if (!confirmOutbound(`Are you sure you want to send the freight request to ${vendor?.email || vendor?.name || "the selected vendor"}?`)) return;
+                    void runAction("send_freight", { subject: freightSubject, text: freightBody });
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                >
                   <Mail size={14} /> Send Freight Request to Vendor
                 </button>
               </section>
 
-              <section className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm space-y-3">
-                <h3 className="font-black text-green-950">2. Vendor delivered cost → customer quote</h3>
+              <section className="card-dark space-y-3">
+                <h3 className="font-black text-white">2. Vendor delivered cost → customer quote</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={wireCost} onChange={(e) => setWireCost(e.target.value)} /></label>
-                  <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
-                  <label className="text-sm">Or delivered total ($)<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
-                  <label className="text-sm">Target margin %<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
-                  <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
+                  <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={wireCost} onChange={(e) => setWireCost(e.target.value)} /></label>
+                  <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
+                  <label className="text-sm">Or delivered total ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
+                  <label className="text-sm">Target margin %<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
+                  <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
                 </div>
-                <textarea className="w-full rounded-lg border border-green-200 px-3 py-2 text-sm" rows={3} placeholder="Vendor quote notes" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
-                <p className="text-sm text-slate-600">Customer sees {money(selected.customer_delivered_total_cents)} delivered. Vendor cost stays on this admin screen.</p>
+                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={3} placeholder="Vendor quote notes" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
+                <p className="text-sm text-gray-400">Customer sees {money(selected.customer_delivered_total_cents)} delivered. Vendor cost stays on this admin screen.</p>
                 <div className="flex flex-wrap gap-2">
                   <button disabled={busy} type="button" onClick={() => void runAction("record_vendor_quote", {
                     vendor_wire_cost: wireCost,
@@ -293,36 +306,76 @@ export default function OrdersClient() {
                     target_margin_pct: margin,
                     customer_delivered_total: customerTotal,
                     vendor_quote_notes: vendorNotes,
-                  })} className="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Save vendor quote</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("send_customer_quote")} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-900 disabled:opacity-50">Email Quote & Sales Order Link to Customer</button>
+                  })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save vendor quote</button>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() => {
+                      if (!confirmOutbound(`Are you sure you want to send the customer quote and Sales Order link to ${selected.email || "the customer"}?`)) return;
+                      void runAction("send_customer_quote");
+                    }}
+                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    Email Quote & Sales Order Link to Customer
+                  </button>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm space-y-3">
-                <h3 className="font-black text-green-950">3. Payment and vendor PO</h3>
-                <p className="text-sm text-slate-600">Signed: {selected.sales_order_signed_at ? new Date(selected.sales_order_signed_at).toLocaleString() : "Waiting for customer signature"}</p>
-                {selected.stripe_invoice_url && <a className="text-sm font-semibold text-green-800 underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
+              <section className="card-dark space-y-3">
+                <h3 className="font-black text-white">3. Payment and vendor PO</h3>
+                <p className="text-sm text-gray-400">Signed: {selected.sales_order_signed_at ? new Date(selected.sales_order_signed_at).toLocaleString() : "Waiting for customer signature"}</p>
+                {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
                 <div className="flex flex-wrap gap-2">
-                  <button disabled={busy} type="button" onClick={() => void runAction("create_invoice")} className="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create & Send Stripe Invoice (Card / ACH)</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("create_draft_po")} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-900 disabled:opacity-50">Create Draft Vendor PO</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("mark_vendor_paid")} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-900 disabled:opacity-50">Mark vendor paid</button>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() => {
+                      if (!confirmOutbound(`Are you sure you want to send the Stripe invoice to ${selected.email || "the customer"}?`)) return;
+                      void runAction("create_invoice");
+                    }}
+                    className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                  >
+                    Create & Send Stripe Invoice (Card / ACH)
+                  </button>
+                  <button disabled={busy} type="button" onClick={() => void runAction("create_draft_po")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create Draft Vendor PO</button>
+                  <button disabled={busy} type="button" onClick={() => void runAction("mark_vendor_paid")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Mark vendor paid</button>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-green-100 bg-white p-5 shadow-sm space-y-3">
-                <h3 className="font-black text-green-950">4. Shipment tracking</h3>
+              <section className="card-dark space-y-3">
+                <h3 className="font-black text-white">4. Shipment tracking</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm">Carrier<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
-                  <label className="text-sm">PRO / BOL<input className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
-                  <label className="text-sm">Pickup date<input type="date" className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
-                  <label className="text-sm">ETA<input type="date" className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
-                  <label className="text-sm">Delivered date<input type="date" className="mt-1 w-full rounded-lg border border-green-200 px-3 py-2" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
+                  <label className="text-sm">Carrier<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
+                  <label className="text-sm">PRO / BOL<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
+                  <label className="text-sm">Pickup date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
+                  <label className="text-sm">ETA<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
+                  <label className="text-sm">Delivered date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
                 </div>
-                <textarea className="w-full rounded-lg border border-green-200 px-3 py-2 text-sm" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
+                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
                 <div className="flex flex-wrap gap-2">
-                  <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Save tracking</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("send_shipped")} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-900 disabled:opacity-50">Send Shipped Update Email</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("send_delivered")} className="rounded-lg border border-green-200 px-3 py-2 text-sm font-semibold text-green-900 disabled:opacity-50">Send Delivered Confirmation Email</button>
+                  <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() => {
+                      if (!confirmOutbound(`Are you sure you want to send the shipped update to ${selected.email || "the customer"}?`)) return;
+                      void runAction("send_shipped");
+                    }}
+                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    Send Shipped Update Email
+                  </button>
+                  <button
+                    disabled={busy}
+                    type="button"
+                    onClick={() => {
+                      if (!confirmOutbound(`Are you sure you want to send the delivered confirmation to ${selected.email || "the customer"}?`)) return;
+                      void runAction("send_delivered");
+                    }}
+                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    Send Delivered Confirmation Email
+                  </button>
                 </div>
               </section>
             </div>
