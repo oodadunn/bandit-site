@@ -208,7 +208,7 @@ export default async function BlogPage() {
               We cover all 50 states. 24/7 emergency service available.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/quote" className="btn-primary">Get a Service Quote</Link>
+              <Link href="/quote" className="btn-primary">Get a Wire Quote</Link>
               <Link href="/wire" className="btn-ghost-green">Shop Bale Wire</Link>
               <a href="tel:+18574226348" className="btn-ghost-green">Call 857-422-6348</a>
             </div>

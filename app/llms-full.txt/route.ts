@@ -65,7 +65,7 @@ ${skuTable}
 - Horizontal closed-end balers typically use 12–13 ga single-loop ties after the finished bale is measured.
 - Horizontal auto-tie balers use 100-lb box wire or stump/stem/carrier wire, typically 10–12 ga.
 - Two-ram auto-tie balers typically use 11–12 ga hi-tensile galvanized or black annealed carrier wire.
-- Request a fast quote at ${BRAND.siteUrl}/quote or ${BRAND.siteUrl}/wire/stump.
+- Request a fast freight-included quote at ${BRAND.siteUrl}/quote or ${BRAND.siteUrl}/wire/order. Stump and box wire quotes also start at ${BRAND.siteUrl}/quote.
 
 ## Recurring auto-delivery
 - Cadences: Bi-Weekly, Monthly, Quarterly, or Custom every 1–12 weeks.

@@ -1,176 +1,160 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone, CheckCircle, ChevronRight, Clock, Shield, Zap } from "lucide-react";
-import QuoteForm from "@/components/QuoteForm";
+import { Phone } from "lucide-react";
+import CoverImage from "@/components/CoverImage";
+import JsonLd from "@/components/JsonLd";
+import WireQuoteBuilder from "@/components/WireQuoteBuilder";
+import { BRAND } from "@/lib/brand";
+import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
+import { BANDIT_PHOTOS } from "@/lib/images";
+import { breadcrumbJsonLd } from "@/lib/jsonld";
+import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { quoteFamilyFromParams } from "@/lib/quote-products";
+import { WIRE_CATALOG } from "@/lib/wire-catalog";
 
 export const metadata: Metadata = {
-  title: "Get a Free Quote | Bandit Wire",
+  title: "Request a Freight-Included Wire Quote",
   description:
-    "Request a Bandit Wire quote for single-loop bale ties, stump wire, recurring delivery, or baler service.",
-  keywords: ["bale wire quote", "bale ties quote", "baler quote", "free quote", "stump wire quote"],
+    "Request a Bandit Wire quote for galvanized single-loop bale ties, 100-lb box wire, or stump / carrier wire. We confirm the delivered LTL total before payment.",
+  keywords: [
+    "bale wire quote",
+    "bale ties quote",
+    "single-loop bale ties",
+    "stump wire quote",
+    "box wire quote",
+    "freight-included quote",
+  ],
   alternates: { canonical: "/quote" },
 };
 
 const TRUST_SIGNALS = [
-  { icon: Shield, label: "Licensed & Insured", desc: "Full coverage, all states" },
-  { icon: CheckCircle, label: "All 50 States", desc: "Nationwide coverage" },
-  { icon: Clock, label: "24/7 Dispatch", desc: "Emergencies escalated first" },
+  { label: "Nationwide LTL freight", desc: "Delivered quotes to dock or liftgate" },
+  { label: "Quote before you pay", desc: "Freight-included total confirmed first" },
+  { label: "Tax-exempt B2B orders", desc: "Exemption details captured with the request" },
 ];
 
-export default function QuotePage() {
+export default async function QuotePage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    sku?: string;
+    qty?: string;
+    gauge?: string;
+    length?: string;
+    count?: string;
+    service?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const gauge = params.gauge ? Number(params.gauge) : null;
+  const length = params.length ? Number(params.length) : null;
+  const count = params.count ? Number(params.count) : null;
+  const qty = params.qty ? Number(params.qty) : undefined;
+  await ensurePublishedRetailRates();
+  const directCheckout = isDirectCheckoutEnabled();
+  const family = quoteFamilyFromParams({ service: params.service, sku: params.sku });
+  const photo =
+    family === "single-loop" ? BANDIT_PHOTOS.singleLoopBundle : BANDIT_PHOTOS.palletShipping;
+
   return (
-    <>
-      {/* ── HERO ─────────────────────────────────────────────────────── */}
-      <section className="relative min-h-[70vh] flex items-center bg-[#0A0A0A] overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage: "linear-gradient(#39FF14 1px, transparent 1px), linear-gradient(90deg, #39FF14 1px, transparent 1px)",
-            backgroundSize: "60px 60px",
-          }}
-        />
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#39FF14]/5 rounded-full blur-[120px] pointer-events-none" />
-
-        <div className="container-site relative py-24">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <div className="badge-green mb-6">Get a Quote</div>
-              <h1 className="text-5xl sm:text-6xl font-black text-white leading-none tracking-tight mb-6">
-                Request a{" "}
-                <span className="text-[#39FF14]">Free Quote</span>
-              </h1>
-              <p className="text-lg text-gray-400 mb-8 max-w-xl leading-relaxed">
-                Need single-loop bale ties, stump wire, recurring delivery, or baler service? Send the details and we&apos;ll confirm the right spec and delivered quote.
-              </p>
-
-              <div className="space-y-4 mb-10">
-                {TRUST_SIGNALS.map((signal) => (
-                  <div key={signal.label} className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <signal.icon size={18} className="text-[#39FF14]" />
-                    </div>
-                    <div>
-                      <div className="font-semibold text-white text-sm">{signal.label}</div>
-                      <div className="text-xs text-gray-500">{signal.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="card-dark border-l-2 border-[#39FF14]">
-                <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Have an Emergency?</div>
-                <div className="text-gray-300 text-sm mb-3">
-                  For immediate assistance, call us directly. A real person answers 24/7 and we escalate baler-down calls first.
+    <div className="bg-[var(--bg-primary)] py-16">
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Get a Quote", path: "/quote" },
+        ])}
+      />
+      <div className="container-site">
+        <div className="grid lg:grid-cols-2 gap-10 items-start mb-12 min-w-0">
+          <div className="space-y-4 min-w-0">
+            <CoverImage
+              src={photo.src}
+              alt={photo.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="rounded-xl"
+              priority
+            />
+            <CoverImage
+              src={BANDIT_PHOTOS.horizontalAutotie.src}
+              alt={BANDIT_PHOTOS.horizontalAutotie.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="rounded-xl"
+            />
+            <div className="grid sm:grid-cols-3 gap-3">
+              {TRUST_SIGNALS.map((signal) => (
+                <div key={signal.label} className="card-dark">
+                  <div className="font-semibold text-white text-sm">{signal.label}</div>
+                  <div className="text-xs text-gray-500 mt-1">{signal.desc}</div>
                 </div>
-                <a href="tel:+18574226348" className="inline-flex items-center gap-2 text-[#39FF14] font-bold text-sm hover:underline">
-                  <Phone size={16} /> 857-422-6348
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:max-w-md ml-auto w-full">
-              <QuoteForm
-                formType="service_quote"
-                title="Request Your Quote"
-                subtitle="Service quote, equipment, or wire. We'll get back to you as quickly as we can."
-                ctaLabel="Get My Quote"
-                showEquipment
-                showUrgency
-              />
+              ))}
             </div>
           </div>
+          <div className="min-w-0" id="quote-builder">
+            <p className="badge-green mb-4">Get a Quote</p>
+            <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">
+              Request a freight-included wire quote
+            </h1>
+            <p className="text-[var(--text-secondary)] mb-6">
+              Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
+              Share the shipping ZIP and dock or liftgate details.{" "}
+              {directCheckout
+                ? "Then checkout with card or ACH, or request a delivered quote."
+                : "We confirm the delivered total, including LTL freight, before you pay."}{" "}
+              Prefer the catalog view?{" "}
+              <Link href="/wire/order" className="text-[var(--green-accent)] underline">
+                Browse single-loop ties
+              </Link>
+              .
+            </p>
+            <WireQuoteBuilder
+              initialSku={params.sku}
+              initialQty={Number.isFinite(qty) ? qty : undefined}
+              initialGauge={Number.isFinite(gauge) ? gauge : null}
+              initialLength={Number.isFinite(length) ? length : null}
+              initialCount={Number.isFinite(count) ? count : null}
+              initialService={params.service}
+              includeHorizontalWire
+            />
+          </div>
         </div>
-      </section>
 
-      {/* ── CONTACT INFO ────────────────────────────────────────────── */}
-      <section className="py-20 bg-[#050505]">
-        <div className="container-site">
-          <div className="grid sm:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            <div className="card-dark">
-              <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Phone</div>
-              <a href="tel:+18574226348" className="text-2xl font-black text-white hover:text-[#39FF14] transition-colors font-mono">
-                857-422-6348
-              </a>
-              <p className="text-xs text-gray-500 mt-2">Mon-Fri 8am-6pm EST, Emergencies 24/7</p>
-            </div>
-            <div className="card-dark">
-              <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Email</div>
-              <a href="mailto:orders@banditwire.com" className="text-lg font-bold text-white hover:text-[#39FF14] transition-colors break-all">
+        <section className="grid sm:grid-cols-2 gap-6 max-w-3xl">
+          <div className="card-dark">
+            <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Phone</div>
+            <a href={`tel:${BRAND.phoneTel}`} className="text-2xl font-black text-white hover:text-[#39FF14] transition-colors font-mono">
+              {BRAND.phoneDisplay}
+            </a>
+            <p className="text-xs text-gray-500 mt-2">Call with a SKU, spool spec, or baler make and model.</p>
+          </div>
+          <div className="card-dark">
+            <div className="text-[#39FF14] text-xs font-mono font-bold mb-2 uppercase">Email</div>
+            <a href="mailto:quotes@banditwire.com" className="text-lg font-bold text-white hover:text-[#39FF14] transition-colors break-all">
+              quotes@banditwire.com
+            </a>
+            <p className="text-xs text-gray-500 mt-2">
+              Orders:{" "}
+              <a href="mailto:orders@banditwire.com" className="text-[var(--green-accent)] hover:underline">
                 orders@banditwire.com
               </a>
-              <p className="text-xs text-gray-500 mt-2">We&apos;ll get back to you as quickly as we can</p>
-            </div>
+            </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── WHY BANDIT ────────────────────────────────────────────── */}
-      <section className="py-24 bg-[#0A0A0A]">
-        <div className="container-site">
-          <div className="text-center mb-14">
-            <div className="badge-green mb-4">Why Bandit?</div>
-            <h2 className="section-heading text-white">The nation&apos;s fastest baler response network</h2>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              {
-                icon: Zap,
-                title: "Rapid Response",
-                desc: "We don't promise callbacks. We promise technicians on-site.",
-              },
-              {
-                icon: CheckCircle,
-                title: "All 50 States",
-                desc: "Nationwide network of local technicians in every region.",
-              },
-              {
-                icon: Shield,
-                title: "Licensed & Insured",
-                desc: "Full coverage, certified technicians, professional service.",
-              },
-              {
-                icon: Clock,
-                title: "24/7 Emergency Line",
-                desc: "Baler down? Real human answers any hour, day or night.",
-              },
-              {
-                icon: Phone,
-                title: "Expert Support",
-                desc: "Certified repair technicians fluent in all makes & models.",
-              },
-              {
-                icon: ChevronRight,
-                title: "No Surprises",
-                desc: "Free diagnostic, written estimate, no hidden charges.",
-              },
-            ].map((item) => (
-              <div key={item.title} className="card-dark">
-                <div className="w-10 h-10 rounded-lg bg-[#39FF14]/10 flex items-center justify-center mb-4">
-                  <item.icon size={20} className="text-[#39FF14]" />
-                </div>
-                <h3 className="font-bold text-white mb-2 text-sm">{item.title}</h3>
-                <p className="text-xs text-gray-400 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── BOTTOM CTA ────────────────────────────────────────────── */}
-      <section className="py-20 bg-[#39FF14]">
-        <div className="container-site text-center">
-          <h2 className="text-3xl sm:text-4xl font-black text-[#0A0A0A] mb-4">
-            Still have questions?
-          </h2>
-          <p className="text-[#0A0A0A]/70 mb-8 max-w-md mx-auto">
-            Call our team directly. Our service experts are ready to help you find the right solution.
-          </p>
-          <a href="tel:+18574226348" className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#0A0A0A] text-white font-bold rounded-md text-base hover:bg-black transition-colors">
-            <Phone size={18} /> Call 857-422-6348
-          </a>
-        </div>
-      </section>
-    </>
+        <p className="text-sm text-[var(--text-tertiary)] mt-10">
+          Need help matching a baler? Use{" "}
+          <Link href="/wire/find-my-wire" className="text-[var(--green-accent)] underline">
+            Find My Wire
+          </Link>{" "}
+          or call {BRAND.phoneDisplay}. Baler repair requests stay on{" "}
+          <Link href="/services" className="text-[var(--green-accent)] underline">
+            Services
+          </Link>
+          .
+        </p>
+        <a href={`tel:${BRAND.phoneTel}`} className="inline-flex items-center gap-2 mt-4 text-sm font-bold text-[var(--green-accent)] hover:underline">
+          <Phone size={16} /> {BRAND.phoneDisplay}
+        </a>
+      </div>
+    </div>
   );
 }

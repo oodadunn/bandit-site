@@ -8,7 +8,7 @@
  * signature, and never print a city/state headquarters line.
  */
 
-import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 
 export type EmailAttachment = {
   filename: string;
@@ -121,7 +121,7 @@ export function productImageForWireItems(items?: EmailProductHint[] | null): Ema
       sawSingleLoop = true;
       continue;
     }
-    if (sku && getStumpSpool(sku)) {
+    if (sku && (getStumpSpool(sku) || getBoxWire(sku))) {
       sawStumpOrBox = true;
       continue;
     }
