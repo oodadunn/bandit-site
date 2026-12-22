@@ -23,6 +23,7 @@ import {
   parseCallContext,
   upsertCallStub,
 } from "@/lib/voice-tools";
+import { scheduleVoiceFollowup, sendVoiceEscalationAlert } from "@/lib/voice-leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -141,6 +142,16 @@ export async function POST(req: NextRequest) {
     statusCode: 200,
     startMs,
   });
+
+  scheduleVoiceFollowup(() =>
+    sendVoiceEscalationAlert({
+      conversationId: ctx.conversationId,
+      phone,
+      reason,
+      urgency,
+      notes,
+    })
+  );
 
   return NextResponse.json(response);
 }

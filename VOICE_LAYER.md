@@ -13,12 +13,17 @@ Caller dials (857) 422-6348
         │
         ├── mid-call tool calls (HTTPS to banditwire.com/api/voice/tools/*)
         │     • caller-lookup        → CRM context
-        │     • create-escalation    → flag call, notify owner via n8n
+        │     • create-escalation    → flag call, notify owner via n8n + alert email
         │     • schedule-callback    → lead row with form_type='voice_callback'
+        │     │                         then best-effort Attio sync + alert email
         │     • create-service-ticket→ lead row with form_type='service_request'
+        │                               then best-effort Attio sync + alert email
         │
         └── call end → post-call webhook → banditwire.com/api/voice/postcall
               └── upserts calls + call_turns in Supabase
+                    ├── persists data collection + evaluation results when migrated
+                    ├── creates a fallback lead if the call captured quote data
+                    │     and no tool already saved one for this conversation
                     └── shows up in /admin Calls tab
 ```
 
@@ -27,6 +32,8 @@ Caller dials (857) 422-6348
 | File                                                          | Role                                            |
 | ------------------------------------------------------------- | ----------------------------------------------- |
 | `supabase/migrations/20260417_voice_layer.sql`                | `calls`, `call_turns`, `voice_tool_log`, agents extensions |
+| `supabase/migrations/20261222_voice_postcall_analysis.sql`    | `calls.data_collection`, `calls.evaluation_results` |
+| `lib/voice-leads.ts`                                          | wire-quote parsing, Attio/email follow-up, post-call dedup |
 | `lib/voice-tools.ts`                                          | auth check, phone normalize, tool-log helper    |
 | `app/api/voice/tools/caller-lookup/route.ts`                  | CRM context by caller phone                     |
 | `app/api/voice/tools/create-escalation/route.ts`              | Flag the call for human follow-up               |

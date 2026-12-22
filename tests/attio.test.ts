@@ -15,6 +15,7 @@ import {
   matchDealStage,
   resetAttioMissingKeyWarning,
   resolveCompanyMatch,
+  findOrCreatePersonByPhone,
   syncLeadToAttio,
   syncOrderToAttio,
   syncWireOrderDealToAttio,
@@ -130,6 +131,22 @@ describe("Attio payload builders", () => {
     assert.match(quoteNote, /5 x 12 ga ties/);
     assert.match(quoteNote, /Need liftgate/);
     assert.match(quoteNote, /Taxable \/ Not provided/);
+
+    const voiceNote = buildQuoteNoteContent({
+      formType: "voice_callback",
+      wireSpecs: "12.5 ga galvanized",
+      quantity: "4 pallets",
+      notes: "call after 3",
+      taxExemption: parseTaxExemption({ taxExempt: true }),
+      city: "Jackson",
+      state: "MS",
+      zip: "39201",
+      access: "liftgate",
+      conversationId: "conv_live_123",
+    });
+    assert.match(voiceNote, /Jackson, MS, 39201/);
+    assert.match(voiceNote, /liftgate/);
+    assert.match(voiceNote, /`conv_live_123`/);
   });
 
   it("wraps underscore-bearing Stripe IDs in backticks so Attio markdown stays literal", () => {
@@ -411,5 +428,72 @@ describe("Attio deal upsert", () => {
 
     assert.equal(result.skipped, false);
     assert.equal(result.dealId, null);
+  });
+});
+
+describe("Attio phone-only people", () => {
+  it("creates a person from phone when email is absent and reuses a single phone match", async () => {
+    process.env.ATTIO_API_KEY = "test-attio-key";
+    const calls: Array<{ path: string; method: string; body?: unknown }> = [];
+    globalThis.fetch = (async (input, init) => {
+      const url = String(input);
+      const path = url.replace("https://api.attio.com/v2", "");
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ path, method: String(init?.method || "GET"), body });
+
+      if (path === "/objects/people/records/query") {
+        const phone = body?.filter?.phone_numbers;
+        if (phone === "+16015550100") {
+          return new Response(JSON.stringify({ data: [{ id: { record_id: "person_existing" } }] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }
+      if (path === "/objects/people/records" && init?.method === "POST") {
+        return new Response(JSON.stringify({ data: { id: { record_id: "person_created" } } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    }) as typeof fetch;
+
+    const existing = await findOrCreatePersonByPhone({ phone: "+16015550100", name: "Pat Buyer" });
+    const created = await findOrCreatePersonByPhone({ phone: "+16015550199", name: "New Caller" });
+    assert.equal(existing, "person_existing");
+    assert.equal(created, "person_created");
+    assert.equal(calls.some((call) => call.path === "/objects/people/records" && call.method === "POST"), true);
+  });
+
+  it("still syncs a company note for a phone-only lead", async () => {
+    process.env.ATTIO_API_KEY = "test-attio-key";
+    globalThis.fetch = (async (input, init) => {
+      const url = String(input);
+      const path = url.replace("https://api.attio.com/v2", "");
+      if (path === "/objects/companies/records/query") {
+        return new Response(JSON.stringify({ data: [{ id: { record_id: "company_1" } }] }), { status: 200 });
+      }
+      if (path === "/objects/people/records/query") {
+        return new Response(JSON.stringify({ data: [] }), { status: 200 });
+      }
+      if (path === "/objects/people/records" && init?.method === "POST") {
+        return new Response(JSON.stringify({ data: { id: { record_id: "person_phone" } } }), { status: 200 });
+      }
+      if (path === "/notes") {
+        return new Response(JSON.stringify({ data: { id: { note_id: "note_1" } } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ data: { id: { record_id: "unused" } } }), { status: 200 });
+    }) as typeof fetch;
+
+    const result = await syncLeadToAttio({
+      name: "Pat Buyer",
+      phone: "+16015550199",
+      companyName: "Acme Recycling",
+      note: {
+        formType: "voice_callback",
+        taxExemption: parseTaxExemption({}),
+        conversationId: "conv_live_123",
+      },
+    });
+    assert.equal(result.skipped, false);
+    assert.equal(result.companyId, "company_1");
+    assert.equal(result.personId, "person_phone");
+    assert.equal(result.noteIds.length, 2);
   });
 });

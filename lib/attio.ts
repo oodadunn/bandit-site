@@ -39,7 +39,7 @@ export const FREEMAIL_DOMAINS = new Set([
 ]);
 
 export type AttioPersonInput = {
-  email: string;
+  email?: string | null;
   name?: string | null;
   phone?: string | null;
   companyRecordId?: string | null;
@@ -81,6 +81,9 @@ export type AttioQuoteNoteInput = {
   phone?: string | null;
   city?: string | null;
   state?: string | null;
+  zip?: string | null;
+  access?: string | null;
+  conversationId?: string | null;
 };
 
 export type AttioSyncResult = {
@@ -195,9 +198,9 @@ export function resolveCompanyMatch(email?: string | null, companyName?: string 
 }
 
 export function buildPersonValues(input: AttioPersonInput): Record<string, unknown> {
-  const values: Record<string, unknown> = {
-    email_addresses: [input.email.trim().toLowerCase()],
-  };
+  const values: Record<string, unknown> = {};
+  const email = input.email?.trim().toLowerCase();
+  if (email) values.email_addresses = [email];
   const name = splitPersonName(input.name);
   if (name) values.name = [name];
   const phone = input.phone?.trim();
@@ -287,7 +290,13 @@ export function buildQuoteNoteContent(input: AttioQuoteNoteInput): string {
     input.customerEmail ? `- **Email:** ${input.customerEmail}` : null,
     input.companyName ? `- **Company:** ${input.companyName}` : null,
     input.phone ? `- **Phone:** ${input.phone}` : null,
-    input.city || input.state ? `- **Location:** ${[input.city, input.state].filter(Boolean).join(", ")}` : null,
+    input.city || input.state || input.zip
+      ? `- **Location:** ${[input.city, input.state, input.zip].filter(Boolean).join(", ")}`
+      : null,
+    input.access ? `- **Access:** ${input.access}` : null,
+    input.conversationId
+      ? `- **Conversation:** ${formatAttioMarkdownId(input.conversationId) || input.conversationId}`
+      : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -336,12 +345,13 @@ function recordIdFrom(payload: AttioRecordResponse | null): string | null {
 }
 
 export async function upsertPerson(input: AttioPersonInput): Promise<string | null> {
-  if (!input.email.includes("@")) return null;
+  const email = input.email?.trim() || "";
+  if (!email.includes("@")) return null;
   const payload = await attioFetch<AttioRecordResponse>(
     "/objects/people/records?matching_attribute=email_addresses",
     {
       method: "PUT",
-      body: { data: { values: buildPersonValues(input) } },
+      body: { data: { values: buildPersonValues({ ...input, email }) } },
     }
   );
   const id = recordIdFrom(payload);
@@ -352,10 +362,59 @@ export async function upsertPerson(input: AttioPersonInput): Promise<string | nu
     "/objects/people/records?matching_attribute=email_addresses",
     {
       method: "PUT",
-      body: { data: { values: buildPersonValues({ ...input, phone: null }) } },
+      body: { data: { values: buildPersonValues({ ...input, email, phone: null }) } },
     }
   );
   return recordIdFrom(retry);
+}
+
+async function queryPeopleByPhone(phone: string): Promise<string[] | null> {
+  const payload = await attioFetch<AttioQueryResponse>("/objects/people/records/query", {
+    method: "POST",
+    body: {
+      filter: { phone_numbers: phone },
+      limit: 2,
+    },
+  });
+  if (!payload) return null;
+  return (payload.data ?? [])
+    .map((row) => row.id?.record_id)
+    .filter((id): id is string => Boolean(id));
+}
+
+async function createPersonWithoutEmail(input: AttioPersonInput): Promise<string | null> {
+  const values = buildPersonValues({ ...input, email: null });
+  if (!values.phone_numbers && !values.name) return null;
+  const payload = await attioFetch<AttioRecordResponse>("/objects/people/records", {
+    method: "POST",
+    body: { data: { values } },
+  });
+  const id = recordIdFrom(payload);
+  if (id || !input.phone) return id;
+
+  const retry = await attioFetch<AttioRecordResponse>("/objects/people/records", {
+    method: "POST",
+    body: { data: { values: buildPersonValues({ ...input, email: null, phone: null }) } },
+  });
+  return recordIdFrom(retry);
+}
+
+/**
+ * Phone numbers are not unique in Attio, so this never upserts by phone.
+ * Reuse a single exact phone match; create only when none exist; skip when
+ * more than one person already has the number.
+ */
+export async function findOrCreatePersonByPhone(input: AttioPersonInput): Promise<string | null> {
+  const phone = input.phone?.trim();
+  if (!phone) return null;
+  const matches = await queryPeopleByPhone(phone);
+  if (!matches) return null;
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) {
+    console.warn("Attio phone lookup matched multiple people; skipping person create", { phone });
+    return null;
+  }
+  return createPersonWithoutEmail(input);
 }
 
 async function queryCompanyByName(name: string): Promise<string | null> {
@@ -458,7 +517,11 @@ async function syncPersonAndCompany(input: {
         phone: input.phone,
         companyRecordId: companyId,
       })
-    : null;
+    : await findOrCreatePersonByPhone({
+        name: input.name,
+        phone: input.phone,
+        companyRecordId: companyId,
+      });
   return { personId, companyId };
 }
 
