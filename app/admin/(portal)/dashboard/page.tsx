@@ -1481,7 +1481,7 @@ function AdminDashboardInner() {
                 }}
               >
                 <option value="all">All Types</option>
-                <option value="service_quote">Service Quote</option>
+                <option value="service_quote">Quote Request</option>
                 <option value="emergency">Emergency</option>
                 <option value="maintenance">Maintenance</option>
                 <option value="wire_quote">Wire Quote</option>

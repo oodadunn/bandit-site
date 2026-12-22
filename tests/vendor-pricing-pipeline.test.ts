@@ -251,4 +251,21 @@ describe("validation gates and vendor reply safety", () => {
     const parsed = parseVendorText("Thanks\nboXWe57\nMore notes");
     assert.equal(parsed.boxPer100lb, null);
   });
+
+  it("refuses to approve a scheduled submission a second time", async () => {
+    const result = await ingestInboundEmail({
+      senderEmail: VENDOR_EMAIL,
+      subject: "January sheet",
+      text: "Full pallet $1.36/lb, less than pallet $1.46/lb effective 1/15/2027",
+      skipVendorReply: true,
+    });
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    const approved = await decideSubmission({ submissionId: result.submission.id, decision: "approve" });
+    assert.equal(approved.status, "scheduled");
+    await assert.rejects(
+      () => decideSubmission({ submissionId: result.submission.id, decision: "approve" }),
+      /no longer pending/
+    );
+  });
 });

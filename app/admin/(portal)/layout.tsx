@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 
 /**
@@ -14,6 +14,7 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
  */
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -21,6 +22,12 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       .then((r) => setAuthed(r.ok))
       .catch(() => setAuthed(false));
   }, []);
+
+  useEffect(() => {
+    if (authed !== false) return;
+    const next = pathname && pathname.startsWith("/admin") ? pathname : "/admin/dashboard";
+    router.replace(`/admin?next=${encodeURIComponent(next)}`);
+  }, [authed, pathname, router]);
 
   if (authed === null) {
     return (
@@ -30,7 +37,6 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
     );
   }
   if (authed === false) {
-    if (typeof window !== "undefined") router.replace("/admin");
     return null;
   }
 

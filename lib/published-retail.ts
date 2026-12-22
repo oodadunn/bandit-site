@@ -4,13 +4,14 @@
  */
 import { applyRetailSnapshot, getFallbackRetailSnapshot, type PublishedRetailSnapshot, type SkuRetailOverride } from "@/lib/pricing";
 import { getActivePublishedRetail } from "@/lib/vendor-pricing-store";
+import { todayInChicago } from "@/lib/chicago-date";
 
 const CACHE_MS = 15_000;
 let cachedAt = 0;
 let cachedSnapshot: PublishedRetailSnapshot | null = null;
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayInChicago();
 }
 
 function snapshotFromRow(row: {

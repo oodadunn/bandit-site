@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { applyRetailSnapshot, getFallbackRetailSnapshot, retailQuoteForSku } from "../lib/pricing";
 import { computeRetailFromCosts, retailFromCost, roundRetailRate } from "../lib/vendor-pricing";
+import { comparisonRowsForMargin } from "../lib/vendor-pricing-math";
+import { getFallbackRetailSnapshot, unitAmountCentsForWeight } from "../lib/pricing";
 import { getWireSku } from "../lib/wire-catalog";
 
 describe("retail margin math", () => {
@@ -43,5 +45,25 @@ describe("retail margin math", () => {
     assert.equal(quote.tier, "full_pallet");
     assert.ok(quote.unitAmountCents > 10912);
     applyRetailSnapshot(getFallbackRetailSnapshot());
+  });
+
+  it("prices preview bundles from the exact retail rate so they match publish to the penny", () => {
+    const product = getWireSku("1414GV250")!;
+    const underCost = 1.46;
+    const published = computeRetailFromCosts(
+      { fullPalletPerLb: 1.36, underPalletPerLb: underCost, stumpPerSpool: null, boxPer100lb: null },
+      0.25
+    );
+    const exactCents = unitAmountCentsForWeight(product.weightLb, retailFromCost(underCost, 0.25));
+    const roundedRateCents = unitAmountCentsForWeight(product.weightLb, roundRetailRate(retailFromCost(underCost, 0.25)));
+    assert.equal(published.skuRetailOverrides[product.sku]?.underPalletUnitCents, exactCents);
+    assert.notEqual(exactCents, roundedRateCents);
+    const preview = comparisonRowsForMargin(
+      { fullPalletPerLb: 1.36, underPalletPerLb: underCost, stumpPerSpool: null, boxPer100lb: null },
+      0.25,
+      getFallbackRetailSnapshot()
+    ).find((row) => row.sku === product.sku);
+    assert.ok(preview);
+    assert.equal(preview?.newBundle, new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(exactCents / 100));
   });
 });

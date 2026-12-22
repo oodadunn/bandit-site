@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import fs from "fs/promises";
 import path from "path";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const TOKEN_SALT = process.env.TOKEN_SALT || "bandit-salt";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
-function generateToken(pw: string) {
-  return crypto.createHash("sha256").update(pw + TOKEN_SALT).digest("hex");
-}
 
-function isAuthorized(req: NextRequest): boolean {
-  const cookie = req.cookies.get("bandit-admin");
-  if (!cookie?.value || !ADMIN_PASSWORD) return false;
-  return cookie.value === generateToken(ADMIN_PASSWORD);
-}
 
 // POST /api/admin/bootstrap-references
 // Uploads every *-1k.png file in public/reference/ to the Supabase Storage
 // "reference" bucket. Idempotent — re-upserts every time, safe to re-run.
 export async function POST(req: NextRequest) {
-  if (!isAuthorized(req)) {
+  if (!isAdminAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
