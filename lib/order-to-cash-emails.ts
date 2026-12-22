@@ -8,8 +8,13 @@ import {
   BANDIT_REPLY_TO,
   emailSummaryCard,
   escapeHtml,
+  orderFromEmail,
+  orderNotifyEmail,
   productImageForWireItems,
+  sendEmail,
   wrapEmailHtml,
+  type EmailPayload,
+  type EmailResult,
 } from "@/lib/email";
 import { formatUsdFromCents } from "@/lib/pricing";
 import { getSiteBaseUrl } from "@/lib/stripe";
@@ -112,6 +117,53 @@ export function vendorFreightRecipient(orderVendorEmail?: string | null): string
 
 export function salesOrderUrl(token: string): string {
   return `${getSiteBaseUrl()}/orders/so/${encodeURIComponent(token)}`;
+}
+
+export function salesOrderPdfUrl(token: string): string {
+  return `${getSiteBaseUrl()}/api/orders/so/${encodeURIComponent(token)}/pdf`;
+}
+
+export function adminOrdersUrl(): string {
+  return `${getSiteBaseUrl()}/admin/orders`;
+}
+
+export function formatSignedTimestamp(iso: string): { central: string; utc: string; combined: string } {
+  const date = new Date(iso);
+  const central = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
+  const utc = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "short",
+  }).format(date);
+  return { central, utc, combined: `${central} · ${utc}` };
+}
+
+type SendEmailFn = (payload: EmailPayload) => Promise<EmailResult>;
+
+let sendEmailImpl: SendEmailFn = sendEmail;
+
+export function setOrderToCashSendEmailForTests(fn: SendEmailFn | null): void {
+  sendEmailImpl = fn ?? sendEmail;
+}
+
+async function sendOpsEmail(payload: EmailPayload): Promise<EmailResult> {
+  return sendEmailImpl(payload);
 }
 
 export function buildCustomerDeliveredQuoteEmail(order: WireOpsOrder): {
@@ -283,6 +335,189 @@ export function buildDeliveredConfirmationEmail(order: WireOpsOrder): {
   );
   assertCustomerSafe(text, html);
   return { subject, text, html, from: BANDIT_ORDERS_FROM, replyTo: BANDIT_REPLY_TO };
+}
+
+export function buildInternalSalesOrderSignedEmail(order: WireOpsOrder): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  if (!order.sales_order_token || !order.sales_order_number || !order.sales_order_signed_at) {
+    throw new Error("Signed Sales Order identity is required before sending the internal alert.");
+  }
+  const total =
+    order.customer_delivered_total_cents == null ? "—" : formatUsdFromCents(order.customer_delivered_total_cents);
+  const signedAt = formatSignedTimestamp(order.sales_order_signed_at);
+  const adminUrl = adminOrdersUrl();
+  const pdfUrl = salesOrderPdfUrl(order.sales_order_token);
+  const subject = `Sales Order signed · ${order.sales_order_number} · ${order.company || order.customer_name || "customer"}`;
+  const text = [
+    `${order.sales_order_number} was e-signed. Send the Stripe invoice and issue the vendor PO.`,
+    "",
+    `Sales Order: ${order.sales_order_number}`,
+    `Customer: ${order.customer_name || ""}`,
+    `Company: ${order.company || ""}`,
+    `Customer email: ${order.email || ""}`,
+    `Ship-to: ${shipTo(order)}`,
+    `ZIP: ${order.delivery_zip || ""}`,
+    "",
+    `Signer name: ${order.sales_order_signed_by_name || ""}`,
+    `Signer title: ${order.sales_order_signed_by_title || ""}`,
+    `Signed: ${signedAt.combined}`,
+    `Signer IP: ${order.sales_order_signature_ip || "not captured"}`,
+    "",
+    `Items:\n${itemLines(order) || "See Sales Order."}`,
+    `Customer delivered total: ${total}`,
+    "",
+    `Open Order-to-Cash: ${adminUrl}`,
+    `Signed Sales Order PDF: ${pdfUrl}`,
+  ].join("\n");
+
+  const html = wrapEmailHtml(
+    `Sales Order signed · ${order.sales_order_number}`,
+    `<p>${escapeHtml(order.sales_order_number)} was e-signed. Send the Stripe invoice and issue the vendor PO.</p>
+     <p><a href="${escapeHtml(pdfUrl)}">Open signed Sales Order PDF</a></p>`,
+    {
+      items: order.items,
+      cards: [
+        {
+          title: "Customer",
+          rows: [
+            { label: "Sales Order", value: order.sales_order_number },
+            { label: "Customer", value: order.customer_name },
+            { label: "Company", value: order.company },
+            { label: "Customer email", value: order.email },
+            { label: "Ship-to", value: shipTo(order) },
+            { label: "ZIP", value: order.delivery_zip },
+          ],
+        },
+        {
+          title: "Signature",
+          rows: [
+            { label: "Signer name", value: order.sales_order_signed_by_name },
+            { label: "Signer title", value: order.sales_order_signed_by_title },
+            { label: "Signed", value: signedAt.combined },
+            { label: "Signer IP", value: order.sales_order_signature_ip || "not captured" },
+          ],
+        },
+        {
+          title: "Order",
+          rows: [
+            ...order.items.map((item) => ({
+              label: `${item.quantity} ${item.quantity === 1 ? "unit" : "units"}`,
+              value: `${item.product_name}${item.package_label ? ` · ${item.package_label}` : ""}`,
+            })),
+            { label: "Delivered total", value: total },
+          ],
+        },
+      ],
+      cta: { href: adminUrl, label: "Open Order-to-Cash" },
+    }
+  );
+
+  return { subject, text, html };
+}
+
+export function buildCustomerSalesOrderSignedEmail(order: WireOpsOrder): {
+  subject: string;
+  text: string;
+  html: string;
+  from: string;
+  replyTo: string;
+} {
+  if (!order.sales_order_token || !order.sales_order_number || !order.sales_order_signed_at) {
+    throw new Error("Signed Sales Order identity is required before emailing the customer.");
+  }
+  const total =
+    order.customer_delivered_total_cents == null ? "—" : formatUsdFromCents(order.customer_delivered_total_cents);
+  const signedAt = formatSignedTimestamp(order.sales_order_signed_at);
+  const pdfUrl = salesOrderPdfUrl(order.sales_order_token);
+  const viewUrl = salesOrderUrl(order.sales_order_token);
+  const subject = `Bandit Wire signed Sales Order ${order.sales_order_number}`;
+  const text = [
+    `Hi ${order.customer_name || order.company || "there"},`,
+    "",
+    "Thank you for signing your Bandit Wire Sales Order. A copy is ready to view or download.",
+    "",
+    `Sales Order: ${order.sales_order_number}`,
+    `Delivered total: ${total}`,
+    `Signed by: ${order.sales_order_signed_by_name || ""}`,
+    `Signed: ${signedAt.combined}`,
+    `Ship to: ${shipTo(order)}`,
+    "",
+    `View Sales Order: ${viewUrl}`,
+    `Download signed PDF: ${pdfUrl}`,
+    "",
+    "Questions? Reply to this email or write jason@banditwire.com.",
+    "",
+    "Bandit Wire LLC",
+    "Nationwide delivery",
+  ].join("\n");
+
+  const html = wrapEmailHtml(
+    `Signed Sales Order ${order.sales_order_number}`,
+    `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
+     <p>Thank you for signing your Bandit Wire Sales Order. A copy is ready to view or download.</p>
+     <p><a href="${escapeHtml(pdfUrl)}">Download signed Sales Order PDF</a></p>
+     <p>Questions? Reply to this email or write <a href="mailto:jason@banditwire.com">jason@banditwire.com</a>.</p>`,
+    {
+      items: order.items,
+      cards: [
+        {
+          title: "Signed Sales Order",
+          rows: [
+            { label: "Number", value: order.sales_order_number },
+            { label: "Delivered total", value: total },
+            { label: "Signed by", value: order.sales_order_signed_by_name },
+            { label: "Signed", value: signedAt.combined },
+            { label: "Ship to", value: shipTo(order) },
+          ],
+        },
+      ],
+      cta: { href: viewUrl, label: "View signed Sales Order" },
+    }
+  );
+
+  assertCustomerSafe(text, html);
+  return { subject, text, html, from: orderFromEmail() || BANDIT_ORDERS_FROM, replyTo: BANDIT_REPLY_TO };
+}
+
+export async function sendSalesOrderSignedEmails(order: WireOpsOrder): Promise<void> {
+  try {
+    const internal = buildInternalSalesOrderSignedEmail(order);
+    const sent = await sendOpsEmail({
+      to: orderNotifyEmail(),
+      subject: internal.subject,
+      text: internal.text,
+      html: internal.html,
+      tags: ["sales-order-signed-internal"],
+    });
+    if (!sent.ok) {
+      console.error("sales order signed internal email failed", sent.error);
+    }
+  } catch (error) {
+    console.error("sales order signed internal email failed", error);
+  }
+
+  if (!order.email) return;
+
+  try {
+    const customer = buildCustomerSalesOrderSignedEmail(order);
+    const sent = await sendOpsEmail({
+      to: order.email,
+      subject: customer.subject,
+      text: customer.text,
+      html: customer.html,
+      from: customer.from,
+      replyTo: customer.replyTo,
+      tags: ["sales-order-signed-customer"],
+    });
+    if (!sent.ok) {
+      console.error("sales order signed customer email failed", sent.error);
+    }
+  } catch (error) {
+    console.error("sales order signed customer email failed", error);
+  }
 }
 
 export function vendorFreightSendPayload(order: WireOpsOrder, override?: { subject?: string; text?: string }) {

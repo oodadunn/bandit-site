@@ -91,6 +91,30 @@ export function receivingAccessLabel(value: ReceivingAccess | null): string {
   return "Receiving access not specified";
 }
 
+const QUOTE_CADENCE_LABELS: Record<string, string> = {
+  one_time: "One-time",
+  onetime: "One-time",
+  recurring: "Recurring",
+  bi_weekly: "Bi-weekly",
+  biweekly: "Bi-weekly",
+  monthly: "Monthly",
+  quarterly: "Quarterly",
+  custom: "Custom",
+};
+
+export function formatQuoteCadenceLabel(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const key = trimmed.toLowerCase().replace(/[\s-]+/g, "_");
+  if (QUOTE_CADENCE_LABELS[key]) return QUOTE_CADENCE_LABELS[key];
+  return trimmed
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join("-");
+}
+
 export function buildCustomerQuoteConfirmationEmail(input: {
   customerName: string;
   company: string;
@@ -107,6 +131,8 @@ export function buildCustomerQuoteConfirmationEmail(input: {
   cards: Array<{ title: string; rows: Array<{ label: string; value: string | null | undefined }> }>;
 } {
   const receiving = receivingAccessLabel(input.receiving);
+  const fulfillment = formatQuoteCadenceLabel(input.fulfillment) || input.fulfillment;
+  const cadence = formatQuoteCadenceLabel(input.cadence);
   const lines = [
     `Hi ${input.customerName || input.company},`,
     "",
@@ -118,8 +144,8 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     `Ship-to ZIP: ${input.zip}`,
     `Receiving: ${receiving}`,
     `Items:\n${input.summary}`,
-    `Fulfillment: ${input.fulfillment}`,
-    input.cadence ? `Cadence: ${input.cadence}` : null,
+    `Fulfillment: ${fulfillment}`,
+    cadence ? `Cadence: ${cadence}` : null,
     input.orderId ? `Request ID: ${input.orderId}` : null,
     "",
     "Published bundle and pallet prices are the wire subtotal before freight. No payment is due until you approve the delivered quote.",
@@ -144,8 +170,8 @@ export function buildCustomerQuoteConfirmationEmail(input: {
           { label: "Company", value: input.company },
           { label: "Ship-to ZIP", value: input.zip },
           { label: "Receiving", value: receiving },
-          { label: "Fulfillment", value: input.fulfillment },
-          { label: "Cadence", value: input.cadence },
+          { label: "Fulfillment", value: fulfillment },
+          { label: "Cadence", value: cadence },
           { label: "Request ID", value: input.orderId },
         ],
       },

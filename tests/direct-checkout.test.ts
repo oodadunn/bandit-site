@@ -138,6 +138,8 @@ describe("freight-included quote confirmation", () => {
     assert.match(email.text, /39401/);
     assert.match(email.text, /Liftgate needed/);
     assert.match(email.text, /never overpay on shipping/);
+    assert.match(email.text, /Fulfillment: One-time/);
+    assert.doesNotMatch(email.text, /Fulfillment: one_time/);
     assert.doesNotMatch(email.text, /jason@oodaloli\.com|wholesale|margin|\/lb/i);
   });
 });

@@ -692,13 +692,20 @@ export async function signSalesOrder(
   if (!name || !title) throw new Error("Signer full name and title are required.");
   if (order.sales_order_signed_at) return order;
   if (!order.customer_delivered_total_cents) throw new Error("This Sales Order is not ready to sign.");
-  return updateOpsOrder(order.id, {
+  const signed = await updateOpsOrder(order.id, {
     sales_order_signed_by_name: name,
     sales_order_signed_by_title: title,
     sales_order_signed_at: new Date().toISOString(),
     sales_order_signature_ip: input.ip ?? null,
     ops_status: "sales_order_signed",
   });
+  try {
+    const { sendSalesOrderSignedEmails } = await import("@/lib/order-to-cash-emails");
+    await sendSalesOrderSignedEmails(signed);
+  } catch (error) {
+    console.error("sales order signed emails failed", error);
+  }
+  return signed;
 }
 
 export function summarizeOpsOrders(orders: WireOpsOrder[]) {

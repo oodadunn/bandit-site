@@ -14,16 +14,20 @@ import {
 } from "../lib/order-to-cash";
 import {
   buildCustomerDeliveredQuoteEmail,
+  buildCustomerSalesOrderSignedEmail,
   buildDeliveredConfirmationEmail,
+  buildInternalSalesOrderSignedEmail,
   buildShippedUpdateEmail,
   buildVendorFreightRequestDraft,
+  setOrderToCashSendEmailForTests,
 } from "../lib/order-to-cash-emails";
 import { wrapEmailHtml, productImageForWireItems, BANDIT_EMAIL_LOGO_URL } from "../lib/email";
-import { buildCustomerQuoteConfirmationEmail } from "../lib/wire-quote";
+import { buildCustomerQuoteConfirmationEmail, formatQuoteCadenceLabel } from "../lib/wire-quote";
 import { generateSalesOrderPdf } from "../lib/sales-order-pdf";
 
 beforeEach(() => {
   resetOrderOpsStoreForTests();
+  setOrderToCashSendEmailForTests(null);
 });
 
 async function seedQuotedOrder() {
@@ -97,6 +101,50 @@ describe("Sales Order token and status transitions", () => {
     assert.equal(customerFacingTextLeaks(JSON.stringify(view)), false);
   });
 
+  it("sends signed-order emails once and keeps the signature if email fails", async () => {
+    const sent: Array<{ to: string | string[]; subject: string; tags?: string[] }> = [];
+    setOrderToCashSendEmailForTests(async (payload) => {
+      sent.push({ to: payload.to, subject: payload.subject, tags: payload.tags });
+      return { ok: true, transport: "log" };
+    });
+
+    const order = await seedQuotedOrder();
+    const signed = await signSalesOrder(order.sales_order_token!, {
+      name: "Alex Rivera",
+      title: "Plant Manager",
+      agreed: true,
+      ip: "203.0.113.10",
+    });
+    assert.equal(signed.ops_status, "sales_order_signed");
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0]?.tags?.[0], "sales-order-signed-internal");
+    assert.equal(sent[1]?.tags?.[0], "sales-order-signed-customer");
+    assert.equal(sent[1]?.to, "alex@rivera.example");
+
+    const resigned = await signSalesOrder(order.sales_order_token!, {
+      name: "Alex Rivera",
+      title: "Plant Manager",
+      agreed: true,
+      ip: "203.0.113.10",
+    });
+    assert.equal(resigned.sales_order_signed_at, signed.sales_order_signed_at);
+    assert.equal(sent.length, 2);
+
+    resetOrderOpsStoreForTests();
+    setOrderToCashSendEmailForTests(async () => {
+      throw new Error("Resend unavailable");
+    });
+    const retryOrder = await seedQuotedOrder();
+    const signedDespiteEmailFailure = await signSalesOrder(retryOrder.sales_order_token!, {
+      name: "Alex Rivera",
+      title: "Plant Manager",
+      agreed: true,
+      ip: "198.51.100.20",
+    });
+    assert.equal(signedDespiteEmailFailure.ops_status, "sales_order_signed");
+    assert.equal(signedDespiteEmailFailure.sales_order_signed_by_name, "Alex Rivera");
+  });
+
   it("rejects a signature without the authorization checkbox", async () => {
     const order = await seedQuotedOrder();
     await assert.rejects(
@@ -131,6 +179,15 @@ describe("customer-facing privacy", () => {
 
     const order = await seedQuotedOrder();
     const quoteEmail = buildCustomerDeliveredQuoteEmail(order);
+    const signedOrder = {
+      ...order,
+      sales_order_signed_by_name: "Alex Rivera",
+      sales_order_signed_by_title: "Plant Manager",
+      sales_order_signed_at: "2026-12-22T17:08:00.000Z",
+      sales_order_signature_ip: "203.0.113.10",
+      ops_status: "sales_order_signed" as const,
+    };
+    const signedCustomerEmail = buildCustomerSalesOrderSignedEmail(signedOrder);
     const shipped = buildShippedUpdateEmail({
       ...order,
       carrier_name: "XPO",
@@ -151,6 +208,8 @@ describe("customer-facing privacy", () => {
       confirmationHtml,
       quoteEmail.text,
       quoteEmail.html,
+      signedCustomerEmail.text,
+      signedCustomerEmail.html,
       shipped.text,
       shipped.html,
       delivered.text,
@@ -161,12 +220,67 @@ describe("customer-facing privacy", () => {
       assert.equal(customerFacingTextLeaks(payload), false, payload.slice(0, 180));
       assert.doesNotMatch(payload, /oodaloli|American Baling|Amanda@americanbaling|Hattiesburg/i);
       assert.doesNotMatch(payload, /wholesale|vendor_delivered|25%\s*margin/i);
+      assert.doesNotMatch(payload, /601-447-7987/);
     }
 
     assert.match(quoteEmail.html, /apple-icon\.png/);
     assert.match(quoteEmail.html, /single-loop-wire-bundle\.png/);
     assert.equal(quoteEmail.from, "Bandit Wire Orders <orders@banditwire.com>");
     assert.equal(quoteEmail.replyTo, "jason@banditwire.com");
+    assert.match(signedCustomerEmail.html, /apple-icon\.png/);
+    assert.match(signedCustomerEmail.html, /single-loop-wire-bundle\.png/);
+    assert.equal(signedCustomerEmail.from, "Bandit Wire Orders <orders@banditwire.com>");
+    assert.equal(signedCustomerEmail.replyTo, "jason@banditwire.com");
+    assert.match(signedCustomerEmail.text, /\/api\/orders\/so\/.+\/pdf/);
+    assert.equal(customerFacingTextLeaks(signedCustomerEmail.text), false);
+    assert.equal(customerFacingTextLeaks(signedCustomerEmail.html), false);
+  });
+
+  it("builds a branded internal signed-order alert with signature and admin links", async () => {
+    const order = await seedQuotedOrder();
+    const signed = await signSalesOrder(order.sales_order_token!, {
+      name: "Alex Rivera",
+      title: "Plant Manager",
+      agreed: true,
+      ip: "203.0.113.10",
+    });
+    const internal = buildInternalSalesOrderSignedEmail(signed);
+    assert.match(internal.subject, new RegExp(signed.sales_order_number || "SO-"));
+    assert.match(internal.text, /Alex Rivera/);
+    assert.match(internal.text, /Rivera Recycling/);
+    assert.match(internal.text, /alex@rivera\.example/);
+    assert.match(internal.text, /74103/);
+    assert.match(internal.text, /Plant Manager/);
+    assert.match(internal.text, /203\.0\.113\.10/);
+    assert.match(internal.text, /America\/Chicago|CST|CDT|CT/);
+    assert.match(internal.text, /UTC/);
+    assert.match(internal.text, /\/admin\/orders/);
+    assert.match(internal.text, /\/api\/orders\/so\/.+\/pdf/);
+    assert.match(internal.html, /apple-icon\.png/);
+    assert.match(internal.html, /single-loop-wire-bundle\.png/);
+    assert.match(internal.html, /Open Order-to-Cash/);
+  });
+
+  it("formats customer quote fulfillment and cadence labels instead of snake_case", () => {
+    assert.equal(formatQuoteCadenceLabel("one_time"), "One-time");
+    assert.equal(formatQuoteCadenceLabel("bi_weekly"), "Bi-weekly");
+    assert.equal(formatQuoteCadenceLabel("monthly"), "Monthly");
+    assert.equal(formatQuoteCadenceLabel("quarterly"), "Quarterly");
+    const confirmation = buildCustomerQuoteConfirmationEmail({
+      customerName: "Alex Rivera",
+      company: "Rivera Recycling",
+      zip: "74103",
+      receiving: "liftgate",
+      summary: "10 x 1414GV250",
+      fulfillment: "one_time",
+      cadence: "bi_weekly",
+      orderId: "quote_123",
+    });
+    assert.match(confirmation.text, /Fulfillment: One-time/);
+    assert.match(confirmation.text, /Cadence: Bi-weekly/);
+    assert.doesNotMatch(confirmation.text, /one_time|bi_weekly/);
+    assert.equal(confirmation.cards[0]?.rows.find((row) => row.label === "Fulfillment")?.value, "One-time");
+    assert.equal(confirmation.cards[0]?.rows.find((row) => row.label === "Cadence")?.value, "Bi-weekly");
   });
 
   it("uses the stump/box image for horizontal auto-tie wire and the hero fallback otherwise", () => {
