@@ -10,6 +10,7 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import { useConfirmDialog } from "@/components/ConfirmDialog";
 
 type LineItem = {
   sku: string;
@@ -97,6 +98,7 @@ export default function PurchaseOrdersClient() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(true);
+  const { confirm, prompt, dialog } = useConfirmDialog();
 
   async function load() {
     setLoading(true);
@@ -147,7 +149,11 @@ export default function PurchaseOrdersClient() {
   }
 
   async function sendOrder(order: PurchaseOrder) {
-    const confirmed = window.confirm(`Email ${order.po_number} to ${order.vendor_email || order.vendor_name}?`);
+    const confirmed = await confirm({
+      title: "Email vendor PO",
+      description: `Email ${order.po_number} to ${order.vendor_email || order.vendor_name}?`,
+      confirmLabel: "Send PO",
+    });
     if (!confirmed) return;
     setBusyId(order.id);
     setError("");
@@ -165,30 +171,43 @@ export default function PurchaseOrdersClient() {
   }
 
   async function markScheduled(order: PurchaseOrder) {
-    const ref = window.prompt("Mercury payment reference", order.mercury_payment_ref || "");
-    if (ref == null) return;
-    const due = window.prompt("Due date (YYYY-MM-DD)", order.due_date || "");
-    if (due == null) return;
+    const values = await prompt({
+      title: "Schedule Mercury payment",
+      description: `Enter the Mercury payment details for ${order.po_number}.`,
+      confirmLabel: "Mark scheduled",
+      fields: [
+        { name: "ref", label: "Mercury payment reference", defaultValue: order.mercury_payment_ref || "" },
+        { name: "due", label: "Due date (YYYY-MM-DD)", defaultValue: order.due_date || "", placeholder: "YYYY-MM-DD" },
+      ],
+    });
+    if (!values) return;
     await patchOrder(order.id, {
       status: "scheduled_mercury",
-      mercury_payment_ref: ref,
-      due_date: due || order.due_date,
+      mercury_payment_ref: values.ref,
+      due_date: values.due || order.due_date,
     });
   }
 
   async function markPaid(order: PurchaseOrder) {
-    const ref = window.prompt("Mercury payment reference", order.mercury_payment_ref || "");
-    if (ref == null) return;
-    await patchOrder(order.id, { status: "paid", mercury_payment_ref: ref });
+    const values = await prompt({
+      title: "Mark PO paid",
+      description: `Enter the Mercury payment reference for ${order.po_number}.`,
+      confirmLabel: "Mark paid",
+      fields: [{ name: "ref", label: "Mercury payment reference", defaultValue: order.mercury_payment_ref || "" }],
+    });
+    if (!values) return;
+    await patchOrder(order.id, { status: "paid", mercury_payment_ref: values.ref });
   }
 
   async function archiveLink(order: PurchaseOrder) {
-    const link = window.prompt(
-      "Google Drive archive link (Bandit Wire LLC / 03 - Vendors & Purchasing / Purchase Orders)",
-      order.drive_web_view_link || ""
-    );
-    if (link == null) return;
-    await patchOrder(order.id, { drive_web_view_link: link });
+    const values = await prompt({
+      title: "Save Drive archive link",
+      description: "Google Drive archive link (Bandit Wire LLC / 03 - Vendors & Purchasing / Purchase Orders)",
+      confirmLabel: "Save link",
+      fields: [{ name: "link", label: "Drive link", defaultValue: order.drive_web_view_link || "" }],
+    });
+    if (!values) return;
+    await patchOrder(order.id, { drive_web_view_link: values.link });
   }
 
   async function createManual(e: React.FormEvent) {
@@ -282,7 +301,7 @@ export default function PurchaseOrdersClient() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
+            className="input-field w-full text-sm sm:w-auto"
           >
             <option value="">All statuses</option>
             {Object.entries(STATUS_LABEL).map(([value, label]) => (
@@ -295,7 +314,7 @@ export default function PurchaseOrdersClient() {
             value={vendor}
             onChange={(e) => setVendor(e.target.value)}
             placeholder="Filter by vendor"
-            className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white"
+            className="input-field w-full text-sm sm:w-auto"
           />
         </div>
 
@@ -440,7 +459,7 @@ export default function PurchaseOrdersClient() {
                       payment_terms: selected?.payment_terms || prev.payment_terms,
                     }));
                   }}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                 >
                   <option value="">Default active vendor</option>
                   {vendorOptions.map((item) => (
@@ -455,7 +474,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.vendor_email}
                   onChange={(e) => setForm((prev) => ({ ...prev, vendor_email: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                 />
               </label>
               <label className="text-sm">
@@ -463,7 +482,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.sku}
                   onChange={(e) => setForm((prev) => ({ ...prev, sku: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                   required
                 />
               </label>
@@ -472,7 +491,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.quantity}
                   onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                   required
                 />
               </label>
@@ -481,7 +500,7 @@ export default function PurchaseOrdersClient() {
                 <select
                   value={form.payment_terms}
                   onChange={(e) => setForm((prev) => ({ ...prev, payment_terms: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                 >
                   <option>Net 15</option>
                   <option>Net 30</option>
@@ -493,7 +512,7 @@ export default function PurchaseOrdersClient() {
                 <input
                   value={form.freight}
                   onChange={(e) => setForm((prev) => ({ ...prev, freight: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                 />
               </label>
               {(
@@ -513,7 +532,7 @@ export default function PurchaseOrdersClient() {
                   <input
                     value={form[key]}
                     onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                    className="input-field mt-1 text-sm"
                   />
                 </label>
               ))}
@@ -522,17 +541,18 @@ export default function PurchaseOrdersClient() {
                 <textarea
                   value={form.notes}
                   onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white"
+                  className="input-field mt-1 text-sm"
                   rows={3}
                 />
               </label>
             </div>
-            <button type="submit" className="mt-5 w-full rounded-lg bg-[#39FF14] text-black py-2.5 text-sm font-bold text-white">
+            <button type="submit" className="mt-5 w-full rounded-lg bg-[#39FF14] py-2.5 text-sm font-bold text-black">
               Create draft PO
             </button>
           </form>
         </div>
       )}
+      {dialog}
     </div>
   );
 }

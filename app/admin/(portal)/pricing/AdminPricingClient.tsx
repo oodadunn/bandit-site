@@ -73,7 +73,7 @@ function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <input
-          className="w-full max-w-xs rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+          className="input-field max-w-xs text-sm"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search SKUs"
@@ -241,13 +241,13 @@ export default function AdminPricingClient({ initialSubmissionId }: { initialSub
           <h2 className="text-lg font-bold text-white">Generate vendor magic link</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             <input
-              className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+              className="input-field text-sm"
               value={vendorName}
               onChange={(e) => setVendorName(e.target.value)}
               placeholder="Vendor company"
             />
             <input
-              className="rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+              className="input-field text-sm"
               value={vendorEmail}
               onChange={(e) => setVendorEmail(e.target.value)}
               placeholder="Vendor email"
@@ -306,7 +306,7 @@ export default function AdminPricingClient({ initialSubmissionId }: { initialSub
                   <label className="text-sm text-gray-300">
                     Margin %
                     <input
-                      className="mt-1 w-24 rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+                      className="input-field mt-1 w-24 text-sm"
                       value={margins[item.id] ?? "25"}
                       onChange={(e) => setMargins((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     />

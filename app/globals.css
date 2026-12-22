@@ -35,14 +35,14 @@
     --bg-primary: #FFFFFF;
     --bg-secondary: #F3F4F6;
     --bg-card: #F9FAFB;
-    --bg-input: #F3F4F6;
+    --bg-input: #FFFFFF;
     --bg-nav: rgba(255, 255, 255, 0.95);
     --border-default: #E5E7EB;
     --border-input: #D1D5DB;
     --text-primary: #111827;
     --text-secondary: #4B5563;
     --text-tertiary: #6B7280;
-    --text-muted: #9CA3AF;
+    --text-muted: #6B7280;
     --green-accent: #16A34A;      /* darker green for light bg readability */
     --green-glow: rgba(22, 163, 74, 0.3);
     --green-bg: rgba(22, 163, 74, 0.08);
@@ -124,10 +124,23 @@
   }
   .input-field::placeholder {
     color: var(--text-tertiary);
+    opacity: 1;
   }
   .input-field:focus {
     border-color: var(--green-accent);
     box-shadow: 0 0 0 1px var(--green-accent);
+  }
+  .input-field:disabled,
+  .input-field[readonly] {
+    background-color: var(--bg-secondary);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-tertiary);
+    opacity: 1;
   }
 
   /* Form label */
@@ -274,7 +287,12 @@ html.light .text-red-400 { color: #DC2626 !important; }
 /* ── Material cards + misc page-specific dark hexes ── */
 html.light .bg-\[\#0d0d0d\] { background-color: var(--bg-card) !important; }
 html.light .bg-\[\#111\]    { background-color: var(--bg-card) !important; }
+html.light .bg-\[\#111\]\/95 { background-color: color-mix(in srgb, var(--bg-card) 95%, transparent) !important; }
+html.light .bg-\[\#111\]\/5 { background-color: rgba(17, 24, 39, 0.04) !important; }
 html.light .bg-\[\#0A0A0A\]\/95 { background-color: var(--bg-nav) !important; }
+html.light .bg-black\/30 { background-color: #FFFFFF !important; }
+html.light .bg-black\/40 { background-color: rgba(17, 24, 39, 0.18) !important; }
+html.light .bg-white\/25 { background-color: rgba(17, 24, 39, 0.16) !important; }
 
 /* ── White-opacity overlays → subtle dark overlays on light bg ── */
 html.light .bg-white\/3   { background-color: rgba(0, 0, 0, 0.025) !important; }
@@ -287,6 +305,7 @@ html.light .bg-white\/20  { background-color: rgba(0, 0, 0, 0.1)   !important; }
 html.light .border-white\/5   { border-color: rgba(0, 0, 0, 0.06) !important; }
 html.light .border-white\/8   { border-color: rgba(0, 0, 0, 0.08) !important; }
 html.light .border-white\/10  { border-color: rgba(0, 0, 0, 0.1)  !important; }
+html.light .border-white\/15  { border-color: #D1D5DB !important; }
 html.light .border-white\/20  { border-color: rgba(0, 0, 0, 0.15) !important; }
 html.light .border-white\/30  { border-color: rgba(0, 0, 0, 0.2)  !important; }
 
