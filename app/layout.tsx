@@ -57,7 +57,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   noStore();
   const pathname = (await headers()).get("x-bandit-pathname") || "";
   const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
-  const hidePublicChrome = pathname.startsWith("/orders/so");
+  const hidePublicChrome = pathname.startsWith("/orders/so") || pathname.startsWith("/vendor-rfq");
+  const hideRetailProvider = pathname.startsWith("/vendor-rfq");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>
@@ -81,11 +82,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
       </head>
       <body className={`${barlow.className} antialiased`}>
-        <RetailPricingProvider snapshot={retailSnapshot}>
-        {!hidePublicChrome && <Nav />}
-        <main className={hidePublicChrome ? "" : "pt-16"}>{children}</main>
-        {!hidePublicChrome && <Footer />}
-        </RetailPricingProvider>
+        {hideRetailProvider ? (
+          <>
+            {!hidePublicChrome && <Nav />}
+            <main className={hidePublicChrome ? "" : "pt-16"}>{children}</main>
+            {!hidePublicChrome && <Footer />}
+          </>
+        ) : (
+          <RetailPricingProvider snapshot={retailSnapshot}>
+            {!hidePublicChrome && <Nav />}
+            <main className={hidePublicChrome ? "" : "pt-16"}>{children}</main>
+            {!hidePublicChrome && <Footer />}
+          </RetailPricingProvider>
+        )}
         {!hidePublicChrome && (
           <div dangerouslySetInnerHTML={{ __html: '<elevenlabs-convai agent-id="agent_4701kndtkt4cer3tpb4333c9ytmc"></elevenlabs-convai>' }} />
         )}

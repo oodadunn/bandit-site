@@ -18,11 +18,13 @@ import { applyQuotedVendorCosts, createPurchaseOrder, listVendors } from "@/lib/
 import { createAndSendSalesOrderInvoice } from "@/lib/sales-order-stripe";
 import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import {
+  ensureVendorRfqResponseToken,
   estimateVendorWireCostCents,
   listVendorRfqViews,
   saveVendorRfqQuote,
   selectVendorRfqWinner,
   upsertVendorRfq,
+  vendorRfqQuoteUrl,
 } from "@/lib/vendor-rfqs";
 
 export const runtime = "nodejs";
@@ -81,8 +83,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
             { status: 400 }
           );
         }
+        const tokenRow = await ensureVendorRfqResponseToken(order.id, vendor.id);
+        const quoteUrl = tokenRow.response_token ? vendorRfqQuoteUrl(tokenRow.response_token) : null;
         const payload = vendorFreightSendPayload(order, {
           vendor,
+          quoteUrl,
           subject: selectedVendors.length === 1 && typeof body.subject === "string" ? body.subject : undefined,
           text: selectedVendors.length === 1 && typeof body.text === "string" ? body.text : undefined,
         });
