@@ -42,7 +42,7 @@ export default function SkuSpecTables() {
                       <td className="px-4 py-3 text-gray-300">{p.weightLb}</td>
                       <td className="px-4 py-3 text-gray-300">{p.bundlesPerGaylord ?? "Straight bundle"}</td>
                       <td className="px-4 py-3">
-                        <RetailPriceStack product={p} />
+                        <RetailPriceStack product={p} showUnitPrices />
                       </td>
                       <td className="px-4 py-3 min-w-[220px]">
                         <SkuOrderPresets product={p} />

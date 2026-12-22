@@ -64,8 +64,8 @@ export default async function QuotePage({
           { name: "Get a Quote", path: "/quote" },
         ])}
       />
-      <div className="container-site">
-        <div className="grid lg:grid-cols-2 gap-10 items-start mb-12 min-w-0">
+      <div className="container-site max-w-7xl">
+        <div className="grid lg:grid-cols-2 gap-10 items-start mb-10 min-w-0">
           <div className="space-y-4 min-w-0">
             <CoverImage
               src={photo.src}
@@ -89,14 +89,14 @@ export default async function QuotePage({
               ))}
             </div>
           </div>
-          <div className="min-w-0" id="quote-builder">
+          <div className="min-w-0">
             <p className="badge-green mb-4">Get a Quote</p>
             <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">
               Request a freight-included wire quote
             </h1>
             <p className="text-[var(--text-secondary)] mb-6">
               Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
-              Share the shipping ZIP and whether you have a loading dock or need liftgate delivery.{" "}
+              Share the street address and whether you have a loading dock or need liftgate delivery.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH, or request a delivered quote."
                 : "We confirm the delivered total, including LTL freight, before you pay."}{" "}
@@ -106,16 +106,18 @@ export default async function QuotePage({
               </Link>
               .
             </p>
-            <WireQuoteBuilder
-              initialSku={params.sku}
-              initialQty={Number.isFinite(qty) ? qty : undefined}
-              initialGauge={Number.isFinite(gauge) ? gauge : null}
-              initialLength={Number.isFinite(length) ? length : null}
-              initialCount={Number.isFinite(count) ? count : null}
-              initialService={params.service}
-              includeHorizontalWire
-            />
           </div>
+        </div>
+        <div className="mb-12 min-w-0" id="quote-builder">
+          <WireQuoteBuilder
+            initialSku={params.sku}
+            initialQty={Number.isFinite(qty) ? qty : undefined}
+            initialGauge={Number.isFinite(gauge) ? gauge : null}
+            initialLength={Number.isFinite(length) ? length : null}
+            initialCount={Number.isFinite(count) ? count : null}
+            initialService={params.service}
+            includeHorizontalWire
+          />
         </div>
 
         <section className="grid sm:grid-cols-2 gap-6 max-w-3xl">

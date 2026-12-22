@@ -105,7 +105,7 @@ export default function WireCatalog({
                 <td className="px-4 py-3 text-gray-300">{p.weightLb} lb</td>
                 <td className="px-4 py-3 text-gray-300">{p.packaging}</td>
                 <td className="px-4 py-3">
-                  <RetailPriceStack product={p} />
+                  <RetailPriceStack product={p} showUnitPrices />
                 </td>
                 <td className="px-4 py-3 min-w-[220px]">
                   <SkuOrderPresets product={p} />

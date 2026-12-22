@@ -6,29 +6,18 @@ import WireQuoteBuilder from "@/components/WireQuoteBuilder";
 import ImageSlot from "@/components/ImageSlot";
 import { AUTO_DELIVERY_COPY } from "@/lib/auto-delivery";
 import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
-
-type Saved = {
-  lines: { sku: string; quantity: number }[];
-  fulfillment?: string;
-  cadence?: string;
-  savedAt?: string;
-};
+import { readLastOrder, type LastOrderSnapshot } from "@/lib/last-order";
 
 export default function ReorderPage() {
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saved, setSaved] = useState<LastOrderSnapshot | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("bandit-wire-last-order");
-      if (raw) setSaved(JSON.parse(raw) as Saved);
-    } catch {
-      setSaved(null);
-    }
+    setSaved(readLastOrder());
   }, []);
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">
-      <div className="container-site">
+      <div className="container-site max-w-7xl">
         <div className="badge-green mb-4">Existing customers</div>
         <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Quick Reorder & Auto-Delivery</h1>
         <div className="grid lg:grid-cols-2 gap-8 items-center mb-8 min-w-0">
@@ -50,6 +39,11 @@ export default function ReorderPage() {
             ) : (
               <p className="text-sm text-gray-500 mb-4">No saved request on this browser yet.</p>
             )}
+            {saved?.delivery_address || saved?.delivery_zip ? (
+              <p className="text-xs text-gray-500 mb-4">
+                Saved ship-to: {[saved.delivery_address, saved.delivery_city, saved.delivery_state, saved.delivery_zip].filter(Boolean).join(", ")}
+              </p>
+            ) : null}
             <Link href={saved?.lines?.[0] ? `/wire/order?sku=${saved.lines[0].sku}` : "/wire/order"} className="btn-ghost-green text-sm">
               Reload catalog
             </Link>
@@ -69,7 +63,7 @@ export default function ReorderPage() {
         <h2 className="text-2xl font-black text-white mb-4">
           {isDirectCheckoutEnabled() ? "Checkout or request a quote" : "Request a delivered quote"}
         </h2>
-        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} />
+        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} restoreLastOrder />
       </div>
     </div>
   );

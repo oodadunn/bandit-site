@@ -309,7 +309,7 @@ export default function FindMyWireSelector() {
                 </div>
               ))}
             </dl>
-            {product && <RetailPriceStack product={product} />}
+            {product && <RetailPriceStack product={product} showUnitPrices />}
             <div className="flex flex-wrap gap-3">
               <Link href={recommendation.href} className="btn-primary">
                 {recommendation.sku ? "Order matching bundles" : "View stump wire"}

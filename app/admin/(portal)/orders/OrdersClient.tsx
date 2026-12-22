@@ -189,6 +189,22 @@ export default function OrdersClient() {
       .catch(() => undefined);
   }, [selected, vendors]);
 
+  useEffect(() => {
+    if (!selected || selectedVendorIds.length !== 1) return;
+    const vendorIdForDraft = selectedVendorIds[0];
+    void fetch(`/api/admin/orders/${selected.id}?vendor_id=${encodeURIComponent(vendorIdForDraft)}`, {
+      credentials: "include",
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.ok) return;
+        setFreightSubject(data.freightDraft?.subject || "");
+        setFreightBody(data.freightDraft?.text || "");
+        setVendorId(vendorIdForDraft);
+      })
+      .catch(() => undefined);
+  }, [selected, selectedVendorIds]);
+
   function confirmOutbound(message: string): boolean {
     return window.confirm(message);
   }

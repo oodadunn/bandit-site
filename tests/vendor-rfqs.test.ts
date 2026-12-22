@@ -15,6 +15,8 @@ import {
 
 const LEADS_ROUTE = readFileSync(new URL("../app/api/admin/leads/route.ts", import.meta.url), "utf8");
 const MIGRATION = readFileSync(new URL("../supabase/migrations/20261222_multi_vendor_rfqs.sql", import.meta.url), "utf8");
+const ORDERS_CLIENT = readFileSync(new URL("../app/admin/(portal)/orders/OrdersClient.tsx", import.meta.url), "utf8");
+const ORDER_ROUTE = readFileSync(new URL("../app/api/admin/orders/[id]/route.ts", import.meta.url), "utf8");
 
 beforeEach(() => {
   resetOrderOpsStoreForTests();
@@ -47,6 +49,12 @@ describe("vendor freight greeting and notes", () => {
     const draft = buildVendorFreightRequestDraft(order, { contact_name: "Kennedy Rogers" });
     assert.equal((draft.text.match(/Receiving:/g) || []).length, 1);
     assert.match(draft.text, /Need a call ahead/);
+  });
+
+  it("rebuilds the single-vendor draft from the newly checked vendor", () => {
+    assert.match(ORDER_ROUTE, /searchParams.get\("vendor_id"\)/);
+    assert.match(ORDERS_CLIENT, /vendor_id=\$\{encodeURIComponent\(vendorIdForDraft\)\}/);
+    assert.match(ORDERS_CLIENT, /selectedVendorIds.length !== 1/);
   });
 });
 

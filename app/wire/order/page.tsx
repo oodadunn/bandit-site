@@ -66,8 +66,8 @@ export default async function WireOrderPage({
           },
         }}
       />
-      <div className="container-site">
-        <div className="grid lg:grid-cols-2 gap-10 items-start mb-12 min-w-0">
+      <div className="container-site max-w-7xl">
+        <div className="grid lg:grid-cols-2 gap-10 items-start mb-10 min-w-0">
           <div className="space-y-4 min-w-0">
             <CoverImage
               src={BANDIT_PHOTOS.singleLoopBundle.src}
@@ -89,23 +89,25 @@ export default async function WireOrderPage({
               className="rounded-xl"
             />
           </div>
-          <div className="min-w-0" id="order-builder">
+          <div className="min-w-0">
             <p className="badge-green mb-4">Single-Loop Bale Ties</p>
             <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Galvanized single-loop catalog</h1>
             <p className="text-[var(--text-secondary)] mb-6">
               All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH."
-                : "Wire ships via LTL freight. Request a delivered quote with your ZIP and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay."}
+                : "Wire ships via LTL freight. Request a delivered quote with your street address and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay."}
             </p>
-            <WireQuoteBuilder
-              initialSku={params.sku}
-              initialQty={Number.isFinite(qty) ? qty : undefined}
-              initialGauge={Number.isFinite(gauge) ? gauge : null}
-              initialLength={Number.isFinite(length) ? length : null}
-              initialCount={Number.isFinite(count) ? count : null}
-            />
           </div>
+        </div>
+        <div className="mb-12 min-w-0" id="order-builder">
+          <WireQuoteBuilder
+            initialSku={params.sku}
+            initialQty={Number.isFinite(qty) ? qty : undefined}
+            initialGauge={Number.isFinite(gauge) ? gauge : null}
+            initialLength={Number.isFinite(length) ? length : null}
+            initialCount={Number.isFinite(count) ? count : null}
+          />
         </div>
         <div className="mb-12">
           <QuickOrderBySku />

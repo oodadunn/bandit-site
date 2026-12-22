@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { submitLead, type LeadFormType } from "@/lib/supabase";
 import { CheckCircle, Loader2, AlertCircle } from "lucide-react";
-import AddressAutofill from "./AddressAutofill";
+import UsAddressFields from "./UsAddressFields";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "./TaxExemptionFields";
 import { appendTaxExemptionToNotes, parseTaxExemption } from "@/lib/tax-exemption";
+import { formatDeliveryAddress } from "@/lib/quote-confirmation";
 
 const EQUIPMENT_TYPES = [
   "Vertical Baler",
@@ -36,12 +37,12 @@ export default function QuoteForm({
 }: QuoteFormProps) {
   const [form, setForm] = useState<{
     name: string; company: string; email: string; phone: string;
-    address: string; state: string; city: string;
+    address: string; state: string; city: string; zip: string;
     equipment_type: string; issue_description: string;
     urgency: "emergency" | "urgent" | "standard";
   }>({
     name: "", company: "", email: "", phone: "",
-    address: "", state: "", city: "",
+    address: "", state: "", city: "", zip: "",
     equipment_type: "", issue_description: "", urgency: "standard",
   });
   const [taxExemption, setTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
@@ -62,8 +63,15 @@ export default function QuoteForm({
         taxExemptionState: taxExemption.taxExemptionState,
         company: form.company,
       });
+      const { zip, ...leadFields } = form;
       const leadPayload = {
-        ...form,
+        ...leadFields,
+        address: formatDeliveryAddress({
+          deliveryAddress: form.address,
+          deliveryCity: form.city,
+          deliveryState: form.state,
+          deliveryZip: zip,
+        }),
         form_type: formType,
         issue_description: appendTaxExemptionToNotes(form.issue_description, tax) || form.issue_description,
       };
@@ -133,20 +141,28 @@ export default function QuoteForm({
               placeholder="john@company.com" className="input-field" />
           </div>
           <div className={compact ? "sm:col-span-2" : ""}>
-            <label className="input-label">Service Address *</label>
-            <AddressAutofill
-              value={form.address}
-              onChange={(val) => setForm((prev) => ({ ...prev, address: val }))}
-              onSelect={(parts) =>
+            <UsAddressFields
+              idPrefix="lead"
+              streetLabel="Street Address"
+              streetRequired
+              cityRequired
+              stateRequired
+              zipRequired
+              value={{
+                street: form.address,
+                city: form.city,
+                state: form.state,
+                zip: form.zip,
+              }}
+              onChange={(next) =>
                 setForm((prev) => ({
                   ...prev,
-                  address: parts.full_address,
-                  state: parts.state,
-                  city: parts.city,
+                  address: next.street,
+                  city: next.city,
+                  state: next.state,
+                  zip: next.zip,
                 }))
               }
-              required
-              placeholder="123 Main St, City, State..."
             />
           </div>
           {showEquipment && (

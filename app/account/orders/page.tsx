@@ -2,17 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CreateAccountCard from "@/components/CreateAccountCard";
 import { accountAuthHeaders, readAccountSession } from "@/lib/account-session";
+import { writeLastOrder } from "@/lib/last-order";
 
 type Order = {
   id: string;
   created_at: string;
   status?: string;
+  customer_name?: string | null;
+  company?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  delivery_address?: string | null;
+  delivery_city?: string | null;
+  delivery_state?: string | null;
+  delivery_zip?: string | null;
+  receiving_access?: string | null;
   wire_order_items?: { product_id: string; quantity: number; product_name?: string }[];
 };
 
 export default function AccountOrdersPage() {
+  const router = useRouter();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
@@ -37,6 +49,25 @@ export default function AccountOrdersPage() {
         setOrders([]);
       });
   }, []);
+
+  function reorder(order: Order) {
+    writeLastOrder({
+      lines: (order.wire_order_items ?? []).map((item) => ({
+        sku: item.product_id,
+        quantity: item.quantity,
+      })),
+      customer_name: order.customer_name || "",
+      company: order.company || "",
+      email: order.email || email,
+      phone: order.phone || "",
+      delivery_address: order.delivery_address || "",
+      delivery_city: order.delivery_city || "",
+      delivery_state: order.delivery_state || "",
+      delivery_zip: order.delivery_zip || "",
+      receiving: order.receiving_access || undefined,
+    });
+    router.push("/reorder");
+  }
 
   return (
     <div className="bg-[#0A0A0A] py-16">
@@ -83,6 +114,16 @@ export default function AccountOrdersPage() {
                   <li key={i}>{item.quantity} × {item.product_id}</li>
                 ))}
               </ul>
+              {(order.delivery_address || order.delivery_zip) && (
+                <p className="text-xs text-gray-500 mt-2">
+                  {[order.delivery_address, order.delivery_city, order.delivery_state, order.delivery_zip]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              )}
+              <button type="button" className="btn-secondary text-sm mt-3" onClick={() => reorder(order)}>
+                Reorder with saved address
+              </button>
             </div>
           ))}
         </div>

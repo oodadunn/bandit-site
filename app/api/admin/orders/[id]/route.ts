@@ -19,19 +19,25 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const order = await getOpsOrder(id);
   if (!order) return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
   const vendors = await listVendors();
-  const vendor = vendors.find((row) => row.id === order.vendor_id) ?? vendors[0] ?? null;
+  const requestedVendorId = request.nextUrl.searchParams.get("vendor_id");
+  const vendor =
+    vendors.find((row) => row.id === requestedVendorId) ??
+    vendors.find((row) => row.id === order.vendor_id) ??
+    vendors[0] ??
+    null;
   const draft = buildVendorFreightRequestDraft(order, vendor);
   const rfqs = await listVendorRfqViews(order);
   const savedBody = order.vendor_freight_email_body || "";
   const staleDraft = /Hello Amanda|wire \+ freight|delivered pricing/i.test(savedBody);
+  const useSavedDraft = !requestedVendorId || requestedVendorId === order.vendor_id;
   return NextResponse.json({
     ok: true,
     order,
     vendors,
     rfqs,
     freightDraft: {
-      subject: staleDraft ? draft.subject : order.vendor_freight_email_subject || draft.subject,
-      text: staleDraft ? draft.text : savedBody || draft.text,
+      subject: useSavedDraft && !staleDraft ? order.vendor_freight_email_subject || draft.subject : draft.subject,
+      text: useSavedDraft && !staleDraft ? savedBody || draft.text : draft.text,
     },
   });
 }

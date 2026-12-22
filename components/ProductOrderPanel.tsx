@@ -22,7 +22,7 @@ export default function ProductOrderPanel({ product }: { product: WireSku }) {
     <div className="space-y-4">
       <div className="card-dark">
         <p className="text-xs text-gray-500 uppercase tracking-wider mb-2">Published retail price</p>
-        <RetailPriceStack product={product} quantity={quantity} />
+        <RetailPriceStack product={product} quantity={quantity} showUnitPrices />
         <p className="text-xs text-gray-500 mt-3">
           {formatUsdFromCents(quote.unitAmountCents)}/bundle at this quantity · {formatUsdFromCents(quote.lineTotalCents)} for {quantity} bundles
         </p>
