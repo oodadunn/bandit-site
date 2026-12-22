@@ -511,7 +511,11 @@ export default function WireQuoteBuilder({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {line.quote ? (
-                    <ActiveLinePrice quote={line.quote} />
+                    <ActiveLinePrice
+                      quote={line.quote}
+                      tiesPerBundle={line.product.wireSku?.tiesPerBundle}
+                      showUnitPrices
+                    />
                   ) : (
                     <div className="text-right text-xs text-gray-400">Quoted with freight</div>
                   )}

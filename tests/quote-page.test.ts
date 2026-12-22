@@ -102,6 +102,7 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.match(QUOTE_THANK_YOU_VIEW, /Submit Another Quote/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Browse Single-Loop Wire/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Back to Home/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /CreateAccountCard/);
     assert.match(QUOTE_THANK_YOU_VIEW, /BRAND\.email/);
     assert.match(QUOTE_THANK_YOU_VIEW, /BRAND\.phoneDisplay/);
     for (const pattern of FORBIDDEN) {

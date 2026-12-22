@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Mail, Phone } from "lucide-react";
 import CoverImage from "@/components/CoverImage";
+import CreateAccountCard from "@/components/CreateAccountCard";
 import { BRAND } from "@/lib/brand";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { formatUsdFromCents } from "@/lib/pricing";
@@ -159,6 +160,14 @@ export default function QuoteThankYou({ fallbackReference }: { fallbackReference
             </p>
           )}
         </section>
+
+        {confirmation?.email ? (
+          <CreateAccountCard
+            email={confirmation.email}
+            name={confirmation.customerName}
+            company={confirmation.company}
+          />
+        ) : null}
 
         <section className="mb-8">
           <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">What Happens Next</h2>

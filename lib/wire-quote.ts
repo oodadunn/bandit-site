@@ -544,6 +544,8 @@ export async function listWireQuotesForUser(request: NextRequest) {
   if (!user?.email) return { ok: false as const, status: 401, error: "Sign in required." };
 
   try {
+    const { linkWireOrdersToCustomer } = await import("@/lib/account-auth");
+    await linkWireOrdersToCustomer(user.id, user.email);
     const sb = getSupabaseAdmin();
     const columns =
       "id, created_at, status, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, equipment_make, equipment_model, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";

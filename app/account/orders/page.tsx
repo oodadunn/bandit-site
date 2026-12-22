@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import CreateAccountCard from "@/components/CreateAccountCard";
+import { accountAuthHeaders, readAccountSession } from "@/lib/account-session";
 
 type Order = {
   id: string;
@@ -13,9 +15,18 @@ type Order = {
 export default function AccountOrdersPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
-    fetch("/api/wire-quotes")
+    const session = readAccountSession();
+    setEmail(session?.email || "");
+    if (!session?.access_token) {
+      setError("Sign in required.");
+      setOrders([]);
+      return;
+    }
+    fetch("/api/account/link-orders", { method: "POST", headers: accountAuthHeaders() }).catch(() => undefined);
+    fetch("/api/wire-quotes", { headers: accountAuthHeaders() })
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Sign in required.");
@@ -33,9 +44,33 @@ export default function AccountOrdersPage() {
         <div className="badge-green mb-4">Account</div>
         <h1 className="text-4xl font-black text-white mb-4">My Wire Orders</h1>
         {error && (
-          <div className="card-dark mb-6">
-            <p className="text-sm text-gray-400 mb-4">{error} Guest reorders still work from Quick Reorder on this device.</p>
-            <Link href="/reorder" className="btn-primary text-sm">Open Quick Reorder</Link>
+          <div className="mb-6 space-y-4">
+            <div className="card-dark">
+              <p className="text-sm text-gray-400 mb-4">{error} Guest reorders still work from Quick Reorder on this device.</p>
+              <Link href="/reorder" className="btn-primary text-sm">Open Quick Reorder</Link>
+            </div>
+            {email ? (
+              <CreateAccountCard email={email} />
+            ) : (
+              <form
+                className="card-dark space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  setEmail(String(form.get("email") || "").trim());
+                }}
+              >
+                <h2 className="text-xl font-bold text-white">Create your Bandit Wire account</h2>
+                <p className="text-sm text-gray-400">
+                  Track this quote and past orders, securely save Card/ACH payment info, and set up recurring auto-deliveries.
+                </p>
+                <label className="text-sm">
+                  <span className="input-label">Email</span>
+                  <input name="email" type="email" required className="input-field" placeholder="you@company.com" />
+                </label>
+                <button type="submit" className="btn-primary">Continue to sign-in link</button>
+              </form>
+            )}
           </div>
         )}
         <div className="space-y-3">

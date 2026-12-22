@@ -265,7 +265,7 @@ function SelectedWireSummary({
           {product.bundlesPerGaylord ? ` · full pallet is ${product.bundlesPerGaylord} bundles` : ""}
         </div>
       </div>
-      <RetailPriceStack product={product} />
+      <RetailPriceStack product={product} showUnitPrices />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <button
           type="button"
