@@ -27,6 +27,12 @@ import {
   parseCallContext,
   upsertCallStub,
 } from "@/lib/voice-tools";
+import {
+  followUpVoiceLead,
+  mergeVoiceLeadFields,
+  parseWireQuoteTopic,
+  scheduleVoiceFollowup,
+} from "@/lib/voice-leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,15 +50,20 @@ export async function POST(req: NextRequest) {
   }
 
   const ctx = parseCallContext(body);
-  const phone = normalizePhone((body.phone as string) ?? null) || ctx.fromNumber;
+  const topic = (body.topic as string) ?? "callback requested from voice agent";
+  const parsedTopic = parseWireQuoteTopic(topic);
+  const phone =
+    normalizePhone((body.phone as string) ?? null) ||
+    parsedTopic.callbackPhone ||
+    ctx.fromNumber;
   const name = (body.name as string) ?? null;
   const company = (body.company as string) ?? null;
   const preferredWindow = (body.preferred_window as string) ?? null;
-  const topic = (body.topic as string) ?? "callback requested from voice agent";
   const targetAgent = (body.target_agent as string) ?? null;
   const urgencyRaw = ((body.urgency as string) ?? "standard").toLowerCase();
   const urgency = ["emergency", "urgent", "standard"].includes(urgencyRaw) ? urgencyRaw : "standard";
   const notes = (body.notes as string) ?? null;
+  const email = ((body.email as string) ?? parsedTopic.email)?.trim() || null;
 
   if (!phone) {
     const resp = { ok: false, error: "phone is required" };
@@ -93,13 +104,33 @@ export async function POST(req: NextRequest) {
     .filter(Boolean)
     .join(" | ");
 
+  const leadFields = mergeVoiceLeadFields({
+    formType: "voice_callback",
+    conversationId: ctx.conversationId,
+    name,
+    company,
+    email,
+    phone,
+    topic,
+    notes,
+    urgency,
+    preferredWindow,
+    targetAgent,
+  });
+
   const { data: lead, error } = await supabase
     .from("leads")
     .insert({
       form_type: "voice_callback",
       name,
       company,
+      email: leadFields.email,
       phone,
+      city: leadFields.city,
+      state: leadFields.state,
+      quantity: leadFields.quantity,
+      product_type: leadFields.productType,
+      equipment_type: leadFields.equipmentType,
       urgency,
       issue_description: issueDescription,
       status: "new",
@@ -168,6 +199,14 @@ export async function POST(req: NextRequest) {
     statusCode: 200,
     startMs,
   });
+
+  scheduleVoiceFollowup(() =>
+    followUpVoiceLead({
+      ...leadFields,
+      leadId: lead.id,
+      source: "schedule_callback",
+    })
+  );
 
   return NextResponse.json(response);
 }

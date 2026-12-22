@@ -27,6 +27,7 @@ import {
   parseCallContext,
   upsertCallStub,
 } from "@/lib/voice-tools";
+import { followUpVoiceLead, scheduleVoiceFollowup } from "@/lib/voice-leads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -73,6 +74,7 @@ export async function POST(req: NextRequest) {
 
   const name = (body.name as string) ?? null;
   const company = (body.company as string) ?? null;
+  const email = ((body.email as string) ?? "").trim() || null;
   const equipmentType = (body.equipment_type as string) ?? null;
   const urgencyRaw = ((body.urgency as string) ?? "standard").toLowerCase();
   const urgency = ["emergency", "urgent", "standard"].includes(urgencyRaw) ? urgencyRaw : "standard";
@@ -118,6 +120,7 @@ export async function POST(req: NextRequest) {
       form_type: "service_request",
       name,
       company,
+      email,
       phone,
       address: siteAddress,
       urgency,
@@ -188,6 +191,24 @@ export async function POST(req: NextRequest) {
     statusCode: 200,
     startMs,
   });
+
+  scheduleVoiceFollowup(() =>
+    followUpVoiceLead({
+      formType: "service_request",
+      leadId: lead.id,
+      conversationId: ctx.conversationId,
+      name,
+      company,
+      email,
+      phone,
+      notes: composedDescription,
+      urgency,
+      equipmentType,
+      serviceType,
+      siteAddress,
+      source: "create_service_ticket",
+    })
+  );
 
   return NextResponse.json(response);
 }

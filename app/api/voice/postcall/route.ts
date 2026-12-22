@@ -40,6 +40,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { normalizePhone } from "@/lib/voice-tools";
+import {
+  buildFallbackIssueDescription,
+  fallbackFormType,
+  findExistingLeadIdForConversation,
+  followUpVoiceLead,
+  hasExtractedLeadData,
+  isSyntheticVoiceCall,
+  parsePostcallAnalysis,
+  scheduleVoiceFollowup,
+} from "@/lib/voice-leads";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -195,6 +205,8 @@ export async function POST(req: NextRequest) {
     (analysis.summary as string) ||
     (data.summary as string) ||
     null;
+  const parsedAnalysis = parsePostcallAnalysis(analysis);
+  const collected = parsedAnalysis.collectedLead;
 
   const recordingUrl =
     (data.recording_url as string) ||
@@ -216,33 +228,54 @@ export async function POST(req: NextRequest) {
     internalAgentName = (agentRow?.id as string) ?? null;
   }
 
-  // Upsert the calls row
-  const { data: callRow, error: callErr } = await supabase
-    .from("calls")
-    .upsert(
-      {
-        conversation_id: conversationId,
-        call_sid: callSid,
-        from_number: fromNumber,
-        to_number: toNumber,
-        elevenlabs_agent_id: elAgentId,
-        current_agent: internalAgentName,
-        agents_handled: internalAgentName ? [internalAgentName] : [],
-        start_time: startTime,
-        end_time: endTime,
-        duration_seconds:
-          Number.isFinite(durationSecs) && durationSecs > 0
-            ? Math.floor(durationSecs)
-            : null,
-        status,
-        transcript_summary: summary,
-        recording_url: recordingUrl,
-        external_provider: "elevenlabs",
-      },
-      { onConflict: "conversation_id" }
-    )
-    .select("id")
-    .single();
+  const callPayload: Record<string, unknown> = {
+    conversation_id: conversationId,
+    call_sid: callSid,
+    from_number: fromNumber,
+    to_number: toNumber,
+    elevenlabs_agent_id: elAgentId,
+    current_agent: internalAgentName,
+    agents_handled: internalAgentName ? [internalAgentName] : [],
+    start_time: startTime,
+    end_time: endTime,
+    duration_seconds:
+      Number.isFinite(durationSecs) && durationSecs > 0
+        ? Math.floor(durationSecs)
+        : null,
+    status,
+    transcript_summary: summary,
+    recording_url: recordingUrl,
+    external_provider: "elevenlabs",
+    caller_name: collected.callerName,
+    data_collection: parsedAnalysis.dataCollection,
+    evaluation_results: parsedAnalysis.evaluation,
+  };
+
+  // Upsert the calls row. If analysis columns are not migrated yet, retry
+  // with the original payload so existing post-call inserts keep working.
+  let callRow: { id: string } | null = null;
+  let callErr: { message?: string } | null = null;
+  {
+    const first = await supabase
+      .from("calls")
+      .upsert(callPayload, { onConflict: "conversation_id" })
+      .select("id")
+      .single();
+    callRow = (first.data as { id: string } | null) ?? null;
+    callErr = first.error;
+    if (callErr) {
+      const fallbackPayload = { ...callPayload };
+      delete fallbackPayload.data_collection;
+      delete fallbackPayload.evaluation_results;
+      const retry = await supabase
+        .from("calls")
+        .upsert(fallbackPayload, { onConflict: "conversation_id" })
+        .select("id")
+        .single();
+      callRow = (retry.data as { id: string } | null) ?? null;
+      callErr = retry.error;
+    }
+  }
 
   if (callErr || !callRow) {
     console.error("[postcall] upsert calls failed:", callErr);
@@ -254,16 +287,18 @@ export async function POST(req: NextRequest) {
 
   const callId = callRow.id as string;
 
+  // Prefer conversation-id dedup so a tool-created lead is reused even when
+  // the caller ID and callback number differ.
+  let backfillLeadId = await findExistingLeadIdForConversation(supabase, conversationId);
+  let backfillOutcome: string | null = null;
+  const windowStart = new Date(
+    Date.now() - Math.max(60, durationSecs + 120) * 1000
+  ).toISOString();
+
   // Backfill lead_id + outcome by finding the most recent successful tool
   // invocation from this phone number that produced a ticket/callback lead.
   // This links the call → lead without requiring tools to pass conversation_id.
-  let backfillLeadId: string | null = null;
-  let backfillOutcome: string | null = null;
-  if (fromNumber) {
-    const windowStart = new Date(
-      Date.now() - Math.max(60, durationSecs + 120) * 1000
-    ).toISOString();
-
+  if (!backfillLeadId && fromNumber) {
     // Most recent 200 response on create_service_ticket or schedule_callback
     const { data: toolRows } = await supabase
       .from("voice_tool_log")
@@ -288,7 +323,9 @@ export async function POST(req: NextRequest) {
             : "callback_requested";
       }
     }
+  }
 
+  if (fromNumber) {
     // Also check for escalation within same window
     const { data: escRows } = await supabase
       .from("voice_tool_log")
@@ -307,16 +344,81 @@ export async function POST(req: NextRequest) {
         .update({ escalated: true })
         .eq("id", callId);
     }
+  }
 
-    if (backfillLeadId || backfillOutcome) {
-      await supabase
-        .from("calls")
-        .update({
-          lead_id: backfillLeadId ?? undefined,
-          outcome: backfillOutcome ?? undefined,
+  if (!backfillLeadId && hasExtractedLeadData(collected)) {
+    const leadPhone = collected.callbackPhone || fromNumber;
+    const synthetic = isSyntheticVoiceCall({
+      conversationId,
+      name: collected.callerName,
+      email: collected.email,
+      company: collected.company,
+      topic: collected.inquiryType,
+      notes: summary,
+      metadata: initMeta,
+    });
+    if (!synthetic && (leadPhone || collected.email)) {
+      const formType = fallbackFormType(collected);
+      const { data: fallbackLead, error: fallbackErr } = await supabase
+        .from("leads")
+        .insert({
+          form_type: formType,
+          name: collected.callerName,
+          company: collected.company,
+          email: collected.email,
+          phone: leadPhone,
+          city: collected.city,
+          state: collected.state,
+          quantity: collected.quantity,
+          product_type: collected.wireSpec,
+          equipment_type: collected.wireSpec,
+          issue_description: buildFallbackIssueDescription({
+            conversationId,
+            collected,
+            summary,
+          }),
+          status: "new",
         })
-        .eq("id", callId);
+        .select("id")
+        .single();
+      if (fallbackErr) {
+        console.error("[postcall] fallback lead insert failed:", fallbackErr);
+      } else if (fallbackLead?.id) {
+        backfillLeadId = fallbackLead.id as string;
+        backfillOutcome = backfillOutcome ?? (formType === "service_request" ? "service_ticket" : "callback_requested");
+        scheduleVoiceFollowup(() =>
+          followUpVoiceLead({
+            formType,
+            leadId: backfillLeadId,
+            conversationId,
+            name: collected.callerName,
+            company: collected.company,
+            email: collected.email,
+            phone: leadPhone,
+            quantity: collected.quantity,
+            productType: collected.wireSpec,
+            equipmentType: collected.wireSpec,
+            city: collected.city,
+            state: collected.state,
+            zip: collected.zip,
+            access: collected.access,
+            taxExempt: collected.taxExempt,
+            notes: summary,
+            source: "postcall_fallback",
+          })
+        );
+      }
     }
+  }
+
+  if (backfillLeadId || backfillOutcome) {
+    await supabase
+      .from("calls")
+      .update({
+        lead_id: backfillLeadId ?? undefined,
+        outcome: backfillOutcome ?? undefined,
+      })
+      .eq("id", callId);
   }
 
   // Clear prior non-tool turns, keep tool rows (if any were written during the call)
