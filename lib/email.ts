@@ -84,6 +84,10 @@ function fromAddress(): string {
   return process.env.ORDER_FROM_EMAIL?.trim() || BANDIT_ORDERS_FROM;
 }
 
+export function orderFromEmail(): string {
+  return fromAddress();
+}
+
 export function pricingFromAddress(): string {
   return process.env.PRICING_FROM_EMAIL?.trim() || "Bandit Wire Pricing <pricing@banditwire.com>";
 }
