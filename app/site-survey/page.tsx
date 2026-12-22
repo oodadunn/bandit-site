@@ -18,7 +18,7 @@ import {
   ChevronLeft,
   Info,
 } from "lucide-react";
-import AddressAutofill from "@/components/AddressAutofill";
+import UsAddressFields from "@/components/UsAddressFields";
 import PhotoUpload from "@/components/PhotoUpload";
 
 /* ─── Types ─────────────────────────────────────────────── */
@@ -541,24 +541,29 @@ export default function SiteSurveyPage() {
           {step === 2 && (
             <StepWrapper title="Site Location & Access" icon={MapPin}>
               <div className="space-y-4">
-                <div>
-                  <label className="input-label">Site Address *</label>
-                  <AddressAutofill
-                    value={form.site_address}
-                    onChange={(val) => update("site_address", val)}
-                    onSelect={(parts) => {
-                      setForm((prev) => ({
-                        ...prev,
-                        site_address: parts.full_address,
-                        site_city: parts.city,
-                        site_state: parts.state,
-                        site_zip: parts.zip,
-                      }));
-                    }}
-                    required
-                    placeholder="123 Industrial Blvd, City, State..."
-                  />
-                </div>
+                <UsAddressFields
+                  idPrefix="site"
+                  streetLabel="Street Address"
+                  streetRequired
+                  cityRequired
+                  stateRequired
+                  zipRequired
+                  value={{
+                    street: form.site_address,
+                    city: form.site_city,
+                    state: form.site_state,
+                    zip: form.site_zip,
+                  }}
+                  onChange={(next) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      site_address: next.street,
+                      site_city: next.city,
+                      site_state: next.state,
+                      site_zip: next.zip,
+                    }))
+                  }
+                />
 
                 <div className="divider-green !my-6" />
 
@@ -972,7 +977,12 @@ export default function SiteSurveyPage() {
                 </ReviewSection>
 
                 <ReviewSection label="Location & Access">
-                  <ReviewLine label="Address" value={form.site_address || "—"} />
+                  <ReviewLine
+                    label="Address"
+                    value={
+                      [form.site_address, form.site_city, form.site_state, form.site_zip].filter(Boolean).join(", ") || "—"
+                    }
+                  />
                   <ReviewLine label="Security" value={form.gate_or_security ? `Yes — ${form.gate_details}` : "No"} />
                   <ReviewLine label="Dock" value={form.dock_access ? (form.dock_details || "Yes") : "No dock access"} />
                   <ReviewLine label="Floor" value={form.floor_level} />

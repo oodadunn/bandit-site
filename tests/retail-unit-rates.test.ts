@@ -8,6 +8,10 @@ const SELECTOR = readFileSync(new URL("../components/WireSkuSelector.tsx", impor
 const QUOTE_BUILDER = readFileSync(new URL("../components/WireQuoteBuilder.tsx", import.meta.url), "utf8");
 const THANK_YOU = readFileSync(new URL("../components/QuoteThankYou.tsx", import.meta.url), "utf8");
 const ACCOUNT_ORDERS = readFileSync(new URL("../app/account/orders/page.tsx", import.meta.url), "utf8");
+const CATALOG = readFileSync(new URL("../components/WireCatalog.tsx", import.meta.url), "utf8");
+const SKU_TABLES = readFileSync(new URL("../components/SkuSpecTables.tsx", import.meta.url), "utf8");
+const PRODUCT_PANEL = readFileSync(new URL("../components/ProductOrderPanel.tsx", import.meta.url), "utf8");
+const FIND_MY_WIRE = readFileSync(new URL("../components/FindMyWireSelector.tsx", import.meta.url), "utf8");
 
 describe("retail unit rates", () => {
   it("derives per-pound and per-tie prices from the live bundle price", () => {
@@ -35,6 +39,10 @@ describe("retail unit rates", () => {
   it("shows unit prices on the quote selector and quote line readout", () => {
     assert.match(SELECTOR, /showUnitPrices/);
     assert.match(QUOTE_BUILDER, /showUnitPrices/);
+    assert.match(CATALOG, /showUnitPrices/);
+    assert.match(SKU_TABLES, /showUnitPrices/);
+    assert.match(PRODUCT_PANEL, /showUnitPrices/);
+    assert.match(FIND_MY_WIRE, /showUnitPrices/);
   });
 });
 

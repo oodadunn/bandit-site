@@ -29,10 +29,13 @@ import {
 } from "@/lib/wire-selector";
 import { BRAND } from "@/lib/brand";
 import { quoteReferenceFromOrderId, writeQuoteConfirmation } from "@/lib/quote-confirmation";
+import { readLastOrder, writeLastOrder } from "@/lib/last-order";
+import { quoteSubmitHelperText, quoteSubmitIssues } from "@/lib/quote-submit";
 import { ActiveLinePrice } from "@/components/RetailPrice";
-import AddressAutofill from "@/components/AddressAutofill";
 import QuantityPresets from "@/components/QuantityPresets";
+import QuantityStepper from "@/components/QuantityStepper";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "@/components/TaxExemptionFields";
+import UsAddressFields from "@/components/UsAddressFields";
 import WireSkuSelector from "@/components/WireSkuSelector";
 
 type Line = { sku: string; quantity: number };
@@ -44,6 +47,20 @@ const FAMILIES: Array<{ id: QuoteProductKind; label: string; hint: string }> = [
   { id: "box", label: "100-lb box wire", hint: "Horizontal auto-tie boxes, quoted with freight" },
 ];
 
+const EMPTY_FORM = {
+  customer_name: "",
+  company: "",
+  email: "",
+  phone: "",
+  delivery_address: "",
+  delivery_city: "",
+  delivery_state: "",
+  delivery_zip: "",
+  equipment_make: "",
+  equipment_model: "",
+  customer_notes: "",
+};
+
 export default function WireQuoteBuilder({
   initialSku,
   initialQty,
@@ -52,6 +69,7 @@ export default function WireQuoteBuilder({
   initialCount,
   initialService,
   includeHorizontalWire = false,
+  restoreLastOrder = false,
 }: {
   initialSku?: string;
   initialQty?: number;
@@ -60,6 +78,7 @@ export default function WireQuoteBuilder({
   initialCount?: number | null;
   initialService?: string;
   includeHorizontalWire?: boolean;
+  restoreLastOrder?: boolean;
 }) {
   const router = useRouter();
   const directCheckout = isDirectCheckoutEnabled();
@@ -92,19 +111,7 @@ export default function WireQuoteBuilder({
   const [status, setStatus] = useState<"idle" | "loading" | "checkout" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [receiving, setReceiving] = useState<ReceivingAccess>("commercial_dock");
-  const [form, setForm] = useState({
-    customer_name: "",
-    company: "",
-    email: "",
-    phone: "",
-    delivery_address: "",
-    delivery_city: "",
-    delivery_state: "",
-    delivery_zip: "",
-    equipment_make: "",
-    equipment_model: "",
-    customer_notes: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
 
@@ -126,6 +133,34 @@ export default function WireQuoteBuilder({
   const quoteOnlyLines = selected.filter((line) => !line.quote);
   const subtotalCents = catalogLines.reduce((sum, line) => sum + (line.quote?.lineTotalCents ?? 0), 0);
   const canCheckout = directCheckout && selected.length > 0 && quoteOnlyLines.length === 0;
+  const submitIssues = quoteSubmitIssues({
+    itemCount: selected.length,
+    form,
+    requireFullAddress: directCheckout,
+  });
+  const submitHelper = quoteSubmitHelperText(submitIssues);
+
+  function persistLastOrder(nextLines = lines) {
+    writeLastOrder({
+      lines: nextLines,
+      fulfillment,
+      cadence,
+      customWeeks,
+      customCadence,
+      customer_name: form.customer_name,
+      company: form.company,
+      email: form.email,
+      phone: form.phone,
+      delivery_address: form.delivery_address,
+      delivery_city: form.delivery_city,
+      delivery_state: form.delivery_state,
+      delivery_zip: form.delivery_zip,
+      equipment_make: form.equipment_make,
+      equipment_model: form.equipment_model,
+      customer_notes: form.customer_notes,
+      receiving,
+    });
+  }
 
   useEffect(() => {
     function loadQuickOrder() {
@@ -153,6 +188,48 @@ export default function WireQuoteBuilder({
     window.addEventListener("bandit-wire-quick-order", loadQuickOrder);
     return () => window.removeEventListener("bandit-wire-quick-order", loadQuickOrder);
   }, [includeHorizontalWire]);
+
+  useEffect(() => {
+    if (!restoreLastOrder) return;
+    const saved = readLastOrder();
+    if (!saved) return;
+    if (saved.lines?.length) {
+      setLines(
+        saved.lines
+          .map((line) => {
+            const product = getQuoteProduct(line.sku);
+            if (!product) return null;
+            return { sku: product.id, quantity: clampQuoteQuantity(product.kind, line.quantity) };
+          })
+          .filter((line): line is Line => Boolean(line))
+      );
+    }
+    setForm((prev) => ({
+      ...prev,
+      customer_name: saved.customer_name || prev.customer_name,
+      company: saved.company || prev.company,
+      email: saved.email || prev.email,
+      phone: saved.phone || prev.phone,
+      delivery_address: saved.delivery_address || prev.delivery_address,
+      delivery_city: saved.delivery_city || prev.delivery_city,
+      delivery_state: saved.delivery_state || prev.delivery_state,
+      delivery_zip: saved.delivery_zip || prev.delivery_zip,
+      equipment_make: saved.equipment_make || prev.equipment_make,
+      equipment_model: saved.equipment_model || prev.equipment_model,
+      customer_notes: saved.customer_notes || prev.customer_notes,
+    }));
+    if (saved.receiving === "liftgate" || saved.receiving === "commercial_dock") {
+      setReceiving(saved.receiving);
+    }
+    if (saved.fulfillment === "recurring" || saved.fulfillment === "one_time") {
+      setFulfillment(saved.fulfillment);
+    }
+    if (saved.cadence === "biweekly" || saved.cadence === "monthly" || saved.cadence === "quarterly" || saved.cadence === "custom") {
+      setCadence(saved.cadence);
+    }
+    if (typeof saved.customWeeks === "number") setCustomWeeks(saved.customWeeks);
+    if (saved.customCadence) setCustomCadence(saved.customCadence);
+  }, [restoreLastOrder, includeHorizontalWire]);
 
   useEffect(() => {
     if (!initialSku && initialGauge == null && initialLength == null && initialCount == null) return;
@@ -191,6 +268,12 @@ export default function WireQuoteBuilder({
     addLine(skuPick, quantity);
   }
 
+  function setLineQuantity(sku: string, quantity: number, kind: QuoteProductKind) {
+    setLines((prev) =>
+      prev.map((l) => (l.sku === sku ? { ...l, quantity: clampQuoteQuantity(kind, quantity) } : l))
+    );
+  }
+
   async function startCheckout() {
     setStatus("checkout");
     setMessage("");
@@ -214,17 +297,7 @@ export default function WireQuoteBuilder({
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout is unavailable. Request a quote instead.");
-      localStorage.setItem(
-        "bandit-wire-last-order",
-        JSON.stringify({
-          lines,
-          fulfillment,
-          cadence,
-          customWeeks,
-          customCadence,
-          savedAt: new Date().toISOString(),
-        })
-      );
+      persistLastOrder();
       window.location.href = data.url;
     } catch (err) {
       setStatus("error");
@@ -234,6 +307,23 @@ export default function WireQuoteBuilder({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const issues = quoteSubmitIssues({
+      itemCount: selected.length,
+      form,
+      requireFullAddress: directCheckout,
+    });
+    if (issues.length) {
+      setStatus("idle");
+      setMessage("");
+      const targetId =
+        issues[0].targetId === "quote-cart"
+          ? window.matchMedia("(min-width: 1024px)").matches
+            ? "quote-cart-desktop"
+            : "quote-cart"
+          : issues[0].targetId;
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setStatus("loading");
     try {
       const res = await fetch("/api/quote", {
@@ -256,10 +346,7 @@ export default function WireQuoteBuilder({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Quote request failed.");
-      localStorage.setItem(
-        "bandit-wire-last-order",
-        JSON.stringify({ lines, fulfillment, cadence, customWeeks, customCadence, savedAt: new Date().toISOString() })
-      );
+      persistLastOrder();
       const orderId = typeof data.order_id === "string" ? data.order_id : null;
       const reference = quoteReferenceFromOrderId(orderId);
       writeQuoteConfirmation({
@@ -311,6 +398,82 @@ export default function WireQuoteBuilder({
     }
   }
 
+  const renderCartRail = (id: string) => (
+    <div id={id} className={`card-dark space-y-4 ${selected.length === 0 ? "border border-[#39FF14]" : ""}`}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-bold text-[var(--text-primary)]">Your order</h3>
+        <span className="text-xs text-[var(--text-tertiary)]">
+          {selected.length} {selected.length === 1 ? "item" : "items"}
+        </span>
+      </div>
+      <div className="space-y-3">
+        {selected.map((line) => (
+          <div key={line.sku} className="space-y-3 border border-[var(--border-default)] rounded-lg px-3 py-3 min-w-0">
+            <div className="min-w-0">
+              <div className="text-sm text-[var(--text-primary)] font-mono">{line.sku}</div>
+              <div className="text-xs text-[var(--text-tertiary)]">
+                {line.product.kind === "single-loop" && line.product.wireSku
+                  ? `${line.product.wireSku.weightLb} lb · ${line.product.wireSku.packaging}${
+                      line.product.wireSku.bundlesPerGaylord
+                        ? ` · full pallet is ${line.product.wireSku.bundlesPerGaylord} bundles`
+                        : ""
+                    }`
+                  : `${line.product.name} · ${line.product.packageLabel} · priced on the delivered quote`}
+              </div>
+            </div>
+            {line.quote ? (
+              <ActiveLinePrice
+                quote={line.quote}
+                tiesPerBundle={line.product.wireSku?.tiesPerBundle}
+                showUnitPrices
+              />
+            ) : (
+              <div className="text-xs text-gray-400">Quoted with freight</div>
+            )}
+            <div className="flex flex-nowrap items-center justify-between gap-2">
+              <QuantityStepper
+                quantity={line.quantity}
+                onDecrement={() => setLineQuantity(line.sku, line.quantity - 1, line.product.kind)}
+                onIncrement={() => setLineQuantity(line.sku, line.quantity + 1, line.product.kind)}
+              />
+              <button
+                type="button"
+                className="min-h-[44px] px-2 text-sm text-[var(--text-tertiary)] hover:text-[var(--text-primary)] shrink-0"
+                onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}
+              >
+                Remove
+              </button>
+            </div>
+            {line.product.wireSku && (
+              <QuantityPresets
+                product={line.product.wireSku}
+                quantity={line.quantity}
+                compact
+                onSelect={(quantity) => setLineQuantity(line.sku, quantity, line.product.kind)}
+              />
+            )}
+          </div>
+        ))}
+        {selected.length === 0 && (
+          <p className="text-sm font-semibold text-[#39FF14]">
+            Your quote cart is empty — click Add {MIN_BUNDLES_PER_SKU} bundles or Add 1 pallet
+          </p>
+        )}
+        {catalogLines.length > 0 && (
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-sm text-gray-400">Wire subtotal before freight</span>
+            <span className="text-white font-bold">{formatUsdFromCents(subtotalCents)}</span>
+          </div>
+        )}
+        {quoteOnlyLines.length > 0 && (
+          <p className="text-xs text-gray-500">
+            Stump and box wire stay on the freight-included quote. We confirm the delivered total before payment.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
   const quoteFields = (
     <>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -333,78 +496,48 @@ export default function WireQuoteBuilder({
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
         {[
-          ["customer_name", "Name *"],
-          ["company", "Company *"],
-          ["email", "Email *"],
-          ["phone", "Phone"],
-        ].map(([name, label]) => (
+          ["customer_name", "Name *", "quote-customer-name"],
+          ["company", "Company *", "quote-company"],
+          ["email", "Email *", "quote-email"],
+          ["phone", "Phone", "quote-phone"],
+        ].map(([name, label, id]) => (
           <div key={name}>
-            <label className="input-label">{label}</label>
+            <label className="input-label" htmlFor={id}>{label}</label>
             <input
+              id={id}
               className="input-field"
               type={name === "email" ? "email" : "text"}
-              required={label.includes("*")}
               value={form[name as keyof typeof form]}
               onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))}
             />
           </div>
         ))}
-        <div className="sm:col-span-2">
-          <label className="input-label" htmlFor="quote-street-address">
-            {directCheckout ? "Street Address *" : "Street Address"}
-          </label>
-          <AddressAutofill
-            id="quote-street-address"
-            name="delivery_address"
-            value={form.delivery_address}
-            fillMode="street"
-            showIcon={false}
-            required={directCheckout}
-            placeholder="123 Industrial Blvd"
-            onChange={(value) => setForm((prev) => ({ ...prev, delivery_address: value }))}
-            onSelect={(parts) =>
-              setForm((prev) => ({
-                ...prev,
-                delivery_address: parts.street || parts.full_address,
-                delivery_city: parts.city || prev.delivery_city,
-                delivery_state: parts.state || prev.delivery_state,
-                delivery_zip: parts.zip || prev.delivery_zip,
-              }))
-            }
-          />
-        </div>
-        <div className="sm:col-span-2 grid sm:grid-cols-3 gap-4">
-          <div>
-            <label className="input-label">{directCheckout ? "City *" : "City"}</label>
-            <input
-              className="input-field"
-              autoComplete="address-level2"
-              required={directCheckout}
-              value={form.delivery_city}
-              onChange={(e) => setForm((prev) => ({ ...prev, delivery_city: e.target.value }))}
-            />
-          </div>
-          <div>
-            <label className="input-label">{directCheckout ? "State *" : "State"}</label>
-            <input
-              className="input-field"
-              autoComplete="address-level1"
-              required={directCheckout}
-              value={form.delivery_state}
-              onChange={(e) => setForm((prev) => ({ ...prev, delivery_state: e.target.value }))}
-            />
-          </div>
-          <div>
-            <label className="input-label">Shipping ZIP *</label>
-            <input
-              className="input-field"
-              autoComplete="postal-code"
-              required
-              value={form.delivery_zip}
-              onChange={(e) => setForm((prev) => ({ ...prev, delivery_zip: e.target.value }))}
-            />
-          </div>
-        </div>
+      </div>
+      <UsAddressFields
+        idPrefix="quote"
+        streetName="delivery_address"
+        streetRequired={directCheckout}
+        cityRequired={directCheckout}
+        stateRequired={directCheckout}
+        zipRequired
+        zipLabel="Shipping ZIP"
+        value={{
+          street: form.delivery_address,
+          city: form.delivery_city,
+          state: form.delivery_state,
+          zip: form.delivery_zip,
+        }}
+        onChange={(next) =>
+          setForm((prev) => ({
+            ...prev,
+            delivery_address: next.street,
+            delivery_city: next.city,
+            delivery_state: next.state,
+            delivery_zip: next.zip,
+          }))
+        }
+      />
+      <div className="grid sm:grid-cols-2 gap-4">
         {[
           ["equipment_make", "Baler make"],
           ["equipment_model", "Baler model"],
@@ -429,263 +562,190 @@ export default function WireQuoteBuilder({
   );
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
-      {!directCheckout && (
-        <div className="card-dark border-l-2 border-[#39FF14] space-y-2">
-          <p className="text-sm font-semibold text-white">Freight-included quotes, confirmed before you pay</p>
-          <p className="text-sm text-gray-400 leading-relaxed">{LTL_FREIGHT_QUOTE_COPY}</p>
-        </div>
-      )}
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:gap-6 lg:items-start space-y-6 lg:space-y-0"
+    >
+      <div className="space-y-6 min-w-0">
+        {!directCheckout && (
+          <div className="card-dark border-l-2 border-[#39FF14] space-y-2">
+            <p className="text-sm font-semibold text-white">Freight-included quotes, confirmed before you pay</p>
+            <p className="text-sm text-gray-400 leading-relaxed">{LTL_FREIGHT_QUOTE_COPY}</p>
+          </div>
+        )}
 
-      <div className="card-dark space-y-4">
-        <h3 className="text-lg font-bold text-[var(--text-primary)]">1. Choose wire</h3>
-        {includeHorizontalWire && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {FAMILIES.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setFamily(option.id)}
-                className={`rounded-xl border p-3 text-left ${family === option.id ? "border-[#39FF14]" : "border-[#1F2937]"}`}
-              >
-                <div className="text-sm font-semibold text-white">{option.label}</div>
-                <div className="text-xs text-gray-400 mt-1">{option.hint}</div>
-              </button>
-            ))}
-          </div>
-        )}
-        {(!includeHorizontalWire || family === "single-loop") && (
-          <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
-        )}
-        {includeHorizontalWire && family === "stump" && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {STUMP_SPOOLS.map((spool) => (
-              <button
-                key={spool.id}
-                type="button"
-                onClick={() => addLine(spool.id, 1)}
-                className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
-              >
-                <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{spool.id}</div>
-                <div className="text-sm font-semibold text-white mt-1">{spool.name}</div>
-                <div className="text-xs text-gray-400 mt-1">
-                  {spool.finish} · {spool.gauge} ga · about {spool.weightLb.toLocaleString()} lb spool
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-        {includeHorizontalWire && family === "box" && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {BOX_WIRE.map((box) => (
-              <button
-                key={box.id}
-                type="button"
-                onClick={() => addLine(box.id, 1)}
-                className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
-              >
-                <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{box.id}</div>
-                <div className="text-sm font-semibold text-white mt-1">{box.name}</div>
-                <div className="text-xs text-gray-400 mt-1">
-                  {box.finish} · {box.gauge} ga · {box.weightLb} lb box
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="space-y-2">
-          {selected.map((line) => (
-            <div key={line.sku} className="space-y-3 border border-[var(--border-default)] rounded-lg px-3 py-3 min-w-0">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <div className="text-sm text-[var(--text-primary)] font-mono">{line.sku}</div>
-                  <div className="text-xs text-[var(--text-tertiary)]">
-                    {line.product.kind === "single-loop" && line.product.wireSku
-                      ? `${line.product.wireSku.weightLb} lb · ${line.product.wireSku.packaging}${
-                          line.product.wireSku.bundlesPerGaylord
-                            ? ` · full pallet is ${line.product.wireSku.bundlesPerGaylord} bundles`
-                            : ""
-                        }`
-                      : `${line.product.name} · ${line.product.packageLabel} · priced on the delivered quote`}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {line.quote ? (
-                    <ActiveLinePrice
-                      quote={line.quote}
-                      tiesPerBundle={line.product.wireSku?.tiesPerBundle}
-                      showUnitPrices
-                    />
-                  ) : (
-                    <div className="text-right text-xs text-gray-400">Quoted with freight</div>
-                  )}
-                  <button
-                    type="button"
-                    className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base"
-                    onClick={() =>
-                      setLines((prev) =>
-                        prev.map((l) =>
-                          l.sku === line.sku
-                            ? { ...l, quantity: clampQuoteQuantity(line.product.kind, l.quantity - 1) }
-                            : l
-                        )
-                      )
-                    }
-                  >
-                    −
-                  </button>
-                  <span className="text-sm text-[var(--text-primary)] w-8 text-center">{line.quantity}</span>
-                  <button
-                    type="button"
-                    className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base"
-                    onClick={() =>
-                      setLines((prev) =>
-                        prev.map((l) =>
-                          l.sku === line.sku
-                            ? { ...l, quantity: clampQuoteQuantity(line.product.kind, l.quantity + 1) }
-                            : l
-                        )
-                      )
-                    }
-                  >
-                    +
-                  </button>
-                  <button type="button" className="min-h-[44px] px-2 text-sm text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
-                </div>
-              </div>
-              {line.product.wireSku && (
-                <QuantityPresets
-                  product={line.product.wireSku}
-                  quantity={line.quantity}
-                  onSelect={(quantity) =>
-                    setLines((prev) =>
-                      prev.map((l) =>
-                        l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(quantity) } : l
-                      )
-                    )
-                  }
-                />
-              )}
-            </div>
-          ))}
-          {selected.length === 0 && (
-            <p className="text-sm text-gray-500">
-              {includeHorizontalWire
-                ? `Add single-loop bundles (minimum ${MIN_BUNDLES_PER_SKU}), stump spools, or 100-lb box wire.`
-                : `Add at least one SKU. Minimum ${MIN_BUNDLES_PER_SKU} bundles per size.`}
-            </p>
-          )}
-          {catalogLines.length > 0 && (
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-sm text-gray-400">Wire subtotal before freight</span>
-              <span className="text-white font-bold">{formatUsdFromCents(subtotalCents)}</span>
-            </div>
-          )}
-          {quoteOnlyLines.length > 0 && (
-            <p className="text-xs text-gray-500">
-              Stump and box wire stay on the freight-included quote. We confirm the delivered total before payment.
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="card-dark space-y-4">
-        <h3 className="text-lg font-bold text-white">2. One-time or recurring delivery</h3>
-        <div className="grid sm:grid-cols-2 gap-3">
-          <button type="button" onClick={() => setFulfillment("one_time")} className={`rounded-xl border p-4 text-left ${fulfillment === "one_time" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
-            <div className="text-white font-semibold">One-time order</div>
-            <div className="text-xs text-gray-400 mt-1">
-              {directCheckout
-                ? "Pay now with card or ACH Direct Debit. Stripe collects shipping, phone, and optional company name."
-                : "Tell us the bundle, spool, or box quantity. We confirm the delivered total, including LTL freight, before payment."}
-            </div>
-          </button>
-          <button type="button" onClick={() => setFulfillment("recurring")} className={`rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
-            <div className="text-white font-semibold">Recurring auto-delivery</div>
-            <div className="text-xs text-gray-400 mt-1">
-              {directCheckout
-                ? "Save card or ACH and ship on a Bi-Weekly, Monthly, Quarterly, or Custom cadence."
-                : "Request Bi-Weekly, Monthly, Quarterly, or Custom cadence. We email you 1 week before every shipment so you can postpone."}
-            </div>
-          </button>
-        </div>
-        {fulfillment === "recurring" && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              {AUTO_DELIVERY_CADENCES.map((c) => (
+        <div className="card-dark space-y-4">
+          <h3 className="text-lg font-bold text-[var(--text-primary)]">1. Choose wire</h3>
+          {includeHorizontalWire && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {FAMILIES.map((option) => (
                 <button
-                  key={c.id}
+                  key={option.id}
                   type="button"
-                  onClick={() => setCadence(c.id)}
-                  className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3.5 py-2.5 text-sm ${
-                    cadence === c.id
-                      ? "border-[var(--green-accent)] bg-[var(--green-accent)] text-[var(--green-dark)]"
-                      : "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
-                  }`}
+                  onClick={() => setFamily(option.id)}
+                  className={`rounded-xl border p-3 text-left ${family === option.id ? "border-[#39FF14]" : "border-[#1F2937]"}`}
                 >
-                  {c.label}
+                  <div className="text-sm font-semibold text-white">{option.label}</div>
+                  <div className="text-xs text-gray-400 mt-1">{option.hint}</div>
                 </button>
               ))}
             </div>
-            {cadence === "custom" && (
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="input-label">Custom cadence (weeks)</label>
-                  <input
-                    className="input-field"
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={customWeeks}
-                    onChange={(e) => setCustomWeeks(Math.min(12, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
-                  />
-                </div>
-                <div>
-                  <label className="input-label">Quote note (optional)</label>
-                  <input className="input-field" placeholder="e.g. every 6 weeks" value={customCadence} onChange={(e) => setCustomCadence(e.target.value)} />
-                </div>
+          )}
+          {(!includeHorizontalWire || family === "single-loop") && (
+            <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
+          )}
+          {includeHorizontalWire && family === "stump" && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {STUMP_SPOOLS.map((spool) => (
+                <button
+                  key={spool.id}
+                  type="button"
+                  onClick={() => addLine(spool.id, 1)}
+                  className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+                >
+                  <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{spool.id}</div>
+                  <div className="text-sm font-semibold text-white mt-1">{spool.name}</div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    {spool.finish} · {spool.gauge} ga · about {spool.weightLb.toLocaleString()} lb spool
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+          {includeHorizontalWire && family === "box" && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {BOX_WIRE.map((box) => (
+                <button
+                  key={box.id}
+                  type="button"
+                  onClick={() => addLine(box.id, 1)}
+                  className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+                >
+                  <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{box.id}</div>
+                  <div className="text-sm font-semibold text-white mt-1">{box.name}</div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    {box.finish} · {box.gauge} ga · {box.weightLb} lb box
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="lg:hidden">{renderCartRail("quote-cart")}</div>
+
+        <div className="card-dark space-y-4">
+          <h3 className="text-lg font-bold text-white">2. One-time or recurring delivery</h3>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <button type="button" onClick={() => setFulfillment("one_time")} className={`rounded-xl border p-4 text-left ${fulfillment === "one_time" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
+              <div className="text-white font-semibold">One-time order</div>
+              <div className="text-xs text-gray-400 mt-1">
+                {directCheckout
+                  ? "Pay now with card or ACH Direct Debit. Stripe collects shipping, phone, and optional company name."
+                  : "Tell us the bundle, spool, or box quantity. We confirm the delivered total, including LTL freight, before payment."}
               </div>
-            )}
-            <p className="text-xs text-gray-400 leading-relaxed">
-              {directCheckout ? AUTO_DELIVERY_COPY.checkoutReminder : AUTO_DELIVERY_COPY.reminder}
-            </p>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              {directCheckout ? AUTO_DELIVERY_COPY.checkoutPaymentReady : AUTO_DELIVERY_COPY.paymentReady}
-            </p>
-          </div>
-        )}
-        <p className="text-xs text-gray-400 leading-relaxed">{directCheckout ? FREIGHT_CHECKOUT_NOTE : LTL_FREIGHT_QUOTE_COPY}</p>
-        {canCheckout && (
-          <>
-            <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
-            {status === "error" && <p className="text-sm text-red-400">{message}</p>}
-            <button
-              type="button"
-              onClick={startCheckout}
-              disabled={status === "checkout" || selected.length === 0}
-              className="btn-primary w-full justify-center disabled:opacity-60"
-            >
-              {status === "checkout" ? "Starting checkout..." : fulfillment === "recurring" ? "Start auto-delivery checkout" : "Checkout with card or ACH"}
             </button>
-          </>
-        )}
+            <button type="button" onClick={() => setFulfillment("recurring")} className={`rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
+              <div className="text-white font-semibold">Recurring auto-delivery</div>
+              <div className="text-xs text-gray-400 mt-1">
+                {directCheckout
+                  ? "Save card or ACH and ship on a Bi-Weekly, Monthly, Quarterly, or Custom cadence."
+                  : "Request Bi-Weekly, Monthly, Quarterly, or Custom cadence. We email you 1 week before every shipment so you can postpone."}
+              </div>
+            </button>
+          </div>
+          {fulfillment === "recurring" && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                {AUTO_DELIVERY_CADENCES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCadence(c.id)}
+                    className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border px-3.5 py-2.5 text-sm ${
+                      cadence === c.id
+                        ? "border-[var(--green-accent)] bg-[var(--green-accent)] text-[var(--green-dark)]"
+                        : "border-[var(--border-default)] bg-[var(--bg-primary)] text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              {cadence === "custom" && (
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="input-label">Custom cadence (weeks)</label>
+                    <input
+                      className="input-field"
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={customWeeks}
+                      onChange={(e) => setCustomWeeks(Math.min(12, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
+                    />
+                  </div>
+                  <div>
+                    <label className="input-label">Quote note (optional)</label>
+                    <input className="input-field" placeholder="e.g. every 6 weeks" value={customCadence} onChange={(e) => setCustomCadence(e.target.value)} />
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-gray-400 leading-relaxed">
+                {directCheckout ? AUTO_DELIVERY_COPY.checkoutReminder : AUTO_DELIVERY_COPY.reminder}
+              </p>
+              <p className="text-xs text-gray-500 leading-relaxed">
+                {directCheckout ? AUTO_DELIVERY_COPY.checkoutPaymentReady : AUTO_DELIVERY_COPY.paymentReady}
+              </p>
+            </div>
+          )}
+          <p className="text-xs text-gray-400 leading-relaxed">{directCheckout ? FREIGHT_CHECKOUT_NOTE : LTL_FREIGHT_QUOTE_COPY}</p>
+          {canCheckout && (
+            <>
+              <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
+              {status === "error" && <p className="text-sm text-red-400">{message}</p>}
+              <button
+                type="button"
+                onClick={startCheckout}
+                disabled={status === "checkout" || selected.length === 0}
+                className="btn-primary w-full justify-center disabled:opacity-60"
+              >
+                {status === "checkout" ? "Starting checkout..." : fulfillment === "recurring" ? "Start auto-delivery checkout" : "Checkout with card or ACH"}
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="card-dark space-y-4 overflow-visible">
+          <h3 className="text-lg font-bold text-white">
+            {directCheckout ? "3. Request a quote instead" : "3. Where it ships"}
+          </h3>
+          <p className="text-sm text-gray-400">
+            {directCheckout
+              ? "Use this path for custom freight, stump wire, box wire, multi-pallet quotes, or if you want Bandit Wire to confirm the delivered total before you pay."
+              : "Share the street address, whether you have a loading dock or need liftgate delivery, and your email and company. We quote exact delivered freight so the total is clear before you pay."}
+          </p>
+          {quoteFields}
+          {submitHelper && (
+            <p className="text-sm text-[#39FF14]" role="status">
+              {submitHelper}
+            </p>
+          )}
+          {status === "error" && message && (
+            <p className="text-sm text-red-400">{message}</p>
+          )}
+          <button
+            type="submit"
+            disabled={status === "loading" || status === "success"}
+            className={`${directCheckout ? "btn-secondary" : "btn-primary"} w-full justify-center disabled:opacity-60`}
+          >
+            {status === "loading" || status === "success" ? "Sending..." : directCheckout ? "Request Quote" : QUOTE_CTA_LABEL}
+          </button>
+        </div>
       </div>
 
-      <div className="card-dark space-y-4 overflow-visible">
-        <h3 className="text-lg font-bold text-white">
-          {directCheckout ? "3. Request a quote instead" : "3. Where it ships"}
-        </h3>
-        <p className="text-sm text-gray-400">
-          {directCheckout
-            ? "Use this path for custom freight, stump wire, box wire, multi-pallet quotes, or if you want Bandit Wire to confirm the delivered total before you pay."
-            : "Share the shipping ZIP, whether you have a commercial dock or need a liftgate, and your email and company. We quote exact delivered freight so the total is clear before you pay."}
-        </p>
-        {quoteFields}
-        {status === "error" && !directCheckout && <p className="text-sm text-red-400">{message}</p>}
-        <button type="submit" disabled={status === "loading" || status === "success" || selected.length === 0} className={`${directCheckout ? "btn-secondary" : "btn-primary"} w-full justify-center disabled:opacity-60`}>
-          {status === "loading" || status === "success" ? "Sending..." : directCheckout ? "Request Quote" : QUOTE_CTA_LABEL}
-        </button>
-      </div>
+      <aside className="hidden lg:block lg:sticky lg:top-24">{renderCartRail("quote-cart-desktop")}</aside>
     </form>
   );
 }

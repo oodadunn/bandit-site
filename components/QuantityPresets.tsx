@@ -7,17 +7,19 @@ export default function QuantityPresets({
   product,
   quantity,
   onSelect,
+  compact = false,
 }: {
   product: WireSku;
   quantity: number;
   onSelect: (quantity: number) => void;
+  compact?: boolean;
 }) {
   const presets = quantityPresetsForSku(product);
   const nudge = palletUnlockNudge(product, quantity);
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+      <div className={compact ? "grid grid-cols-1 gap-2" : "grid grid-cols-1 gap-2 sm:flex sm:flex-wrap"}>
         {presets.map((preset) => {
           const active = quantity === preset.quantity;
           return (

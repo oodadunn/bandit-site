@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckCircle2, Mail, Phone } from "lucide-react";
+import { CheckCircle2, CreditCard, FileCheck, Mail, Phone, Truck } from "lucide-react";
 import CoverImage from "@/components/CoverImage";
 import CreateAccountCard from "@/components/CreateAccountCard";
 import { BRAND } from "@/lib/brand";
@@ -16,21 +16,29 @@ import {
   type QuoteConfirmation,
 } from "@/lib/quote-confirmation";
 
-const NEXT_STEPS = [
+const NEXT_STEPS: Array<{
+  step: string;
+  title: string;
+  body: string;
+  icon: ReactNode;
+}> = [
   {
     step: "1",
     title: "We lock in exact LTL freight to your site",
     body: "We confirm carrier pricing for delivery to your loading dock, or liftgate delivery if you do not have a dock or forklift.",
+    icon: <Truck size={24} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     step: "2",
     title: "We email your freight-included delivered quote",
     body: "You receive the delivered total and a Sales Order for quick online e-signature.",
+    icon: <FileCheck size={24} strokeWidth={1.75} aria-hidden="true" />,
   },
   {
     step: "3",
     title: "Pay by ACH or card once approved",
     body: "After you approve and pay, we release the shipment and send carrier tracking.",
+    icon: <CreditCard size={24} strokeWidth={1.75} aria-hidden="true" />,
   },
 ];
 
@@ -54,7 +62,7 @@ export default function QuoteThankYou({ fallbackReference }: { fallbackReference
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">
-      <div className="container-site max-w-5xl">
+      <div className="container-site max-w-6xl">
         <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-8 items-start mb-8">
           <div>
             <p className="badge-green mb-4">Quote request received</p>
@@ -171,11 +179,16 @@ export default function QuoteThankYou({ fallbackReference }: { fallbackReference
 
         <section className="mb-8">
           <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">What Happens Next</h2>
-          <ol className="grid gap-4">
+          <ol className="grid gap-4 md:grid-cols-3">
             {NEXT_STEPS.map((item) => (
-              <li key={item.step} className="card-dark flex gap-4 items-start">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--green-accent)] text-[var(--green-dark)] font-black">
-                  {item.step}
+              <li key={item.step} className="card-dark flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--green-bg)] text-[var(--green-accent)]">
+                    {item.icon}
+                  </span>
+                  <span className="inline-flex rounded-full bg-[var(--green-accent)] px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[var(--green-dark)]">
+                    Step {item.step}
+                  </span>
                 </div>
                 <div>
                   <h3 className="font-semibold text-[var(--text-primary)]">{item.title}</h3>

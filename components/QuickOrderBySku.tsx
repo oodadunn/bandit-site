@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import QuantityPresets from "@/components/QuantityPresets";
 import { getWireSku } from "@/lib/wire-catalog";
-import { clampBundleQuantity, formatUsdFromCents, MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
+import { clampBundleQuantity, formatBundleUnitRates, formatUsdFromCents, MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
 
 export default function QuickOrderBySku() {
   const [text, setText] = useState("1414GV250, 5");
@@ -66,8 +66,11 @@ export default function QuickOrderBySku() {
             <div key={line.product.sku} className="space-y-2 border-b border-white/5 pb-3">
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-mono text-white">{line.quantity} × {line.product.sku}</span>
-                <span className="text-gray-300">
+                <span className="text-gray-300 text-right">
                   {formatUsdFromCents(line.quote.unitAmountCents)} / bundle · {formatUsdFromCents(line.quote.lineTotalCents)}
+                  <span className="block text-xs text-gray-500">
+                    {formatBundleUnitRates(line.quote.unitAmountCents, line.product.weightLb, line.product.tiesPerBundle)}
+                  </span>
                 </span>
               </div>
               <QuantityPresets

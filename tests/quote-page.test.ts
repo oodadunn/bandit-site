@@ -19,6 +19,10 @@ const QUOTE_THANK_YOU_VIEW = readFileSync(new URL("../components/QuoteThankYou.t
 const WIRE_ORDER = readFileSync(new URL("../app/wire/order/page.tsx", import.meta.url), "utf8");
 const STUMP_PAGE = readFileSync(new URL("../app/wire/stump/page.tsx", import.meta.url), "utf8");
 const ADDRESS_AUTOFILL = readFileSync(new URL("../components/AddressAutofill.tsx", import.meta.url), "utf8");
+const ADDRESS_FIELDS = readFileSync(new URL("../components/UsAddressFields.tsx", import.meta.url), "utf8");
+const QUOTE_FORM = readFileSync(new URL("../components/QuoteForm.tsx", import.meta.url), "utf8");
+const SITE_SURVEY = readFileSync(new URL("../app/site-survey/page.tsx", import.meta.url), "utf8");
+const REORDER_PAGE = readFileSync(new URL("../app/reorder/page.tsx", import.meta.url), "utf8");
 
 const FORBIDDEN = [
   /jason@oodaloli\.com/i,
@@ -78,18 +82,31 @@ describe("/quote Order-to-Cash wiring", () => {
   });
 
   it("puts street address above city, state, and ZIP and wires Mapbox autocomplete", () => {
-    const streetAt = QUOTE_BUILDER.indexOf("Street Address");
-    const cityAt = QUOTE_BUILDER.indexOf('directCheckout ? "City *" : "City"');
-    const stateAt = QUOTE_BUILDER.indexOf('directCheckout ? "State *" : "State"');
-    const zipAt = QUOTE_BUILDER.indexOf("Shipping ZIP *");
-    const balerAt = QUOTE_BUILDER.indexOf("Baler make");
-    assert.ok(streetAt > 0 && cityAt > streetAt && stateAt > cityAt && zipAt > stateAt && balerAt > zipAt);
-    assert.match(QUOTE_BUILDER, /sm:grid-cols-3 gap-4/);
-    assert.match(QUOTE_BUILDER, /AddressAutofill/);
-    assert.match(QUOTE_BUILDER, /fillMode="street"/);
+    const streetAt = ADDRESS_FIELDS.indexOf("Street Address");
+    const cityAt = ADDRESS_FIELDS.indexOf("cityLabel = \"City\"");
+    const stateAt = ADDRESS_FIELDS.indexOf("stateLabel = \"State\"");
+    const zipAt = ADDRESS_FIELDS.indexOf("zipLabel = \"ZIP\"");
+    assert.ok(streetAt > 0 && cityAt > 0 && stateAt > cityAt && zipAt > stateAt);
+    assert.match(ADDRESS_FIELDS, /sm:grid-cols-3 gap-4/);
+    assert.match(ADDRESS_FIELDS, /AddressAutofill/);
+    assert.match(ADDRESS_FIELDS, /fillMode="street"/);
+    assert.match(QUOTE_BUILDER, /UsAddressFields/);
+    assert.match(QUOTE_BUILDER, /zipLabel="Shipping ZIP"/);
+    assert.match(QUOTE_FORM, /UsAddressFields/);
+    assert.match(SITE_SURVEY, /UsAddressFields/);
+    assert.match(REORDER_PAGE, /restoreLastOrder/);
     assert.match(ADDRESS_AUTOFILL, /NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN|getMapboxAccessToken/);
     assert.match(ADDRESS_AUTOFILL, /country", "US"/);
     assert.match(ADDRESS_AUTOFILL, /address,place/);
+  });
+
+  it("keeps a sticky desktop cart rail and a nowrap quantity stepper", () => {
+    assert.match(QUOTE_BUILDER, /lg:sticky lg:top-24/);
+    assert.match(QUOTE_BUILDER, /lg:grid-cols-\[minmax\(0,1fr\)_minmax\(300px,360px\)\]/);
+    assert.match(QUOTE_BUILDER, /QuantityStepper/);
+    assert.match(QUOTE_BUILDER, /Add at least one wire SKU to your cart to request a quote|quoteSubmitIssues/);
+    const stepper = readFileSync(new URL("../components/QuantityStepper.tsx", import.meta.url), "utf8");
+    assert.match(stepper, /flex-nowrap/);
   });
 
   it("sends successful quote requests to a full-length thank-you page", () => {
@@ -99,6 +116,12 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.match(QUOTE_THANK_YOU_VIEW, /Thanks for Your Quote Request/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Request Summary/);
     assert.match(QUOTE_THANK_YOU_VIEW, /What Happens Next/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /md:grid-cols-3/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Step \{item\.step\}|Step 1/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Truck/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /FileCheck/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /CreditCard/);
+    assert.doesNotMatch(QUOTE_THANK_YOU_VIEW, /FreightDockIcon|QuoteSignatureIcon|PaymentTrackingIcon/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Submit Another Quote/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Browse Single-Loop Wire/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Back to Home/);

@@ -548,7 +548,7 @@ export async function listWireQuotesForUser(request: NextRequest) {
     await linkWireOrdersToCustomer(user.id, user.email);
     const sb = getSupabaseAdmin();
     const columns =
-      "id, created_at, status, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, equipment_make, equipment_model, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
+      "id, created_at, status, customer_name, company, email, phone, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, receiving_access, equipment_make, equipment_model, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
     const [{ data: accountOrders }, { data: emailOrders }] = await Promise.all([
       sb.from("wire_orders").select(columns).eq("customer_id", user.id),
       sb.from("wire_orders").select(columns).eq("email", user.email.toLowerCase()),

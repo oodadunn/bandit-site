@@ -53,7 +53,7 @@ export function ActiveLinePrice({
     ? formatBundleUnitRates(quote.unitAmountCents, quote.weightLb, tiesPerBundle)
     : "";
   return (
-    <div className="text-right">
+    <div className="text-left">
       <div className="text-sm text-white font-semibold">{formatUsdFromCents(quote.unitAmountCents)} / bundle</div>
       {unitRates ? <div className="text-xs text-[var(--text-secondary)]">{unitRates}</div> : null}
       <div className="text-xs text-gray-500">
