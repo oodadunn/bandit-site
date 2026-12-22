@@ -317,6 +317,7 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
   from: string;
   replyTo: string;
 } {
+  const trackingHref = order.tracking_url?.trim() || null;
   const subject = `Bandit Wire shipment update${order.sales_order_number ? ` · ${order.sales_order_number}` : ""}`;
   const text = [
     `Hi ${order.customer_name || order.company || "there"},`,
@@ -325,6 +326,8 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
     order.sales_order_number ? `Sales Order: ${order.sales_order_number}` : null,
     order.carrier_name ? `Carrier: ${order.carrier_name}` : null,
     order.pro_bol_number ? `PRO / BOL: ${order.pro_bol_number}` : null,
+    trackingHref ? `Track shipment: ${trackingHref}` : null,
+    order.pickup_date ? `Ship date: ${order.pickup_date}` : null,
     order.estimated_delivery_date ? `Estimated delivery: ${order.estimated_delivery_date}` : null,
     `Ship to: ${shipTo(order)}`,
     "",
@@ -332,6 +335,7 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
     "",
     "Bandit Wire LLC",
     "Nationwide delivery",
+    "857-422-6348",
   ]
     .filter(Boolean)
     .join("\n");
@@ -339,9 +343,13 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
   const html = wrapEmailHtml(
     "Your order is on the way",
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
-     <p>Your Bandit Wire order has shipped. Tracking details are below.</p>`,
+     <p>Your Bandit Wire order has shipped. Tracking details are below.</p>
+     ${
+       trackingHref
+         ? `<p><a href="${escapeHtml(trackingHref)}" style="color:#15803D;font-weight:700;">Track this shipment</a></p>`
+         : ""
+     }`,
     {
-      productImage: EMAIL_IMAGE_BOUQUET,
       items: order.items,
       cards: [
         {
@@ -350,12 +358,14 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
             { label: "Sales Order", value: order.sales_order_number },
             { label: "Carrier", value: order.carrier_name },
             { label: "PRO / BOL", value: order.pro_bol_number },
-            { label: "Pickup", value: order.pickup_date },
+            { label: "Tracking", value: trackingHref },
+            { label: "Ship date", value: order.pickup_date },
             { label: "ETA", value: order.estimated_delivery_date },
             { label: "Ship to", value: shipTo(order) },
           ],
         },
       ],
+      cta: trackingHref ? { href: trackingHref, label: "Track this shipment" } : null,
     }
   );
   assertCustomerSafe(text, html);

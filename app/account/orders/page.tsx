@@ -11,6 +11,8 @@ type Order = {
   id: string;
   created_at: string;
   status?: string;
+  ops_status?: string | null;
+  sales_order_number?: string | null;
   customer_name?: string | null;
   company?: string | null;
   email?: string | null;
@@ -20,8 +22,32 @@ type Order = {
   delivery_state?: string | null;
   delivery_zip?: string | null;
   receiving_access?: string | null;
+  carrier_name?: string | null;
+  pro_bol_number?: string | null;
+  tracking_url?: string | null;
+  pickup_date?: string | null;
+  estimated_delivery_date?: string | null;
+  delivered_at?: string | null;
+  shipped_notified_at?: string | null;
+  sales_order_signed_at?: string | null;
+  paid_at?: string | null;
   wire_order_items?: { product_id: string; quantity: number; product_name?: string }[];
 };
+
+function timelineSteps(order: Order): Array<{ label: string; done: boolean; detail?: string | null }> {
+  const shipped = Boolean(order.carrier_name || order.pro_bol_number || order.ops_status === "in_transit" || order.shipped_notified_at);
+  return [
+    { label: "Quote requested", done: true, detail: new Date(order.created_at).toLocaleDateString() },
+    { label: "Sales Order signed", done: Boolean(order.sales_order_signed_at) },
+    { label: "Paid", done: Boolean(order.paid_at || order.ops_status === "paid" || shipped || order.delivered_at) },
+    {
+      label: "Shipped",
+      done: shipped,
+      detail: [order.carrier_name, order.pro_bol_number, order.pickup_date].filter(Boolean).join(" · ") || null,
+    },
+    { label: "Delivered", done: Boolean(order.delivered_at || order.ops_status === "delivered"), detail: order.delivered_at ? order.delivered_at.slice(0, 10) : null },
+  ];
+}
 
 export default function AccountOrdersPage() {
   const router = useRouter();
@@ -108,12 +134,32 @@ export default function AccountOrdersPage() {
           {(orders ?? []).map((order) => (
             <div key={order.id} className="card-dark">
               <div className="text-xs text-gray-500 mb-1">{new Date(order.created_at).toLocaleString()}</div>
-              <div className="text-white font-mono text-sm mb-2">{order.id}</div>
+              <div className="text-white font-mono text-sm mb-2">{order.sales_order_number || order.id}</div>
               <ul className="text-sm text-gray-400">
                 {(order.wire_order_items ?? []).map((item, i) => (
-                  <li key={i}>{item.quantity} × {item.product_id}</li>
+                  <li key={i}>{item.quantity} × {item.product_name || item.product_id}</li>
                 ))}
               </ul>
+              {(order.carrier_name || order.pro_bol_number) && (
+                <div className="mt-3 rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300">
+                  <p className="font-semibold text-white">Shipment</p>
+                  {order.carrier_name ? <p>Carrier: {order.carrier_name}</p> : null}
+                  {order.pro_bol_number ? <p>PRO / tracking: {order.pro_bol_number}</p> : null}
+                  {order.tracking_url ? (
+                    <a href={order.tracking_url} target="_blank" rel="noreferrer" className="font-semibold text-[#39FF14] underline">
+                      Track this shipment
+                    </a>
+                  ) : null}
+                </div>
+              )}
+              <ol className="mt-3 space-y-1 text-xs text-gray-400">
+                {timelineSteps(order).map((step) => (
+                  <li key={step.label} className={step.done ? "text-[#39FF14]" : ""}>
+                    {step.done ? "●" : "○"} {step.label}
+                    {step.detail ? ` · ${step.detail}` : ""}
+                  </li>
+                ))}
+              </ol>
               {(order.delivery_address || order.delivery_zip) && (
                 <p className="text-xs text-gray-500 mt-2">
                   {[order.delivery_address, order.delivery_city, order.delivery_state, order.delivery_zip]

@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
             ...body,
             lead_id: leadRow.id,
             account_id: convert?.account_id,
-            source: "banditrecycling.com",
+            source: "banditwire.com",
             site: "banditwire.com",
             timestamp: new Date().toISOString(),
           }),

@@ -112,6 +112,10 @@ export type WireOpsOrder = {
   shipped_notified_at: string | null;
   delivered_notified_at: string | null;
   logistics_notes: string | null;
+  tracking_url: string | null;
+  vendor_tracking_token: string | null;
+  vendor_tracking_token_expires_at: string | null;
+  archived_at: string | null;
   attio_deal_id: string | null;
   items: WireOrderItemRecord[];
 };
@@ -184,9 +188,20 @@ export type QuoteOpsSeed = {
   }>;
 };
 
+export type WireOrderActivity = {
+  id: string;
+  order_id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  detail: string | null;
+  metadata: Record<string, unknown>;
+};
+
 type MemoryDb = {
   orders: WireOpsOrder[];
   sequences: Record<number, number>;
+  activity: WireOrderActivity[];
   forceMemory: boolean;
 };
 
@@ -194,7 +209,7 @@ const globalStore = globalThis as typeof globalThis & { __banditOrderToCash?: Me
 
 function memoryDb(): MemoryDb {
   if (!globalStore.__banditOrderToCash) {
-    globalStore.__banditOrderToCash = { orders: [], sequences: {}, forceMemory: false };
+    globalStore.__banditOrderToCash = { orders: [], sequences: {}, activity: [], forceMemory: false };
   }
   return globalStore.__banditOrderToCash;
 }
@@ -411,6 +426,12 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     shipped_notified_at: row.shipped_notified_at ? String(row.shipped_notified_at) : null,
     delivered_notified_at: row.delivered_notified_at ? String(row.delivered_notified_at) : null,
     logistics_notes: row.logistics_notes == null ? null : String(row.logistics_notes),
+    tracking_url: row.tracking_url == null ? null : String(row.tracking_url),
+    vendor_tracking_token: row.vendor_tracking_token == null ? null : String(row.vendor_tracking_token),
+    vendor_tracking_token_expires_at: row.vendor_tracking_token_expires_at
+      ? String(row.vendor_tracking_token_expires_at)
+      : null,
+    archived_at: row.archived_at ? String(row.archived_at) : null,
     attio_deal_id: row.attio_deal_id == null ? null : String(row.attio_deal_id),
     items,
   };
@@ -516,15 +537,27 @@ export async function getOpsOrderByPaymentIntentId(paymentIntentId: string): Pro
   return mapOrder(data as Record<string, unknown>, items);
 }
 
-export async function listOpsOrders(status?: string | null): Promise<WireOpsOrder[]> {
+export async function listOpsOrders(
+  status?: string | null,
+  options?: { archived?: "exclude" | "only" | "include" }
+): Promise<WireOpsOrder[]> {
+  const archived = options?.archived ?? "exclude";
+  const matchesArchive = (order: WireOpsOrder) => {
+    if (archived === "include") return true;
+    if (archived === "only") return Boolean(order.archived_at);
+    return !order.archived_at;
+  };
   const client = db();
   if (!client) {
     return memoryDb()
       .orders.filter((order) => (status && isOpsStatus(status) ? order.ops_status === status : true))
+      .filter(matchesArchive)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
   let query = client.from("wire_orders").select("*").order("created_at", { ascending: false });
   if (status && isOpsStatus(status)) query = query.eq("ops_status", status);
+  if (archived === "exclude") query = query.is("archived_at", null);
+  if (archived === "only") query = query.not("archived_at", "is", null);
   const { data, error } = await query;
   if (error) throw error;
   const orders: WireOpsOrder[] = [];
@@ -533,6 +566,101 @@ export async function listOpsOrders(status?: string | null): Promise<WireOpsOrde
     orders.push(mapOrder(row as Record<string, unknown>, items));
   }
   return orders;
+}
+
+export async function getOpsOrderByVendorTrackingToken(token: string): Promise<WireOpsOrder | null> {
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+  const client = db();
+  if (!client) return memoryDb().orders.find((order) => order.vendor_tracking_token === trimmed) ?? null;
+  const { data, error } = await client.from("wire_orders").select("*").eq("vendor_tracking_token", trimmed).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const items = await loadItems(client, String(data.id));
+  return mapOrder(data as Record<string, unknown>, items);
+}
+
+export async function writeOpsOrderState(id: string, patch: OpsOrderPatch): Promise<WireOpsOrder> {
+  const existing = await getOpsOrder(id);
+  if (!existing) throw new Error("Order not found.");
+  const next: WireOpsOrder = {
+    ...existing,
+    ...patch,
+    ops_status: patch.ops_status ?? existing.ops_status,
+    updated_at: new Date().toISOString(),
+    items: existing.items,
+  };
+  const client = db();
+  if (!client) {
+    const store = memoryDb();
+    const index = store.orders.findIndex((order) => order.id === existing.id);
+    if (index >= 0) store.orders[index] = next;
+    return next;
+  }
+  const { items: _items, id: _id, created_at: _created, attio_deal_id: _deal, ...rest } = next;
+  const { error } = await client.from("wire_orders").update(rest).eq("id", existing.id);
+  if (error) throw error;
+  return (await getOpsOrder(existing.id)) ?? next;
+}
+
+export async function appendOpsOrderActivity(
+  orderId: string,
+  input: { actor?: string; action: string; detail?: string | null; metadata?: Record<string, unknown> }
+): Promise<WireOrderActivity> {
+  const entry: WireOrderActivity = {
+    id: randomUUID(),
+    order_id: orderId,
+    created_at: new Date().toISOString(),
+    actor: input.actor?.trim() || "system",
+    action: input.action,
+    detail: input.detail ?? null,
+    metadata: input.metadata ?? {},
+  };
+  const client = db();
+  if (!client) {
+    memoryDb().activity.unshift(entry);
+    return entry;
+  }
+  const { error } = await client.from("wire_order_activity").insert({
+    id: entry.id,
+    order_id: entry.order_id,
+    created_at: entry.created_at,
+    actor: entry.actor,
+    action: entry.action,
+    detail: entry.detail,
+    metadata: entry.metadata,
+  });
+  if (error) {
+    console.error("wire order activity insert failed", error);
+  }
+  return entry;
+}
+
+export async function listOpsOrderActivity(orderId: string): Promise<WireOrderActivity[]> {
+  const client = db();
+  if (!client) {
+    return memoryDb()
+      .activity.filter((row) => row.order_id === orderId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  const { data, error } = await client
+    .from("wire_order_activity")
+    .select("*")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("wire order activity list failed", error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    order_id: String(row.order_id),
+    created_at: String(row.created_at),
+    actor: String(row.actor ?? "system"),
+    action: String(row.action ?? ""),
+    detail: row.detail == null ? null : String(row.detail),
+    metadata: row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : {},
+  }));
 }
 
 async function allocateSalesOrderNumber(year: number): Promise<string> {
@@ -615,6 +743,10 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     shipped_notified_at: null,
     delivered_notified_at: null,
     logistics_notes: null,
+    tracking_url: null,
+    vendor_tracking_token: null,
+    vendor_tracking_token_expires_at: null,
+    archived_at: null,
     attio_deal_id: null,
     items: seed.items.map((item) => ({
       id: randomUUID(),
@@ -824,11 +956,67 @@ export async function signSalesOrder(
 }
 
 export function summarizeOpsOrders(orders: WireOpsOrder[]) {
+  const active = orders.filter((order) => !order.archived_at);
   return {
-    quoteRequested: orders.filter((order) => order.ops_status === "quote_requested").length,
-    awaitingVendor: orders.filter((order) => order.ops_status === "vendor_freight_requested").length,
-    awaitingCustomer: orders.filter((order) => order.ops_status === "vendor_quoted" || order.ops_status === "customer_quoted").length,
-    signedUnpaid: orders.filter((order) => order.ops_status === "sales_order_signed" || order.ops_status === "po_issued").length,
-    inTransit: orders.filter((order) => order.ops_status === "in_transit" || order.ops_status === "paid").length,
+    quoteRequested: active.filter((order) => order.ops_status === "quote_requested").length,
+    awaitingVendor: active.filter((order) => order.ops_status === "vendor_freight_requested").length,
+    awaitingCustomer: active.filter((order) => order.ops_status === "vendor_quoted" || order.ops_status === "customer_quoted").length,
+    signedUnpaid: active.filter((order) => order.ops_status === "sales_order_signed" || order.ops_status === "po_issued").length,
+    inTransit: active.filter((order) => order.ops_status === "in_transit" || order.ops_status === "paid").length,
   };
+}
+
+export function salesOrderIsPaid(order: {
+  paid_at?: string | null;
+  ops_status?: string | null;
+  stripe_payment_status?: string | null;
+}): boolean {
+  return Boolean(order.paid_at) || order.ops_status === "paid" || order.stripe_payment_status === "paid";
+}
+
+export async function reviseSalesOrder(id: string, reason?: string | null): Promise<WireOpsOrder> {
+  const order = await getOpsOrder(id);
+  if (!order) throw new Error("Order not found.");
+  if (salesOrderIsPaid(order) || ["in_transit", "delivered", "vendor_paid"].includes(order.ops_status)) {
+    throw new Error("This Sales Order is already paid or in fulfillment. Voiding it requires a refund workflow first.");
+  }
+  const nextStatus: OpsStatus = order.vendor_delivered_cost_cents != null ? "vendor_quoted" : "quote_requested";
+  const revised = await writeOpsOrderState(order.id, {
+    sales_order_signed_by_name: null,
+    sales_order_signed_by_title: null,
+    sales_order_signed_at: null,
+    sales_order_signature_ip: null,
+    customer_quote_sent_at: null,
+    stripe_invoice_id: null,
+    stripe_invoice_url: null,
+    stripe_payment_intent_id: null,
+    stripe_payment_status: null,
+    stripe_payment_method_type: null,
+    ops_status: nextStatus,
+  });
+  await appendOpsOrderActivity(order.id, {
+    actor: "admin",
+    action: "sales_order_revised",
+    detail: reason?.trim() || "Sales Order voided and reset for re-issue.",
+    metadata: {
+      previous_status: order.ops_status,
+      previous_signed_at: order.sales_order_signed_at,
+      sales_order_number: order.sales_order_number,
+    },
+  });
+  return revised;
+}
+
+export async function setOpsOrderArchived(id: string, archived: boolean): Promise<WireOpsOrder> {
+  const order = await getOpsOrder(id);
+  if (!order) throw new Error("Order not found.");
+  const updated = await writeOpsOrderState(order.id, {
+    archived_at: archived ? new Date().toISOString() : null,
+  });
+  await appendOpsOrderActivity(order.id, {
+    actor: "admin",
+    action: archived ? "order_archived" : "order_unarchived",
+    detail: archived ? "Order archived from the active Order-to-Cash list." : "Order restored to the active list.",
+  });
+  return updated;
 }

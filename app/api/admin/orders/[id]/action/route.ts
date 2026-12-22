@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { sendEmail } from "@/lib/email";
 import {
+  appendOpsOrderActivity,
   ensureSalesOrderIdentity,
   getOpsOrder,
   recordVendorQuote,
+  reviseSalesOrder,
+  setOpsOrderArchived,
   updateOpsOrder,
 } from "@/lib/order-to-cash";
+import { ensureVendorTrackingToken, vendorTrackingUrl } from "@/lib/vendor-tracking-link";
 import {
   buildCustomerDeliveredQuoteEmail,
   buildDeliveredConfirmationEmail,
@@ -235,10 +239,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         vendor_purchase_order_id: priced.id,
         ops_status: "po_issued",
       });
+      const withToken = await ensureVendorTrackingToken(updated.id);
+      await appendOpsOrderActivity(order.id, {
+        actor: "admin",
+        action: "vendor_po_created",
+        detail: `Draft PO ${priced.po_number} created.`,
+      });
       return NextResponse.json({
         ok: true,
-        order: updated,
+        order: withToken,
         purchaseOrder: priced,
+        trackingLink: withToken.vendor_tracking_token ? vendorTrackingUrl(withToken.vendor_tracking_token) : null,
         redirect: "/admin/purchase-orders",
       });
     }
@@ -256,7 +267,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
           typeof body.estimated_delivery_date === "string" ? body.estimated_delivery_date : order.estimated_delivery_date,
         delivered_at: deliveredAt,
         logistics_notes: typeof body.logistics_notes === "string" ? body.logistics_notes : order.logistics_notes,
+        tracking_url: typeof body.tracking_url === "string" ? body.tracking_url : order.tracking_url,
         ops_status: deliveredAt ? "delivered" : body.pro_bol_number || body.carrier_name ? "in_transit" : order.ops_status,
+      });
+      await appendOpsOrderActivity(order.id, {
+        actor: "admin",
+        action: "tracking_saved",
+        detail: [updated.carrier_name, updated.pro_bol_number].filter(Boolean).join(" · ") || "Tracking updated.",
       });
       if (updated.ops_status === "delivered" && order.ops_status !== "delivered") {
         await syncOpsOrderDealBestEffort(updated, "delivered");
@@ -286,6 +303,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       const updated = await updateOpsOrder(order.id, {
         shipped_notified_at: new Date().toISOString(),
         ops_status: "in_transit",
+      });
+      await appendOpsOrderActivity(order.id, {
+        actor: "admin",
+        action: "shipped_email_sent",
+        detail: "Customer Order Shipped email sent.",
       });
       await syncOpsOrderDealBestEffort(updated, "shipped");
       return NextResponse.json({ ok: true, order: updated });
@@ -318,6 +340,25 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (action === "mark_vendor_paid") {
       const updated = await updateOpsOrder(order.id, { ops_status: "vendor_paid" });
       return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "revise_sales_order") {
+      const updated = await reviseSalesOrder(order.id, typeof body.reason === "string" ? body.reason : null);
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "archive_order" || action === "unarchive_order") {
+      const updated = await setOpsOrderArchived(order.id, action === "archive_order");
+      return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "ensure_tracking_link") {
+      const updated = await ensureVendorTrackingToken(order.id);
+      return NextResponse.json({
+        ok: true,
+        order: updated,
+        trackingLink: updated.vendor_tracking_token ? vendorTrackingUrl(updated.vendor_tracking_token) : null,
+      });
     }
 
     return NextResponse.json({ ok: false, error: "Unknown action." }, { status: 400 });

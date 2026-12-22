@@ -61,7 +61,18 @@ type Order = {
   estimated_delivery_date: string | null;
   delivered_at: string | null;
   logistics_notes: string | null;
+  tracking_url?: string | null;
+  vendor_tracking_token?: string | null;
+  archived_at?: string | null;
   items: Item[];
+};
+
+type Activity = {
+  id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  detail: string | null;
 };
 
 type Vendor = { id: string; name: string; email: string | null; contact_name?: string | null };
@@ -190,7 +201,12 @@ export default function OrdersClient() {
   const [eta, setEta] = useState("");
   const [deliveredAt, setDeliveredAt] = useState("");
   const [logisticsNotes, setLogisticsNotes] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [trackingLink, setTrackingLink] = useState("");
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
   const [copiedVendorId, setCopiedVendorId] = useState<string | null>(null);
+  const [copiedTracking, setCopiedTracking] = useState(false);
   const [winnerBanner, setWinnerBanner] = useState("");
   const { confirm, dialog } = useConfirmDialog();
 
@@ -226,7 +242,7 @@ export default function OrdersClient() {
   async function load() {
     setLoading(true);
     setError("");
-    const res = await fetch("/api/admin/orders", { credentials: "include" });
+    const res = await fetch(`/api/admin/orders${showArchived ? "?archived=1" : ""}`, { credentials: "include" });
     if (res.status === 401) {
       window.location.href = "/admin";
       return;
@@ -245,7 +261,9 @@ export default function OrdersClient() {
 
   useEffect(() => {
     void load();
-  }, []);
+    // Reload when the archive filter changes. load reads showArchived from closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showArchived]);
 
   useEffect(() => {
     if (!selected) return;
@@ -264,6 +282,7 @@ export default function OrdersClient() {
     setEta(selected.estimated_delivery_date || "");
     setDeliveredAt(selected.delivered_at ? selected.delivered_at.slice(0, 10) : "");
     setLogisticsNotes(selected.logistics_notes || "");
+    setTrackingUrl(selected.tracking_url || "");
 
     const controller = new AbortController();
     let cancelled = false;
@@ -273,6 +292,8 @@ export default function OrdersClient() {
         if (cancelled || !data.ok) return;
         setFreightSubject(data.freightDraft?.subject || "");
         setFreightBody(data.freightDraft?.text || "");
+        setTrackingLink(data.trackingLink || "");
+        setActivity((data.activity || []) as Activity[]);
         const nextRfqs = (data.rfqs || []) as VendorRfq[];
         setRfqs(nextRfqs);
         setRfqDrafts(
@@ -423,6 +444,13 @@ export default function OrdersClient() {
             <Link href="/admin/purchase-orders" className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               Purchase orders
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowArchived((current) => !current)}
+              className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white"
+            >
+              {showArchived ? "Show active orders" : "Show archived"}
+            </button>
             <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               <RefreshCw size={15} /> Refresh
             </button>
@@ -894,6 +922,35 @@ export default function OrdersClient() {
                     >
                       Save pricing changes
                     </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          const paid = Boolean(selected.paid_at || selected.ops_status === "paid" || selected.stripe_payment_status === "paid");
+                          if (!(await confirmOutbound({
+                            title: "Revise / Void & Re-issue",
+                            description: paid
+                              ? "This Sales Order is already paid. Voiding it is blocked until a refund is handled."
+                              : "Void the current Sales Order signature and quote send so you can update pricing and re-send the Sales Order link.",
+                            confirmLabel: paid ? "Cannot void paid order" : "Void and re-issue",
+                          }))) return;
+                          if (paid) return;
+                          void runAction("revise_sales_order", { reason: "Admin revised Sales Order for re-issue." });
+                        })();
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Revise / Void & Re-issue
+                    </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => void runAction(selected.archived_at ? "unarchive_order" : "archive_order")}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {selected.archived_at ? "Unarchive" : "Archive"}
+                    </button>
                   </div>
                 </section>
               )}
@@ -904,6 +961,31 @@ export default function OrdersClient() {
                   <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
                   <p className="text-sm text-gray-400">Payment: {paymentStatusLabel(selected)}</p>
                   <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+                      onClick={() => {
+                        void (async () => {
+                          let link = trackingLink;
+                          if (!link) {
+                            const ok = await runAction("ensure_tracking_link");
+                            if (!ok) return;
+                            const detail = await fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" }).then((res) => res.json());
+                            link = detail.trackingLink || "";
+                            setTrackingLink(link);
+                          }
+                          if (!link) return;
+                          await navigator.clipboard.writeText(link);
+                          setCopiedTracking(true);
+                          window.setTimeout(() => setCopiedTracking(false), 2000);
+                        })();
+                      }}
+                    >
+                      {copiedTracking ? "Copied tracking link" : "Copy vendor tracking link"}
+                    </button>
+                    {trackingLink ? <span className="break-all text-xs text-gray-400">{trackingLink}</span> : null}
+                  </div>
                   {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -935,14 +1017,48 @@ export default function OrdersClient() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-sm">Carrier<input className="input-field mt-1 text-sm" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
                     <label className="text-sm">PRO / BOL<input className="input-field mt-1 text-sm" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
+                    <label className="text-sm sm:col-span-2">Tracking URL<input className="input-field mt-1 text-sm" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://" /></label>
                     <label className="text-sm">Pickup date<input type="date" className="input-field mt-1 text-sm" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
                     <label className="text-sm">ETA<input type="date" className="input-field mt-1 text-sm" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
                     <label className="text-sm">Delivered date<input type="date" className="input-field mt-1 text-sm" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
                   </div>
                   <textarea className="input-field text-sm" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
                   {selected.customer_notes && <p className="text-sm text-gray-400">Customer notes: {selected.customer_notes}</p>}
+                  {activity.length ? (
+                    <div className="space-y-2 rounded-lg border border-white/10 p-3">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">Order activity</p>
+                      {activity.slice(0, 8).map((entry) => (
+                        <p key={entry.id} className="text-xs text-[var(--text-secondary)]">
+                          {new Date(entry.created_at).toLocaleString()} · {entry.actor} · {entry.action}
+                          {entry.detail ? ` — ${entry.detail}` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
-                    <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                    <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes, tracking_url: trackingUrl })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                    <button
+                      type="button"
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+                      onClick={() => {
+                        void (async () => {
+                          let link = trackingLink;
+                          if (!link) {
+                            const ok = await runAction("ensure_tracking_link");
+                            if (!ok) return;
+                            const detail = await fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" }).then((res) => res.json());
+                            link = detail.trackingLink || "";
+                            setTrackingLink(link);
+                          }
+                          if (!link) return;
+                          await navigator.clipboard.writeText(link);
+                          setCopiedTracking(true);
+                          window.setTimeout(() => setCopiedTracking(false), 2000);
+                        })();
+                      }}
+                    >
+                      {copiedTracking ? "Copied tracking link" : "Copy vendor tracking link"}
+                    </button>
                     <button
                       disabled={busy}
                       type="button"

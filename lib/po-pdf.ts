@@ -3,8 +3,11 @@
  * Uses pdf-lib only — no headless Chrome — so it runs on Vercel serverless.
  * Vendor costs appear on this document because it is an internal/vendor artifact.
  */
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { readFile } from "fs/promises";
+import path from "path";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { BRAND } from "@/lib/brand";
+import { SALES_ORDER_LOGO_FILE } from "@/lib/sales-order-brand";
 import { formatUsdFromCents } from "@/lib/pricing";
 import type { PurchaseOrderRecord, PurchaseOrderLineItem, PurchaseOrderShipTo } from "@/lib/purchase-orders";
 
@@ -99,28 +102,38 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
 
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  let logo: PDFImage | null = null;
+  try {
+    logo = await pdfDoc.embedPng(await readFile(path.join(process.cwd(), SALES_ORDER_LOGO_FILE)));
+  } catch (error) {
+    console.error("Purchase order PDF logo embed failed", error);
+  }
 
   let page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = PAGE_HEIGHT - 36;
 
   const drawHeader = (target: PDFPage, continued = false) => {
     target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 78, width: PAGE_WIDTH, height: 78, color: GREEN_DARK });
+    const textX = logo ? MARGIN + 52 : MARGIN;
+    if (logo) {
+      target.drawImage(logo, { x: MARGIN, y: PAGE_HEIGHT - 66, width: 44, height: 44 });
+    }
     target.drawText("BANDIT WIRE LLC", {
-      x: MARGIN,
+      x: textX,
       y: PAGE_HEIGHT - 36,
       size: 18,
       font: fontBold,
       color: WHITE,
     });
     target.drawText(BANDIT_PO_ADDRESS, {
-      x: MARGIN,
+      x: textX,
       y: PAGE_HEIGHT - 52,
       size: 8,
       font,
       color: WHITE,
     });
-    target.drawText(`${BRAND.email}  ·  ${BRAND.domain}`, {
-      x: MARGIN,
+    target.drawText(`${BRAND.email}  ·  ${BRAND.phoneDisplay}  ·  ${BRAND.domain}`, {
+      x: textX,
       y: PAGE_HEIGHT - 64,
       size: 8,
       font,
@@ -294,7 +307,7 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     font,
     color: BLACK,
   });
-  page.drawText(`${BRAND.legalName}  ·  ${BANDIT_PO_ADDRESS}  ·  ${BRAND.email}`, {
+  page.drawText(`${BRAND.legalName}  ·  ${BANDIT_PO_ADDRESS}  ·  ${BRAND.email}  ·  ${BRAND.phoneDisplay}`, {
     x: MARGIN + 10,
     y: 46,
     size: 8,
