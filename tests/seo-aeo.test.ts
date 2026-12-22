@@ -6,7 +6,6 @@ import { BRAND } from "../lib/brand";
 import { GUIDES } from "../lib/education";
 import {
   chooseWireHowToJsonLd,
-  localBusinessJsonLd,
   organizationJsonLd,
   productOfferJsonLd,
 } from "../lib/jsonld";
@@ -16,6 +15,11 @@ const PUBLIC_SURFACES = [
   "app/llms-full.txt/route.ts",
   "app/llm-info/page.tsx",
   "app/layout.tsx",
+  "app/page.tsx",
+  "app/contact/page.tsx",
+  "app/about/page.tsx",
+  "components/Footer.tsx",
+  "lib/brand.ts",
   "lib/jsonld.ts",
   "lib/oem-compatibility.ts",
   "lib/education.ts",
@@ -28,6 +32,10 @@ const FORBIDDEN = [
   /margin percentage/i,
   /\$\/lb/i,
   /per lb/i,
+  /Hattiesburg/i,
+  /Woodland Hills/i,
+  /jason@oodaloli\.com/i,
+  /601-447-7987/,
 ];
 
 describe("technical SEO and agentic search files", () => {
@@ -62,7 +70,8 @@ describe("technical SEO and agentic search files", () => {
     const llms = readFileSync(new URL("../app/llms.txt/route.ts", import.meta.url), "utf8");
     const full = readFileSync(new URL("../app/llms-full.txt/route.ts", import.meta.url), "utf8");
     for (const source of [llms, full]) {
-      assert.match(source, /Hattiesburg/);
+      assert.match(source, /Ships Nationwide from Regional Warehouses/);
+      assert.doesNotMatch(source, /Hattiesburg/i);
       assert.match(source, /5-bundle minimum/);
       assert.match(source, /before freight/);
       assert.match(source, /freight-included quote/);
@@ -89,13 +98,15 @@ describe("technical SEO and agentic search files", () => {
 });
 
 describe("JSON-LD helpers", () => {
-  it("emits Organization and LocalBusiness records for Hattiesburg", () => {
+  it("emits a nationwide Organization record without a city or street address", () => {
     const org = organizationJsonLd();
-    const local = localBusinessJsonLd();
+    const serialized = JSON.stringify(org);
     assert.equal(org["@type"], "Organization");
-    assert.equal(local["@type"], "LocalBusiness");
-    assert.equal(local.address.addressLocality, "Hattiesburg");
-    assert.equal(local.address.addressRegion, "MS");
+    assert.equal(org.areaServed, "United States");
+    assert.equal(org.address.addressCountry, "US");
+    assert.equal("streetAddress" in org.address, false);
+    assert.equal("addressLocality" in org.address, false);
+    assert.doesNotMatch(serialized, /Hattiesburg|Woodland Hills|39402/i);
     assert.equal(org.url, "https://www.banditwire.com");
   });
 

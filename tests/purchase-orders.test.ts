@@ -13,7 +13,7 @@ import {
   resetPurchaseOrderStoreForTests,
   type VendorCostSnapshot,
 } from "../lib/purchase-orders";
-import { generatePurchaseOrderPdf } from "../lib/po-pdf";
+import { BANDIT_PO_ADDRESS, generatePurchaseOrderPdf } from "../lib/po-pdf";
 import { getWireSku } from "../lib/wire-catalog";
 
 const COSTS: VendorCostSnapshot = {
@@ -88,7 +88,7 @@ describe("idempotent purchase order creation", () => {
     const first = await createPurchaseOrder({
       items: [{ sku: "1414GV250", quantity: 5 }],
       stripe_session_id: "cs_test_123",
-      ship_to: { name: "Pat Buyer", city: "Hattiesburg", state: "MS" },
+      ship_to: { name: "Pat Buyer", city: "Atlanta", state: "GA" },
     });
     const retry = await createPurchaseOrder({
       items: [{ sku: "1414GV250", quantity: 5 }],
@@ -138,9 +138,9 @@ describe("purchase order PDF", () => {
         name: "Pat Buyer",
         company: "Pine Belt Recycling",
         line1: "100 Main St",
-        city: "Hattiesburg",
-        state: "MS",
-        postal_code: "39401",
+        city: "Atlanta",
+        state: "GA",
+        postal_code: "30303",
         phone: "601-555-0100",
       },
     });
@@ -148,6 +148,8 @@ describe("purchase order PDF", () => {
     const header = Buffer.from(pdf.slice(0, 5)).toString("utf8");
     assert.equal(header, "%PDF-");
     assert.ok(pdf.byteLength > 500);
+    assert.equal(BANDIT_PO_ADDRESS, "Ships Nationwide from Regional Warehouses");
+    assert.doesNotMatch(BANDIT_PO_ADDRESS, /Hattiesburg|Woodland Hills|39402/i);
   });
 });
 

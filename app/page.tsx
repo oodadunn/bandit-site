@@ -11,7 +11,7 @@ import { isDirectCheckoutEnabled, QUOTE_CTA_LABEL } from "@/lib/direct-checkout"
 export const metadata: Metadata = {
   title: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
   description:
-    "Shop galvanized single-loop bale ties by gauge, length, or baler size. Quick reorder and auto-delivery for existing customers. Bandit Wire LLC, Hattiesburg, MS.",
+    "Shop galvanized single-loop bale ties by gauge, length, or baler size. Quick reorder and auto-delivery for existing customers. Bandit Wire LLC. Ships Nationwide from Regional Warehouses.",
   alternates: { canonical: "/" },
 };
 

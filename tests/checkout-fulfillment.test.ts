@@ -41,9 +41,9 @@ function checkoutSession(overrides: Partial<Stripe.Checkout.Session> = {}): Stri
         name: "Pat Buyer",
         address: {
           line1: "100 Main St",
-          city: "Hattiesburg",
-          state: "MS",
-          postal_code: "39401",
+          city: "Atlanta",
+          state: "GA",
+          postal_code: "30303",
           country: "US",
         },
       },

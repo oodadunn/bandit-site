@@ -96,7 +96,7 @@ export default function Footer() {
               <li>
                 <div className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
                   <MapPin size={14} className="mt-0.5 shrink-0" />
-                  <span>Hattiesburg, MS<br />Nationwide delivery</span>
+                  <span>{BRAND.fulfillment}</span>
                 </div>
               </li>
             </ul>
