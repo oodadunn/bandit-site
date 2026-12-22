@@ -17,11 +17,12 @@ export function GET() {
   const marathonLines = MARATHON_VERTICALS.map((row) => `- ${formatOemVerticalLine(row)}`).join("\n");
 
   const body = `# Bandit Wire
-> Bandit Wire LLC is a Hattiesburg, Mississippi supplier of galvanized single-loop bale ties and horizontal baler wire. Canonical site: ${BRAND.siteUrl}. Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
+> Bandit Wire LLC is a nationwide supplier of galvanized single-loop bale ties and horizontal baler wire. Ships Nationwide from Regional Warehouses. Canonical site: ${BRAND.siteUrl}. Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
 
 ## Company
 - Legal name: ${BRAND.legalName}
-- Location: Hattiesburg, Mississippi
+- Location: Ships Nationwide from Regional Warehouses
+- Service area: United States
 - Website: ${BRAND.siteUrl}
 - Email: ${BRAND.email}
 - Phone: ${BRAND.phoneDisplay}

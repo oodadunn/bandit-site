@@ -12,12 +12,9 @@ export const BRAND = {
   phoneDisplay: "857-422-6348",
   phoneTel: "+18574226348",
   tagline: "Single-loop bale ties, stump wire, and recurring delivery.",
-  city: "Hattiesburg",
-  region: "MS",
-  regionName: "Mississippi",
   country: "US",
-  streetAddress: "607 Woodland Hills Drive",
-  postalCode: "39402",
+  serviceArea: "United States",
+  fulfillment: "Ships Nationwide from Regional Warehouses",
 } as const;
 
 export const CONTACT = {

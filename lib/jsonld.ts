@@ -11,14 +11,10 @@ export function organizationJsonLd() {
     url: BRAND.siteUrl,
     telephone: BRAND.phoneTel,
     email: BRAND.email,
-    areaServed: "United States",
+    areaServed: BRAND.serviceArea,
     logo: `${BRAND.siteUrl}/bandit-circle.png`,
     address: {
       "@type": "PostalAddress",
-      streetAddress: BRAND.streetAddress,
-      addressLocality: BRAND.city,
-      addressRegion: BRAND.region,
-      postalCode: BRAND.postalCode,
       addressCountry: BRAND.country,
     },
     contactPoint: {
@@ -29,30 +25,6 @@ export function organizationJsonLd() {
       areaServed: "US",
       availableLanguage: "English",
     },
-  };
-}
-
-export function localBusinessJsonLd() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    "@id": `${BRAND.siteUrl}/#localbusiness`,
-    name: BRAND.legalName,
-    image: `${BRAND.siteUrl}/bandit-circle.png`,
-    url: BRAND.siteUrl,
-    telephone: BRAND.phoneTel,
-    email: BRAND.email,
-    priceRange: "$$",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: BRAND.streetAddress,
-      addressLocality: BRAND.city,
-      addressRegion: BRAND.region,
-      postalCode: BRAND.postalCode,
-      addressCountry: BRAND.country,
-    },
-    areaServed: "United States",
-    parentOrganization: { "@id": `${BRAND.siteUrl}/#organization` },
   };
 }
 

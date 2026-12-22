@@ -8,7 +8,7 @@ import { BRAND } from "@/lib/brand";
 import { formatUsdFromCents } from "@/lib/pricing";
 import type { PurchaseOrderRecord, PurchaseOrderLineItem, PurchaseOrderShipTo } from "@/lib/purchase-orders";
 
-export const BANDIT_PO_ADDRESS = "607 Woodland Hills Drive, Hattiesburg, MS 39402";
+export const BANDIT_PO_ADDRESS = BRAND.fulfillment;
 
 const GREEN = rgb(0.086, 0.639, 0.290);
 const GREEN_DARK = rgb(0.067, 0.369, 0.176);

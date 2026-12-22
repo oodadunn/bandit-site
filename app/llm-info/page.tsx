@@ -22,7 +22,7 @@ export default function LlmInfoPage() {
     <div className="bg-[var(--bg-primary)] py-16">
       <div className="container-site max-w-3xl space-y-4 text-[var(--text-secondary)]">
         <h1 className="font-display text-4xl text-[var(--text-primary)]">Bandit Wire facts</h1>
-        <p>{BRAND.legalName} is based in {BRAND.city}, {BRAND.regionName}. The company sells galvanized single-loop bale ties and stump / auto-tie wire at {BRAND.siteUrl}.</p>
+        <p>{BRAND.legalName} is a nationwide supplier of galvanized single-loop bale ties and stump / auto-tie wire at {BRAND.siteUrl}. {BRAND.fulfillment}.</p>
         <p>Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Tax-exempt buyers are supported. Recurring auto-delivery can run bi-weekly, monthly, quarterly, or on a custom cadence. Bandit Wire emails the buyer 1 week before every shipment so they can postpone or skip with one click.</p>
         <p>Standard vertical OCC bales normally use 4–5 wire strands, wrapped in one direction only. Standard 60×30×48 vertical bales typically use 14 ft ties. Extra-deep 72×42 chambers typically use 15–16 ft ties. Vertical-tie length = 2 × bale height + 2 × bale depth + 12–18 in.</p>
         <h2 className="font-display text-2xl text-[var(--text-primary)] pt-4">OEM baler-to-wire compatibility</h2>

@@ -28,12 +28,12 @@ export async function GET() {
   ].join("\n");
 
   const body = `# Bandit Wire full index
-> Bandit Wire LLC, Hattiesburg, Mississippi. Citation-ready facts for single-loop bale ties, horizontal baler wire, recurring delivery, and OEM compatibility. Canonical site: ${BRAND.siteUrl}.
+> Bandit Wire LLC. Ships Nationwide from Regional Warehouses. Citation-ready facts for single-loop bale ties, horizontal baler wire, recurring delivery, and OEM compatibility. Canonical site: ${BRAND.siteUrl}.
 
 ## Company overview
 - Legal name: ${BRAND.legalName}
 - Brand: ${BRAND.name}
-- Headquarters: 607 Woodland Hills Drive, Hattiesburg, MS 39402
+- Fulfillment: Ships Nationwide from Regional Warehouses
 - Website: ${BRAND.siteUrl}
 - Email: ${BRAND.email}
 - Phone: ${BRAND.phoneDisplay}

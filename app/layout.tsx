@@ -10,7 +10,7 @@ import { BRAND } from "@/lib/brand";
 import RetailPricingProvider from "@/components/RetailPricingProvider";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { getFallbackRetailSnapshot } from "@/lib/pricing";
-import { localBusinessJsonLd, organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
 
 const barlow = Barlow({
   subsets: ["latin"],
@@ -72,10 +72,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <script
               type="application/ld+json"
               dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
-            />
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
             />
             <script
               type="application/ld+json"
