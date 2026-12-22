@@ -89,7 +89,23 @@ export async function POST(req: NextRequest) {
         to: orderNotifyEmail(),
         subject: `Bandit Wire lead: ${body.company || body.name || "quote request"}`,
         text: notification.text,
-        html: wrapEmailHtml("Lead notification", `<pre style="white-space:pre-wrap;font-family:inherit;">${notification.text}</pre>`),
+        html: wrapEmailHtml("Lead notification", `<p>A new Bandit Wire lead is ready for follow-up.</p>`, {
+          cards: [
+            {
+              title: "Lead",
+              rows: [
+                { label: "Form", value: body.form_type || leadRow?.form_type || "service_quote" },
+                { label: "Customer", value: `${body.name || leadRow?.name || ""} <${body.email || leadRow?.email || ""}>` },
+                { label: "Company", value: body.company || leadRow?.company },
+                { label: "Phone", value: body.phone || leadRow?.phone },
+                { label: "Equipment", value: body.equipment_type || leadRow?.equipment_type },
+                { label: "Quantity", value: body.quantity || leadRow?.quantity },
+                { label: "Location", value: [body.city || leadRow?.city, body.state || leadRow?.state].filter(Boolean).join(", ") },
+                { label: "Notes", value: body.issue_description || leadRow?.issue_description },
+              ],
+            },
+          ],
+        }),
         tags: ["lead-request"],
       });
     } catch (error) {

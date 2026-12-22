@@ -56,9 +56,24 @@ export async function notifyAdminOfDraftPurchaseOrder(po: PurchaseOrderRecord): 
     text,
     html: wrapEmailHtml(
       `Draft PO ${po.po_number}`,
-      `<p>A vendor purchase order was created automatically after payment.</p>
-       <p><strong>${po.po_number}</strong><br/>Vendor: ${po.vendor_name}<br/>Terms: ${po.payment_terms}<br/>Vendor total: ${formatUsdFromCents(po.total_cents)}</p>
-       <p><a href="${adminUrl}" style="display:inline-block;background:#16A34A;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700;">Open AP tracker</a></p>`
+      `<p>A vendor purchase order is ready for review.</p>`,
+      {
+        items: po.line_items.map((item) => ({ sku: item.sku, name: item.description })),
+        cards: [
+          {
+            title: "Purchase order",
+            rows: [
+              { label: "PO", value: po.po_number },
+              { label: "Vendor", value: po.vendor_name },
+              { label: "Terms", value: po.payment_terms },
+              { label: "Due date", value: po.due_date },
+              { label: "Vendor total", value: `${formatUsdFromCents(po.total_cents)}${tbd ? " (TBD lines)" : ""}` },
+              { label: "Lines", value: po.line_items.map((item) => `${item.sku} × ${item.qty}`).join(", ") },
+            ],
+          },
+        ],
+        cta: { href: adminUrl, label: "Open AP tracker" },
+      }
     ),
     tags: ["purchase-order-draft"],
     attachments: [pdfAttachment(po, pdfBytes)],
@@ -99,11 +114,24 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
     html: wrapEmailHtml(
       `Purchase Order ${po.po_number}`,
       `<p>Please find Bandit Wire LLC purchase order <strong>${po.po_number}</strong> attached.</p>
-       <p>Payment terms: ${po.payment_terms}${po.due_date ? `<br/>Due date: ${po.due_date}` : ""}</p>
-       <p>Ship to the drop-ship customer listed on the PO and confirm receipt.</p>`
+       <p>Ship to the drop-ship customer listed on the PO and confirm receipt and the expected ship date.</p>`,
+      {
+        items: po.line_items.map((item) => ({ sku: item.sku, name: item.description })),
+        cards: [
+          {
+            title: "Purchase order",
+            rows: [
+              { label: "PO", value: po.po_number },
+              { label: "Payment terms", value: po.payment_terms },
+              { label: "Due date", value: po.due_date },
+            ],
+          },
+        ],
+      }
     ),
     tags: ["purchase-order-vendor"],
-    replyTo: "orders@banditwire.com",
+    from: "Jason Dunn <jason@banditwire.com>",
+    replyTo: "jason@banditwire.com",
     attachments: [pdfAttachment(po, pdfBytes)],
   });
 

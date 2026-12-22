@@ -57,6 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   noStore();
   const pathname = (await headers()).get("x-bandit-pathname") || "";
   const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
+  const hidePublicChrome = pathname.startsWith("/orders/so");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>
@@ -66,26 +67,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             __html: `(function(){try{var t=localStorage.getItem('bandit-theme');if(t!=='dark')document.documentElement.classList.add('light')}catch(e){document.documentElement.classList.add('light')}})();`,
           }}
         />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
-        />
+        {!hidePublicChrome && (
+          <>
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }}
+            />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd()) }}
+            />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd()) }}
+            />
+          </>
+        )}
       </head>
       <body className={`${barlow.className} antialiased`}>
         <RetailPricingProvider snapshot={retailSnapshot}>
-        <Nav />
-        <main className="pt-16">{children}</main>
-        <Footer />
+        {!hidePublicChrome && <Nav />}
+        <main className={hidePublicChrome ? "" : "pt-16"}>{children}</main>
+        {!hidePublicChrome && <Footer />}
         </RetailPricingProvider>
-        <div dangerouslySetInnerHTML={{ __html: '<elevenlabs-convai agent-id="agent_4701kndtkt4cer3tpb4333c9ytmc"></elevenlabs-convai>' }} />
+        {!hidePublicChrome && (
+          <div dangerouslySetInnerHTML={{ __html: '<elevenlabs-convai agent-id="agent_4701kndtkt4cer3tpb4333c9ytmc"></elevenlabs-convai>' }} />
+        )}
         <Script src="https://unpkg.com/@elevenlabs/convai-widget-embed" strategy="afterInteractive" />
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-4BHC1SFHYB"

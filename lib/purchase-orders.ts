@@ -699,6 +699,71 @@ export async function updatePurchaseOrder(id: string, patch: PurchaseOrderPatch)
   return mapOrder(data as Record<string, unknown>);
 }
 
+export async function applyQuotedVendorCosts(
+  id: string,
+  input: {
+    vendor_wire_cost_cents?: number | null;
+    vendor_freight_cost_cents?: number | null;
+    vendor_delivered_cost_cents?: number | null;
+  }
+): Promise<PurchaseOrderRecord> {
+  const existing = await getPurchaseOrder(id);
+  if (!existing) throw new Error("Purchase order not found.");
+  const freight = Math.max(0, Math.round(input.vendor_freight_cost_cents ?? existing.freight_cents ?? 0));
+  const delivered = input.vendor_delivered_cost_cents != null ? Math.max(0, Math.round(input.vendor_delivered_cost_cents)) : null;
+  const wire =
+    input.vendor_wire_cost_cents != null
+      ? Math.max(0, Math.round(input.vendor_wire_cost_cents))
+      : delivered != null
+        ? Math.max(0, delivered - freight)
+        : existing.subtotal_cents;
+  const qtyTotal = existing.line_items.reduce((sum, item) => sum + Math.max(0, item.qty), 0) || 1;
+  let allocated = 0;
+  const lineItems = existing.line_items.map((item, index) => {
+    const share =
+      index === existing.line_items.length - 1
+        ? Math.max(0, wire - allocated)
+        : Math.round((wire * Math.max(0, item.qty)) / qtyTotal);
+    allocated += share;
+    const unit = item.qty > 0 ? Math.round(share / item.qty) : share;
+    return {
+      ...item,
+      vendor_unit_cost_cents: unit,
+      line_total_cents: share,
+      cost_tbd: share === 0,
+    };
+  });
+  const next: PurchaseOrderRecord = {
+    ...existing,
+    line_items: lineItems,
+    subtotal_cents: wire,
+    freight_cents: freight,
+    total_cents: wire + freight,
+    updated_at: new Date().toISOString(),
+  };
+  const client = db();
+  if (!client) {
+    const store = memoryDb();
+    const index = store.orders.findIndex((order) => order.id === existing.id);
+    if (index >= 0) store.orders[index] = next;
+    return next;
+  }
+  const { data, error } = await client
+    .from("vendor_purchase_orders")
+    .update({
+      line_items: next.line_items,
+      subtotal_cents: next.subtotal_cents,
+      freight_cents: next.freight_cents,
+      total_cents: next.total_cents,
+      updated_at: next.updated_at,
+    })
+    .eq("id", existing.id)
+    .select("*")
+    .single();
+  if (error) throw error;
+  return mapOrder(data as Record<string, unknown>);
+}
+
 export function parseCheckoutMetadataItems(metadata: Record<string, string> | null | undefined): Array<{
   sku: string;
   quantity: number;

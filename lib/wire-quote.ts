@@ -8,6 +8,9 @@ import { syncLeadToAttio } from "@/lib/attio";
 import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
 import { buildQuoteNotificationEmail } from "@/lib/order-emails";
 import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
+import { isOrderOpsDbConfigured, updateOpsOrder, upsertOpsFromQuote } from "@/lib/order-to-cash";
+import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
+import { randomUUID } from "crypto";
 
 export type QuoteItemInput = { productId?: string; sku?: string; quantity?: number };
 
@@ -97,7 +100,12 @@ export function buildCustomerQuoteConfirmationEmail(input: {
   fulfillment: string;
   cadence?: string | null;
   orderId: string | null;
-}): { subject: string; text: string; htmlBody: string } {
+}): {
+  subject: string;
+  text: string;
+  htmlBody: string;
+  cards: Array<{ title: string; rows: Array<{ label: string; value: string | null | undefined }> }>;
+} {
   const receiving = receivingAccessLabel(input.receiving);
   const lines = [
     `Hi ${input.customerName || input.company},`,
@@ -129,6 +137,26 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     subject: "Bandit Wire received your freight-included quote request",
     text,
     htmlBody,
+    cards: [
+      {
+        title: "Quote request",
+        rows: [
+          { label: "Company", value: input.company },
+          { label: "Ship-to ZIP", value: input.zip },
+          { label: "Receiving", value: receiving },
+          { label: "Fulfillment", value: input.fulfillment },
+          { label: "Cadence", value: input.cadence },
+          { label: "Request ID", value: input.orderId },
+        ],
+      },
+      {
+        title: "Wire",
+        rows: input.summary.split("\n").filter(Boolean).map((line, index) => ({
+          label: `Item ${index + 1}`,
+          value: line,
+        })),
+      },
+    ],
   };
 }
 
@@ -267,6 +295,50 @@ export async function submitWireQuote(
     }
   } else if (orderError) {
     console.error("wire order insert failed", orderError);
+    if (!isOrderOpsDbConfigured()) {
+      orderId = randomUUID();
+      createdAt = new Date().toISOString();
+    }
+  }
+
+  if (orderId) {
+    try {
+      const ops = await upsertOpsFromQuote({
+        orderId,
+        createdAt,
+        customer_name: customerName,
+        company,
+        email,
+        phone: body.phone?.trim() || null,
+        delivery_address: shipAddress,
+        delivery_city: shipCity,
+        delivery_state: shipState,
+        delivery_zip: zip,
+        receiving_access: receiving,
+        equipment_make: body.equipment_make?.trim() || null,
+        equipment_model: body.equipment_model?.trim() || null,
+        customer_notes: notes || null,
+        product_subtotal: productSubtotal,
+        items: normalizedItems.map(({ product, quantity, unitPrice, lineTotal }) => ({
+          product_id: product.id,
+          product_name: product.name,
+          gauge: product.gauge,
+          length_ft: product.lengthFt,
+          package_label: product.packageLabel,
+          unit_price: unitPrice ?? 0,
+          quantity,
+          line_total: lineTotal,
+        })),
+      });
+      const draft = buildVendorFreightRequestDraft(ops);
+      await updateOpsOrder(ops.id, {
+        vendor_freight_email_subject: draft.subject,
+        vendor_freight_email_body: draft.text,
+        ops_status: "quote_requested",
+      });
+    } catch (error) {
+      console.error("order-to-cash quote seed failed", error);
+    }
   }
 
   const summary = normalizedItems
@@ -348,7 +420,24 @@ export async function submitWireQuote(
       to: orderNotifyEmail(),
       subject: `Bandit Wire quote request: ${company || customerName}`,
       text: notification.text,
-      html: wrapEmailHtml("Quote request", `<pre style="white-space:pre-wrap;font-family:inherit;">${notification.text}</pre>`),
+      html: wrapEmailHtml("Quote request", `<p>A freight-included quote request is ready in Order-to-Cash.</p>`, {
+        items: normalizedItems.map(({ product }) => ({ sku: product.id, name: product.name, package_label: product.packageLabel })),
+        cards: [
+          {
+            title: "Request",
+            rows: [
+              { label: "Quote / order id", value: orderId ?? lead?.id ?? "pending" },
+              { label: "Customer", value: `${customerName} <${email}>` },
+              { label: "Company", value: company },
+              { label: "Phone", value: body.phone },
+              { label: "Ship to", value: [shipAddress, shipCity, shipState, zip].filter(Boolean).join(", ") },
+              { label: "Receiving", value: receivingNote },
+              { label: "Fulfillment", value: body.fulfillment ?? "one_time" },
+            ],
+          },
+        ],
+        cta: { href: `${process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.banditwire.com"}/admin/orders`, label: "Open Order-to-Cash" },
+      }),
       tags: ["quote-request"],
     });
   } catch (error) {
@@ -370,9 +459,13 @@ export async function submitWireQuote(
       to: email,
       subject: confirmation.subject,
       text: confirmation.text,
-      html: wrapEmailHtml("Quote request received", confirmation.htmlBody),
+      html: wrapEmailHtml("Quote request received", confirmation.htmlBody, {
+        items: normalizedItems.map(({ product }) => ({ sku: product.id, name: product.name, package_label: product.packageLabel })),
+        cards: confirmation.cards,
+      }),
       tags: ["quote-confirmation"],
-      replyTo: BRAND.email,
+      from: "Bandit Wire Orders <orders@banditwire.com>",
+      replyTo: "jason@banditwire.com",
     });
   } catch (error) {
     console.error("wire quote confirmation email failed", error);

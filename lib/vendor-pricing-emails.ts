@@ -11,7 +11,7 @@ import {
 } from "@/lib/vendor-pricing-line-items";
 import type { VendorProfile } from "@/lib/vendor-pricing-store";
 
-export const VENDOR_PRICING_REPLY_TO = "orders@banditwire.com";
+export const VENDOR_PRICING_REPLY_TO = "jason@banditwire.com";
 
 export type VendorEmailKind = "confirmation" | "clarifying" | "skipped";
 
