@@ -2,25 +2,46 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import {
   buildCompanyValues,
+  buildDealName,
+  buildDealNoteContent,
   buildOrderNoteContent,
   buildPersonValues,
   buildQuoteNoteContent,
+  dealIntentFromOpsStatus,
+  dealValueDollars,
   formatAttioMarkdownId,
   isFreemailDomain,
   isFreemailEmail,
+  matchDealStage,
   resetAttioMissingKeyWarning,
   resolveCompanyMatch,
   syncLeadToAttio,
   syncOrderToAttio,
+  syncWireOrderDealToAttio,
 } from "../lib/attio";
 import { parseTaxExemption } from "../lib/tax-exemption";
 
 const originalKey = process.env.ATTIO_API_KEY;
 const originalFetch = globalThis.fetch;
+const originalOwner = process.env.ATTIO_DEAL_OWNER;
+const originalInbound = process.env.ATTIO_DEAL_STAGE_INBOUND;
+const originalQuoted = process.env.ATTIO_DEAL_STAGE_QUOTED;
+const originalSigned = process.env.ATTIO_DEAL_STAGE_SIGNED;
+const originalWon = process.env.ATTIO_DEAL_STAGE_WON;
 
 afterEach(() => {
   if (originalKey === undefined) delete process.env.ATTIO_API_KEY;
   else process.env.ATTIO_API_KEY = originalKey;
+  if (originalOwner === undefined) delete process.env.ATTIO_DEAL_OWNER;
+  else process.env.ATTIO_DEAL_OWNER = originalOwner;
+  if (originalInbound === undefined) delete process.env.ATTIO_DEAL_STAGE_INBOUND;
+  else process.env.ATTIO_DEAL_STAGE_INBOUND = originalInbound;
+  if (originalQuoted === undefined) delete process.env.ATTIO_DEAL_STAGE_QUOTED;
+  else process.env.ATTIO_DEAL_STAGE_QUOTED = originalQuoted;
+  if (originalSigned === undefined) delete process.env.ATTIO_DEAL_STAGE_SIGNED;
+  else process.env.ATTIO_DEAL_STAGE_SIGNED = originalSigned;
+  if (originalWon === undefined) delete process.env.ATTIO_DEAL_STAGE_WON;
+  else process.env.ATTIO_DEAL_STAGE_WON = originalWon;
   globalThis.fetch = originalFetch;
   resetAttioMissingKeyWarning();
 });
@@ -165,5 +186,230 @@ describe("Attio graceful no-op", () => {
     assert.equal(order.skipped, true);
     assert.equal(lead.skipped, true);
     assert.equal(called, 0);
+  });
+
+  it("skips deal sync and does not call the API when ATTIO_API_KEY is absent", async () => {
+    delete process.env.ATTIO_API_KEY;
+    let called = 0;
+    globalThis.fetch = (async () => {
+      called += 1;
+      throw new Error("Attio should not be called");
+    }) as typeof fetch;
+
+    const deal = await syncWireOrderDealToAttio({
+      orderId: "11111111-1111-1111-1111-111111111111",
+      companyName: "Acme Recycling",
+      customerName: "Pat Buyer",
+      email: "pat@acmerecycling.com",
+      productSubtotal: 480,
+      opsStatus: "quote_requested",
+    });
+
+    assert.equal(deal.skipped, true);
+    assert.equal(deal.dealId, null);
+    assert.equal(called, 0);
+  });
+});
+
+const WORKSPACE_STAGES = [
+  { id: "stage_lead", title: "Lead" },
+  { id: "stage_progress", title: "In Progress" },
+  { id: "stage_won", title: "Won 🎉", celebrationEnabled: true },
+  { id: "stage_lost", title: "Lost" },
+];
+
+describe("Attio deal naming, value, and stage mapping", () => {
+  it("names deals from the sales order number or a short quote id", () => {
+    assert.equal(buildDealName("SO-2026-0007", "Acme Recycling"), "SO-2026-0007 — Acme Recycling");
+    assert.equal(
+      buildDealName(null, "Acme Recycling", "11111111-1111-1111-1111-111111111111"),
+      "Quote 11111111 — Acme Recycling"
+    );
+  });
+
+  it("uses the wire subtotal first and the delivered total once it is set", () => {
+    assert.equal(dealValueDollars({ productSubtotal: 480.5 }), 480.5);
+    assert.equal(dealValueDollars({ productSubtotal: 480.5, deliveredTotalCents: 125000 }), 1250);
+  });
+
+  it("maps Order-to-Cash statuses onto workspace deal stages without requiring exact names", () => {
+    assert.equal(dealIntentFromOpsStatus("quote_requested"), "inbound");
+    assert.equal(dealIntentFromOpsStatus("customer_quoted"), "quoted");
+    assert.equal(dealIntentFromOpsStatus("sales_order_signed"), "signed");
+    assert.equal(dealIntentFromOpsStatus("paid"), "won");
+    assert.equal(dealIntentFromOpsStatus("in_transit"), "won");
+    assert.equal(dealIntentFromOpsStatus("delivered"), "won");
+
+    assert.equal(matchDealStage(WORKSPACE_STAGES, "inbound")?.title, "Lead");
+    assert.equal(matchDealStage(WORKSPACE_STAGES, "quoted")?.title, "In Progress");
+    assert.equal(matchDealStage(WORKSPACE_STAGES, "signed")?.title, "In Progress");
+    assert.equal(matchDealStage(WORKSPACE_STAGES, "won")?.title, "Won 🎉");
+    assert.equal(matchDealStage([{ id: "a", title: "New" }, { id: "b", title: "Proposal" }, { id: "c", title: "Closed Won" }], "quoted")?.title, "Proposal");
+    assert.equal(matchDealStage(WORKSPACE_STAGES, "inbound", "In Progress")?.title, "In Progress");
+  });
+
+  it("keeps e-sign, payment, and shipment notes free of vendor cost language", () => {
+    const note = buildDealNoteContent(
+      {
+        orderId: "11111111-1111-1111-1111-111111111111",
+        salesOrderNumber: "SO-2026-0007",
+        companyName: "Acme Recycling",
+        customerName: "Pat Buyer",
+        deliveredTotalCents: 125000,
+        signerName: "Pat Buyer",
+        signerTitle: "Plant Manager",
+        carrierName: "XPO",
+        proBolNumber: "PRO-99",
+      },
+      "shipped"
+    );
+    assert.match(note, /SO-2026-0007/);
+    assert.match(note, /XPO/);
+    assert.match(note, /PRO-99/);
+    assert.match(note, /\$1250\.00/);
+    assert.doesNotMatch(note, /American Baling|wholesale|25%\s*margin|\/lb/i);
+  });
+});
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("Attio deal upsert", () => {
+  it("upserts company and person, creates a deal in the inbound stage, and returns the deal id", async () => {
+    process.env.ATTIO_API_KEY = "test-attio-key";
+    process.env.ATTIO_DEAL_OWNER = "owner@banditwire.com";
+    const calls: Array<{ url: string; method: string; body: unknown }> = [];
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = String(init?.method || "GET");
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      calls.push({ url, method, body });
+
+      if (url.includes("/objects/companies/records")) {
+        return jsonResponse({ data: { id: { record_id: "comp_1" } } });
+      }
+      if (url.includes("/objects/people/records")) {
+        return jsonResponse({ data: { id: { record_id: "person_1" } } });
+      }
+      if (url.includes("/objects/deals/attributes/stage/statuses")) {
+        return jsonResponse({
+          data: WORKSPACE_STAGES.map((stage) => ({
+            id: { status_id: stage.id },
+            title: stage.title,
+            celebration_enabled: Boolean(stage.celebrationEnabled),
+          })),
+        });
+      }
+      if (url.includes("/objects/deals/records/query")) {
+        return jsonResponse({ data: [] });
+      }
+      if (url.endsWith("/objects/deals/records") && method === "POST") {
+        return jsonResponse({ data: { id: { record_id: "deal_1" } } });
+      }
+      throw new Error(`Unexpected Attio call ${method} ${url}`);
+    }) as typeof fetch;
+
+    const result = await syncWireOrderDealToAttio({
+      orderId: "11111111-1111-1111-1111-111111111111",
+      companyName: "Acme Recycling",
+      customerName: "Pat Buyer",
+      email: "pat@acmerecycling.com",
+      phone: "601-555-0100",
+      productSubtotal: 480,
+      opsStatus: "quote_requested",
+    });
+
+    assert.equal(result.skipped, false);
+    assert.equal(result.companyId, "comp_1");
+    assert.equal(result.personId, "person_1");
+    assert.equal(result.dealId, "deal_1");
+    assert.equal(result.stage, "Lead");
+
+    const create = calls.find((call) => call.url.endsWith("/objects/deals/records") && call.method === "POST");
+    assert.ok(create);
+    const values = (create?.body as { data: { values: Record<string, unknown> } }).data.values;
+    assert.equal(values.name, "Quote 11111111 — Acme Recycling");
+    assert.equal(values.stage, "Lead");
+    assert.equal(values.value, 480);
+    assert.equal(values.owner, "owner@banditwire.com");
+    assert.deepEqual(values.associated_company, { target_object: "companies", target_record_id: "comp_1" });
+    assert.deepEqual(values.associated_people, [{ target_object: "people", target_record_id: "person_1" }]);
+    assert.equal(JSON.stringify(calls).includes("test-attio-key"), false);
+  });
+
+  it("updates an existing deal value and stage, and writes a payment note", async () => {
+    process.env.ATTIO_API_KEY = "test-attio-key";
+    process.env.ATTIO_DEAL_OWNER = "owner@banditwire.com";
+    const calls: Array<{ url: string; method: string; body: unknown }> = [];
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = String(init?.method || "GET");
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      calls.push({ url, method, body });
+
+      if (url.includes("/objects/companies/records") || url.includes("/objects/people/records")) {
+        return jsonResponse({ data: { id: { record_id: url.includes("people") ? "person_1" : "comp_1" } } });
+      }
+      if (url.includes("/objects/deals/attributes/stage/statuses")) {
+        return jsonResponse({
+          data: WORKSPACE_STAGES.map((stage) => ({
+            id: { status_id: stage.id },
+            title: stage.title,
+            celebration_enabled: Boolean(stage.celebrationEnabled),
+          })),
+        });
+      }
+      if (url.includes("/objects/deals/records/deal_1") && method === "PATCH") {
+        return jsonResponse({ data: { id: { record_id: "deal_1" } } });
+      }
+      if (url.endsWith("/notes") && method === "POST") {
+        return jsonResponse({ data: { id: { note_id: "note_1" } } });
+      }
+      throw new Error(`Unexpected Attio call ${method} ${url}`);
+    }) as typeof fetch;
+
+    const result = await syncWireOrderDealToAttio({
+      orderId: "11111111-1111-1111-1111-111111111111",
+      salesOrderNumber: "SO-2026-0007",
+      companyName: "Acme Recycling",
+      customerName: "Pat Buyer",
+      email: "pat@acmerecycling.com",
+      productSubtotal: 480,
+      deliveredTotalCents: 125000,
+      opsStatus: "paid",
+      attioDealId: "deal_1",
+      noteEvent: "paid",
+    });
+
+    assert.equal(result.dealId, "deal_1");
+    assert.equal(result.stage, "Won 🎉");
+    assert.deepEqual(result.noteIds, ["note_1"]);
+    const patch = calls.find((call) => call.method === "PATCH");
+    const values = (patch?.body as { data: { values: Record<string, unknown> } }).data.values;
+    assert.equal(values.name, "SO-2026-0007 — Acme Recycling");
+    assert.equal(values.stage, "Won 🎉");
+    assert.equal(values.value, 1250);
+  });
+
+  it("continues without throwing when Attio returns an error", async () => {
+    process.env.ATTIO_API_KEY = "test-attio-key";
+    globalThis.fetch = (async () => jsonResponse({ message: "unavailable" }, 500)) as typeof fetch;
+
+    const result = await syncWireOrderDealToAttio({
+      orderId: "11111111-1111-1111-1111-111111111111",
+      companyName: "Acme Recycling",
+      email: "pat@acmerecycling.com",
+      productSubtotal: 480,
+      opsStatus: "quote_requested",
+    });
+
+    assert.equal(result.skipped, false);
+    assert.equal(result.dealId, null);
   });
 });

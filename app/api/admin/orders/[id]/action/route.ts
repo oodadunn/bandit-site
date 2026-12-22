@@ -16,6 +16,7 @@ import {
 } from "@/lib/order-to-cash-emails";
 import { applyQuotedVendorCosts, createPurchaseOrder, listVendors } from "@/lib/purchase-orders";
 import { createAndSendSalesOrderInvoice } from "@/lib/sales-order-stripe";
+import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         target_margin_pct: body.target_margin_pct == null || body.target_margin_pct === "" ? 25 : Number(body.target_margin_pct),
         customer_delivered_total_cents: dollarsToCents(body.customer_delivered_total),
       });
+      await syncOpsOrderDealBestEffort(updated, null);
       return NextResponse.json({ ok: true, order: updated });
     }
 
@@ -106,6 +108,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         customer_quote_sent_at: new Date().toISOString(),
         ops_status: "customer_quoted",
       });
+      await syncOpsOrderDealBestEffort(updated, null);
       return NextResponse.json({
         ok: true,
         order: updated,
@@ -181,6 +184,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         logistics_notes: typeof body.logistics_notes === "string" ? body.logistics_notes : order.logistics_notes,
         ops_status: deliveredAt ? "delivered" : body.pro_bol_number || body.carrier_name ? "in_transit" : order.ops_status,
       });
+      if (updated.ops_status === "delivered" && order.ops_status !== "delivered") {
+        await syncOpsOrderDealBestEffort(updated, "delivered");
+      } else if (updated.ops_status === "in_transit" && order.ops_status !== "in_transit") {
+        await syncOpsOrderDealBestEffort(updated, "shipped");
+      } else {
+        await syncOpsOrderDealBestEffort(updated, null);
+      }
       return NextResponse.json({ ok: true, order: updated });
     }
 
@@ -203,6 +213,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         shipped_notified_at: new Date().toISOString(),
         ops_status: "in_transit",
       });
+      await syncOpsOrderDealBestEffort(updated, "shipped");
       return NextResponse.json({ ok: true, order: updated });
     }
 
@@ -226,6 +237,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         delivered_notified_at: new Date().toISOString(),
         ops_status: "delivered",
       });
+      await syncOpsOrderDealBestEffort(updated, "delivered");
       return NextResponse.json({ ok: true, order: updated });
     }
 

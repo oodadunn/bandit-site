@@ -69,10 +69,17 @@ export async function markSalesOrderPaidFromInvoice(invoice: {
     order = await getOpsOrder(invoice.metadata.wire_order_id);
   }
   if (!order) return null;
-  return updateOpsOrder(order.id, {
+  const paid = await updateOpsOrder(order.id, {
     stripe_invoice_id: invoice.id,
     stripe_payment_status: invoice.status || "paid",
     paid_at: order.paid_at || new Date().toISOString(),
     ops_status: "paid",
   });
+  try {
+    const { syncOpsOrderDealBestEffort } = await import("@/lib/attio-order-sync");
+    await syncOpsOrderDealBestEffort(paid, "paid");
+  } catch (error) {
+    console.error("Attio sales order paid sync failed", error);
+  }
+  return paid;
 }

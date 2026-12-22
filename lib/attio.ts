@@ -1,9 +1,10 @@
 /**
  * Fault-tolerant Attio v2 REST client for Bandit Wire order and lead sync.
  *
- * Uses only standard Free-plan objects: companies, people, and notes.
+ * Uses standard objects: companies, people, notes, and deals.
  * Missing ATTIO_API_KEY or any Attio API failure is logged and skipped so
- * checkout and quote submission never fail because of CRM sync.
+ * checkout, quote submission, e-sign, admin actions, and Stripe webhooks
+ * never fail because of CRM sync.
  */
 
 import { formatTaxExemptionStatus, type TaxExemptionDetails } from "./tax-exemption";
@@ -89,6 +90,39 @@ export type AttioSyncResult = {
   noteIds: string[];
 };
 
+export type AttioDealStage = {
+  id: string;
+  title: string;
+  celebrationEnabled?: boolean;
+};
+
+export type AttioDealIntent = "inbound" | "quoted" | "signed" | "won";
+
+export type AttioDealNoteEvent = "sales_order_signed" | "paid" | "shipped" | "delivered";
+
+export type AttioDealOrderInput = {
+  orderId: string;
+  salesOrderNumber?: string | null;
+  companyName?: string | null;
+  customerName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  productSubtotal?: number | null;
+  deliveredTotalCents?: number | null;
+  opsStatus?: string | null;
+  attioDealId?: string | null;
+  signerName?: string | null;
+  signerTitle?: string | null;
+  carrierName?: string | null;
+  proBolNumber?: string | null;
+  noteEvent?: AttioDealNoteEvent | null;
+};
+
+export type AttioDealSyncResult = AttioSyncResult & {
+  dealId: string | null;
+  stage: string | null;
+};
+
 type AttioRecordResponse = {
   data?: {
     id?: {
@@ -106,6 +140,8 @@ type AttioQueryResponse = {
 };
 
 let missingKeyWarned = false;
+let cachedDealStages: AttioDealStage[] | null = null;
+let cachedDealOwner: string | null | undefined;
 
 export function getAttioApiKey(): string | null {
   const key = process.env.ATTIO_API_KEY?.trim();
@@ -114,6 +150,8 @@ export function getAttioApiKey(): string | null {
 
 export function resetAttioMissingKeyWarning(): void {
   missingKeyWarned = false;
+  cachedDealStages = null;
+  cachedDealOwner = undefined;
 }
 
 export function emailDomain(email?: string | null): string | null {
@@ -357,7 +395,7 @@ export async function upsertCompany(email?: string | null, companyName?: string 
 }
 
 export async function createNote(input: {
-  parentObject: "people" | "companies";
+  parentObject: "people" | "companies" | "deals";
   parentRecordId: string;
   title: string;
   content: string;
@@ -475,6 +513,340 @@ export async function syncLeadToAttio(input: {
   } catch (error) {
     console.error("Attio lead sync failed", error);
     return { skipped: false, personId: null, companyId: null, noteIds: [] };
+  }
+}
+
+const DEAL_STAGE_ENV: Record<AttioDealIntent, string> = {
+  inbound: "ATTIO_DEAL_STAGE_INBOUND",
+  quoted: "ATTIO_DEAL_STAGE_QUOTED",
+  signed: "ATTIO_DEAL_STAGE_SIGNED",
+  won: "ATTIO_DEAL_STAGE_WON",
+};
+
+const DEAL_STAGE_PATTERNS: Record<AttioDealIntent, RegExp[]> = {
+  inbound: [/^lead$/i, /inbound/i, /^new$/i, /quote.?request/i, /prospect/i],
+  quoted: [/quot/i, /proposal/i, /in progress/i, /negotiat/i],
+  signed: [/sign/i, /contract/i, /in progress/i, /negotiat/i, /proposal/i],
+  won: [/^won/i, /closed.?won/i, /\bwon\b/i, /paid/i, /complete/i],
+};
+
+export function dealIntentFromOpsStatus(status?: string | null): AttioDealIntent {
+  switch (status) {
+    case "customer_quoted":
+      return "quoted";
+    case "sales_order_signed":
+    case "po_issued":
+      return "signed";
+    case "paid":
+    case "in_transit":
+    case "shipped":
+    case "delivered":
+    case "vendor_paid":
+      return "won";
+    default:
+      return "inbound";
+  }
+}
+
+export function dealNoteEventFromOpsStatus(status?: string | null): AttioDealNoteEvent | null {
+  switch (status) {
+    case "sales_order_signed":
+      return "sales_order_signed";
+    case "paid":
+      return "paid";
+    case "in_transit":
+    case "shipped":
+      return "shipped";
+    case "delivered":
+      return "delivered";
+    default:
+      return null;
+  }
+}
+
+export function buildDealName(
+  orderNumber?: string | null,
+  companyName?: string | null,
+  orderId?: string | null
+): string {
+  const number =
+    orderNumber?.trim() ||
+    (orderId ? `Quote ${orderId.replace(/-/g, "").slice(0, 8).toUpperCase()}` : "Quote");
+  const company = companyName?.trim() || "Customer";
+  return `${number} — ${company}`;
+}
+
+export function dealValueDollars(input: {
+  productSubtotal?: number | null;
+  deliveredTotalCents?: number | null;
+}): number | null {
+  if (input.deliveredTotalCents != null && Number.isFinite(input.deliveredTotalCents)) {
+    return Math.round(input.deliveredTotalCents) / 100;
+  }
+  if (input.productSubtotal != null && Number.isFinite(input.productSubtotal)) {
+    return Math.round(input.productSubtotal * 100) / 100;
+  }
+  return null;
+}
+
+function isLostStage(title: string): boolean {
+  return /\blost\b/i.test(title);
+}
+
+function envStageOverride(intent: AttioDealIntent): string | null {
+  const value = process.env[DEAL_STAGE_ENV[intent]]?.trim();
+  return value || null;
+}
+
+export function matchDealStage(
+  stages: AttioDealStage[],
+  intent: AttioDealIntent,
+  override?: string | null
+): AttioDealStage | null {
+  const active = stages.filter((stage) => stage.title.trim());
+  if (!active.length) return null;
+
+  const requested = override?.trim();
+  if (requested) {
+    const exact = active.find(
+      (stage) => stage.id === requested || stage.title.toLowerCase() === requested.toLowerCase()
+    );
+    if (exact) return exact;
+  }
+
+  for (const pattern of DEAL_STAGE_PATTERNS[intent]) {
+    const matched = active.find((stage) => pattern.test(stage.title) && (intent === "won" || !isLostStage(stage.title)));
+    if (matched) return matched;
+  }
+
+  if (intent === "won") {
+    const celebrated = active.find((stage) => stage.celebrationEnabled && !isLostStage(stage.title));
+    if (celebrated) return celebrated;
+    const lastOpen = [...active].reverse().find((stage) => !isLostStage(stage.title));
+    return lastOpen || active[active.length - 1] || null;
+  }
+
+  if (intent === "inbound") return active[0] || null;
+  return active[Math.min(1, active.length - 1)] || active[0] || null;
+}
+
+export function buildDealNoteTitle(event: AttioDealNoteEvent, orderLabel: string): string {
+  switch (event) {
+    case "sales_order_signed":
+      return `Sales Order signed — ${orderLabel}`;
+    case "paid":
+      return `Payment received — ${orderLabel}`;
+    case "shipped":
+      return `Shipment update — ${orderLabel}`;
+    case "delivered":
+      return `Delivered — ${orderLabel}`;
+  }
+}
+
+export function buildDealNoteContent(input: AttioDealOrderInput, event: AttioDealNoteEvent): string {
+  const orderLabel = input.salesOrderNumber?.trim() || input.orderId;
+  const delivered =
+    input.deliveredTotalCents != null && Number.isFinite(input.deliveredTotalCents)
+      ? `$${(Math.round(input.deliveredTotalCents) / 100).toFixed(2)}`
+      : null;
+  return [
+    `# ${buildDealNoteTitle(event, orderLabel)}`,
+    "",
+    `- **Order:** ${orderLabel}`,
+    input.companyName ? `- **Company:** ${input.companyName}` : null,
+    input.customerName ? `- **Customer:** ${input.customerName}` : null,
+    event === "sales_order_signed" && input.signerName
+      ? `- **Signer:** ${input.signerName}${input.signerTitle ? `, ${input.signerTitle}` : ""}`
+      : null,
+    delivered ? `- **Delivered total:** ${delivered}` : null,
+    event === "shipped" || event === "delivered"
+      ? `- **Carrier:** ${input.carrierName?.trim() || "Not provided"}`
+      : null,
+    event === "shipped" || event === "delivered"
+      ? `- **PRO / BOL:** ${input.proBolNumber?.trim() || "Not provided"}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+type AttioStatusListResponse = {
+  data?: Array<{
+    id?: { status_id?: string };
+    title?: string;
+    is_archived?: boolean;
+    celebration_enabled?: boolean;
+  }>;
+};
+
+type AttioWorkspaceMembersResponse = {
+  data?: Array<{
+    id?: { workspace_member_id?: string };
+    email_address?: string;
+    access_level?: string;
+  }>;
+};
+
+async function listDealStages(): Promise<AttioDealStage[]> {
+  if (cachedDealStages) return cachedDealStages;
+  const payload = await attioFetch<AttioStatusListResponse>("/objects/deals/attributes/stage/statuses", {
+    method: "GET",
+  });
+  if (!payload) return [];
+  const stages = (payload.data ?? [])
+    .filter((row) => row.title && !row.is_archived)
+    .map((row) => ({
+      id: row.id?.status_id || row.title || "",
+      title: String(row.title),
+      celebrationEnabled: Boolean(row.celebration_enabled),
+    }))
+    .filter((row) => row.id && row.title);
+  cachedDealStages = stages;
+  return stages;
+}
+
+async function resolveDealOwner(): Promise<string | null> {
+  if (cachedDealOwner !== undefined) return cachedDealOwner;
+  const override = process.env.ATTIO_DEAL_OWNER?.trim();
+  if (override) {
+    cachedDealOwner = override;
+    return override;
+  }
+
+  const payload = await attioFetch<AttioWorkspaceMembersResponse>("/workspace_members", { method: "GET" });
+  if (!payload) return null;
+  const members = payload.data ?? [];
+  const admin = members.find((member) => member.access_level === "admin" && member.email_address);
+  const first = members.find((member) => member.email_address);
+  cachedDealOwner = admin?.email_address || first?.email_address || admin?.id?.workspace_member_id || first?.id?.workspace_member_id || null;
+  return cachedDealOwner;
+}
+
+async function queryDealByName(name: string): Promise<string | null> {
+  const payload = await attioFetch<AttioQueryResponse>("/objects/deals/records/query", {
+    method: "POST",
+    body: { filter: { name }, limit: 1 },
+  });
+  return payload?.data?.[0]?.id?.record_id || null;
+}
+
+function buildDealValues(input: {
+  name: string;
+  stage?: string | null;
+  owner?: string | null;
+  value?: number | null;
+  companyId?: string | null;
+  personId?: string | null;
+}): Record<string, unknown> {
+  const values: Record<string, unknown> = { name: input.name };
+  if (input.stage) values.stage = input.stage;
+  if (input.owner) values.owner = input.owner;
+  if (input.value != null && Number.isFinite(input.value)) values.value = input.value;
+  if (input.companyId) {
+    values.associated_company = { target_object: "companies", target_record_id: input.companyId };
+  }
+  if (input.personId) {
+    values.associated_people = [{ target_object: "people", target_record_id: input.personId }];
+  }
+  return values;
+}
+
+async function createDealRecord(values: Record<string, unknown>): Promise<string | null> {
+  const payload = await attioFetch<AttioRecordResponse>("/objects/deals/records", {
+    method: "POST",
+    body: { data: { values } },
+  });
+  return recordIdFrom(payload);
+}
+
+async function updateDealRecord(dealId: string, values: Record<string, unknown>): Promise<string | null> {
+  const payload = await attioFetch<AttioRecordResponse>(`/objects/deals/records/${dealId}`, {
+    method: "PATCH",
+    body: { data: { values } },
+  });
+  return recordIdFrom(payload) || dealId;
+}
+
+export async function syncWireOrderDealToAttio(input: AttioDealOrderInput): Promise<AttioDealSyncResult> {
+  const empty: AttioDealSyncResult = {
+    skipped: true,
+    personId: null,
+    companyId: null,
+    noteIds: [],
+    dealId: null,
+    stage: null,
+  };
+  if (!getAttioApiKey()) {
+    warnMissingKeyOnce();
+    return empty;
+  }
+
+  try {
+    const { personId, companyId } = await syncPersonAndCompany({
+      email: input.email,
+      name: input.customerName,
+      phone: input.phone,
+      companyName: input.companyName,
+    });
+
+    const intent = dealIntentFromOpsStatus(input.opsStatus);
+    const stages = await listDealStages();
+    const matched = matchDealStage(stages, intent, envStageOverride(intent));
+    const fallbackStage = matched?.title || envStageOverride(intent) || stages[0]?.title || "Lead";
+    const owner = await resolveDealOwner();
+    const name = buildDealName(input.salesOrderNumber, input.companyName || input.customerName, input.orderId);
+    const value = dealValueDollars({
+      productSubtotal: input.productSubtotal,
+      deliveredTotalCents: input.deliveredTotalCents,
+    });
+    const values = buildDealValues({
+      name,
+      stage: fallbackStage,
+      owner,
+      value,
+      companyId,
+      personId,
+    });
+
+    let dealId = input.attioDealId?.trim() || null;
+    if (!dealId) dealId = await queryDealByName(name);
+
+    if (dealId) {
+      const updated = await updateDealRecord(dealId, values);
+      dealId = updated || dealId;
+    } else {
+      dealId = await createDealRecord(values);
+      if (!dealId && fallbackStage !== "Lead") {
+        dealId = await createDealRecord({ ...values, stage: "Lead" });
+      }
+      if (!dealId && stages[0]?.title && stages[0].title !== fallbackStage) {
+        dealId = await createDealRecord({ ...values, stage: stages[0].title });
+      }
+    }
+
+    const noteIds: string[] = [];
+    const noteEvent = input.noteEvent ?? null;
+    if (dealId && noteEvent) {
+      const noteId = await createNote({
+        parentObject: "deals",
+        parentRecordId: dealId,
+        title: buildDealNoteTitle(noteEvent, input.salesOrderNumber?.trim() || input.orderId),
+        content: buildDealNoteContent(input, noteEvent),
+      });
+      if (noteId) noteIds.push(noteId);
+    }
+
+    return {
+      skipped: false,
+      personId,
+      companyId,
+      noteIds,
+      dealId,
+      stage: fallbackStage,
+    };
+  } catch (error) {
+    console.error("Attio deal sync failed", error);
+    return { skipped: false, personId: null, companyId: null, noteIds: [], dealId: null, stage: null };
   }
 }
 

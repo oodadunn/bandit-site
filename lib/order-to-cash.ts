@@ -99,6 +99,7 @@ export type WireOpsOrder = {
   shipped_notified_at: string | null;
   delivered_notified_at: string | null;
   logistics_notes: string | null;
+  attio_deal_id: string | null;
   items: WireOrderItemRecord[];
 };
 
@@ -368,6 +369,7 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     shipped_notified_at: row.shipped_notified_at ? String(row.shipped_notified_at) : null,
     delivered_notified_at: row.delivered_notified_at ? String(row.delivered_notified_at) : null,
     logistics_notes: row.logistics_notes == null ? null : String(row.logistics_notes),
+    attio_deal_id: row.attio_deal_id == null ? null : String(row.attio_deal_id),
     items,
   };
 }
@@ -550,6 +552,7 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     shipped_notified_at: null,
     delivered_notified_at: null,
     logistics_notes: null,
+    attio_deal_id: null,
     items: seed.items.map((item) => ({
       id: randomUUID(),
       order_id: seed.orderId,
@@ -632,10 +635,33 @@ export async function updateOpsOrder(id: string, patch: OpsOrderPatch): Promise<
     return next;
   }
 
-  const { items: _items, id: _id, created_at: _created, ...rest } = next;
+  const { items: _items, id: _id, created_at: _created, attio_deal_id: _deal, ...rest } = next;
   const { error } = await client.from("wire_orders").update(rest).eq("id", existing.id);
   if (error) throw error;
   return (await getOpsOrder(existing.id)) ?? next;
+}
+
+export async function persistAttioDealId(orderId: string, dealId: string): Promise<void> {
+  const trimmed = dealId.trim();
+  if (!orderId || !trimmed) return;
+  const existing = await getOpsOrder(orderId);
+  if (!existing) return;
+  if (existing.attio_deal_id === trimmed) return;
+
+  const client = db();
+  if (!client) {
+    const store = memoryDb();
+    const index = store.orders.findIndex((order) => order.id === existing.id);
+    if (index >= 0) {
+      store.orders[index] = { ...store.orders[index], attio_deal_id: trimmed, updated_at: new Date().toISOString() };
+    }
+    return;
+  }
+
+  const { error } = await client.from("wire_orders").update({ attio_deal_id: trimmed }).eq("id", existing.id);
+  if (error) {
+    console.error("wire order attio_deal_id persist failed", error);
+  }
 }
 
 export async function ensureSalesOrderIdentity(order: WireOpsOrder): Promise<WireOpsOrder> {
@@ -704,6 +730,12 @@ export async function signSalesOrder(
     await sendSalesOrderSignedEmails(signed);
   } catch (error) {
     console.error("sales order signed emails failed", error);
+  }
+  try {
+    const { syncOpsOrderDealBestEffort } = await import("@/lib/attio-order-sync");
+    await syncOpsOrderDealBestEffort(signed, "sales_order_signed");
+  } catch (error) {
+    console.error("Attio sales order signed sync failed", error);
   }
   return signed;
 }

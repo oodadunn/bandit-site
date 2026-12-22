@@ -6,11 +6,13 @@ import {
   ensureSalesOrderIdentity,
   generateSalesOrderToken,
   recordVendorQuote,
+  persistAttioDealId,
   resetOrderOpsStoreForTests,
   signSalesOrder,
   toCustomerSalesOrderView,
   upsertOpsFromQuote,
   vendorDeliveredCostCents,
+  getOpsOrder,
 } from "../lib/order-to-cash";
 import {
   buildCustomerDeliveredQuoteEmail,
@@ -298,5 +300,14 @@ describe("customer-facing privacy", () => {
     assert.match(draft.text, /Amanda/);
     assert.match(draft.html, /apple-icon\.png/);
     assert.doesNotMatch(draft.html, /Hattiesburg/);
+  });
+
+  it("persists attio_deal_id on the ops order without exposing it on the customer sales-order view", async () => {
+    const order = await seedQuotedOrder();
+    await persistAttioDealId(order.id, "deal_abc123");
+    const stored = await getOpsOrder(order.id);
+    assert.equal(stored?.attio_deal_id, "deal_abc123");
+    const view = toCustomerSalesOrderView(stored!);
+    assert.equal("attio_deal_id" in view, false);
   });
 });
