@@ -7,7 +7,7 @@
  * Published retail rates come from the private pricing engine when available.
  * Fallback defaults stay deterministic when Supabase is not configured.
  */
-import { getStumpSpool, getWireSku, type WireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku, type WireSku } from "@/lib/wire-catalog";
 
 export const MIN_BUNDLES_PER_SKU = 5;
 export const MAX_BUNDLES_PER_SKU = 999;
@@ -154,13 +154,13 @@ export function retailQuoteForSkuId(sku: string, quantity: number): RetailQuote 
   return retailQuoteForSku(product, quantity);
 }
 
-/** Dollar unit price for quote records. Catalog SKUs always resolve; stump stays quote-only. */
+/** Dollar unit price for quote records. Catalog SKUs always resolve; stump and box stay quote-only. */
 export function priceForQuantity(sku: string, quantity: number, gaylordQty: number | null): number | null {
   const product = getWireSku(sku);
   if (product) {
     return retailQuoteForSku(product, quantity).unitAmountCents / 100;
   }
-  if (getStumpSpool(sku)) return null;
+  if (getStumpSpool(sku) || getBoxWire(sku)) return null;
   void gaylordQty;
   return null;
 }

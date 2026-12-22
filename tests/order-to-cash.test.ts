@@ -285,6 +285,7 @@ describe("customer-facing privacy", () => {
 
   it("uses the stump/box image for horizontal auto-tie wire and the hero fallback otherwise", () => {
     assert.match(productImageForWireItems([{ sku: "BA-10-1800" }]).src, /wire-pallet-stump-shipping/);
+    assert.match(productImageForWireItems([{ sku: "BOX-12-BA-100" }]).src, /wire-pallet-stump-shipping/);
     assert.match(productImageForWireItems([{ name: "mystery freight" }]).src, /hero-baler-wire-editorial/);
     const html = wrapEmailHtml("Hello", "<p>Body</p>");
     assert.match(html, new RegExp(BANDIT_EMAIL_LOGO_URL.replace(/\./g, "\\.")));

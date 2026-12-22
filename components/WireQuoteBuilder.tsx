@@ -14,7 +14,13 @@ import {
   MIN_BUNDLES_PER_SKU,
   retailQuoteForSku,
 } from "@/lib/pricing";
-import { getWireSku } from "@/lib/wire-catalog";
+import { BOX_WIRE, STUMP_SPOOLS, getWireSku } from "@/lib/wire-catalog";
+import {
+  clampQuoteQuantity,
+  getQuoteProduct,
+  quoteFamilyFromParams,
+  type QuoteProductKind,
+} from "@/lib/quote-products";
 import {
   findSkuForSelection,
   resolveInitialSelection,
@@ -29,26 +35,46 @@ import WireSkuSelector from "@/components/WireSkuSelector";
 type Line = { sku: string; quantity: number };
 type ReceivingAccess = "commercial_dock" | "liftgate";
 
+const FAMILIES: Array<{ id: QuoteProductKind; label: string; hint: string }> = [
+  { id: "single-loop", label: "Single-loop bale ties", hint: "118 galvanized SKUs, 5-bundle minimum" },
+  { id: "stump", label: "Stump / carrier wire", hint: "Auto-tie spools, quoted with freight" },
+  { id: "box", label: "100-lb box wire", hint: "Horizontal auto-tie boxes, quoted with freight" },
+];
+
 export default function WireQuoteBuilder({
   initialSku,
   initialQty,
   initialGauge,
   initialLength,
   initialCount,
+  initialService,
+  includeHorizontalWire = false,
 }: {
   initialSku?: string;
   initialQty?: number;
   initialGauge?: number | null;
   initialLength?: number | null;
   initialCount?: number | null;
+  initialService?: string;
+  includeHorizontalWire?: boolean;
 }) {
   const directCheckout = isDirectCheckoutEnabled();
-  const startQty = clampBundleQuantity(initialQty ?? MIN_BUNDLES_PER_SKU);
-  const start = initialSku && getWireSku(initialSku) ? [{ sku: initialSku, quantity: startQty }] : [];
+  const startProduct = getQuoteProduct(initialSku);
+  const startAllowed =
+    startProduct && (startProduct.kind === "single-loop" || includeHorizontalWire) ? startProduct : null;
+  const startQty = startAllowed
+    ? clampQuoteQuantity(startAllowed.kind, initialQty ?? startAllowed.minQty)
+    : clampBundleQuantity(initialQty ?? MIN_BUNDLES_PER_SKU);
+  const start = startAllowed ? [{ sku: startAllowed.id, quantity: startQty }] : [];
+  const [family, setFamily] = useState<QuoteProductKind>(() =>
+    includeHorizontalWire
+      ? quoteFamilyFromParams({ service: initialService, sku: initialSku })
+      : "single-loop"
+  );
   const [lines, setLines] = useState<Line[]>(start);
   const [selection, setSelection] = useState<WireSelection>(() =>
     resolveInitialSelection({
-      sku: initialSku,
+      sku: startAllowed?.kind === "single-loop" ? startAllowed.id : initialSku,
       gauge: initialGauge,
       lengthFt: initialLength,
       tiesPerBundle: initialCount,
@@ -83,15 +109,20 @@ export default function WireQuoteBuilder({
     () =>
       lines
         .map((line) => {
-          const product = getWireSku(line.sku);
+          const product = getQuoteProduct(line.sku);
           if (!product) return null;
-          return { ...line, product, quote: retailQuoteForSku(product, line.quantity) };
+          if (product.kind !== "single-loop" && !includeHorizontalWire) return null;
+          const quote = product.wireSku ? retailQuoteForSku(product.wireSku, line.quantity) : null;
+          return { ...line, product, quote };
         })
         .filter((l): l is NonNullable<typeof l> => Boolean(l)),
-    [lines]
+    [lines, includeHorizontalWire]
   );
 
-  const subtotalCents = selected.reduce((sum, line) => sum + line.quote.lineTotalCents, 0);
+  const catalogLines = selected.filter((line) => line.quote);
+  const quoteOnlyLines = selected.filter((line) => !line.quote);
+  const subtotalCents = catalogLines.reduce((sum, line) => sum + (line.quote?.lineTotalCents ?? 0), 0);
+  const canCheckout = directCheckout && selected.length > 0 && quoteOnlyLines.length === 0;
 
   useEffect(() => {
     function loadQuickOrder() {
@@ -100,7 +131,16 @@ export default function WireQuoteBuilder({
         if (!raw) return;
         const parsed = JSON.parse(raw) as { sku: string; quantity: number }[];
         if (Array.isArray(parsed) && parsed.length) {
-          setLines(parsed.map((line) => ({ sku: line.sku, quantity: clampBundleQuantity(line.quantity) })));
+          setLines(
+            parsed
+              .map((line) => {
+                const product = getQuoteProduct(line.sku);
+                if (!product) return null;
+                if (product.kind !== "single-loop" && !includeHorizontalWire) return null;
+                return { sku: product.id, quantity: clampQuoteQuantity(product.kind, line.quantity) };
+              })
+              .filter((line): line is Line => Boolean(line))
+          );
         }
       } catch {
         // ignore malformed quick-order payloads
@@ -109,18 +149,21 @@ export default function WireQuoteBuilder({
     loadQuickOrder();
     window.addEventListener("bandit-wire-quick-order", loadQuickOrder);
     return () => window.removeEventListener("bandit-wire-quick-order", loadQuickOrder);
-  }, []);
+  }, [includeHorizontalWire]);
 
   useEffect(() => {
     if (!initialSku && initialGauge == null && initialLength == null && initialCount == null) return;
-    setSelection(
-      resolveInitialSelection({
-        sku: initialSku,
-        gauge: initialGauge,
-        lengthFt: initialLength,
-        tiesPerBundle: initialCount,
-      })
-    );
+    const product = getQuoteProduct(initialSku);
+    if (product?.kind === "single-loop" || (!product && (initialGauge != null || initialLength != null || initialCount != null))) {
+      setSelection(
+        resolveInitialSelection({
+          sku: product?.kind === "single-loop" ? product.id : initialSku,
+          gauge: initialGauge,
+          lengthFt: initialLength,
+          tiesPerBundle: initialCount,
+        })
+      );
+    }
   }, [initialSku, initialGauge, initialLength, initialCount]);
 
   useEffect(() => {
@@ -128,17 +171,26 @@ export default function WireQuoteBuilder({
     successRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [status]);
 
+  function addLine(sku: string, quantity?: number) {
+    const product = getQuoteProduct(sku);
+    if (!product) return;
+    if (product.kind !== "single-loop" && !includeHorizontalWire) return;
+    const nextQty = clampQuoteQuantity(product.kind, quantity ?? product.minQty);
+    setLines((prev) => {
+      const existing = prev.find((l) => l.sku === product.id);
+      if (!existing) return [...prev, { sku: product.id, quantity: nextQty }];
+      if (quantity != null && quantity > product.minQty) {
+        return prev.map((l) => (l.sku === product.id ? { ...l, quantity: Math.max(l.quantity, nextQty) } : l));
+      }
+      return prev.map((l) =>
+        l.sku === product.id ? { ...l, quantity: clampQuoteQuantity(product.kind, l.quantity + product.minQty) } : l
+      );
+    });
+  }
+
   function addSku(quantity = MIN_BUNDLES_PER_SKU) {
     if (!getWireSku(skuPick)) return;
-    const nextQty = clampBundleQuantity(quantity);
-    setLines((prev) => {
-      const existing = prev.find((l) => l.sku === skuPick);
-      if (!existing) return [...prev, { sku: skuPick, quantity: nextQty }];
-      if (quantity > MIN_BUNDLES_PER_SKU) {
-        return prev.map((l) => (l.sku === skuPick ? { ...l, quantity: Math.max(l.quantity, nextQty) } : l));
-      }
-      return prev.map((l) => (l.sku === skuPick ? { ...l, quantity: clampBundleQuantity(l.quantity + MIN_BUNDLES_PER_SKU) } : l));
-    });
+    addLine(skuPick, quantity);
   }
 
   async function startCheckout() {
@@ -150,7 +202,9 @@ export default function WireQuoteBuilder({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: fulfillment === "recurring" ? "subscription" : "payment",
-          items: lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
+          items: lines
+            .filter((l) => getQuoteProduct(l.sku)?.kind === "single-loop")
+            .map((l) => ({ sku: l.sku, quantity: l.quantity })),
           cadence: fulfillment === "recurring" ? cadence : null,
           customWeeks: fulfillment === "recurring" && cadence === "custom" ? customWeeks : null,
           email: form.email || undefined,
@@ -293,7 +347,60 @@ export default function WireQuoteBuilder({
 
       <div className="card-dark space-y-4">
         <h3 className="text-lg font-bold text-[var(--text-primary)]">1. Choose wire</h3>
-        <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
+        {includeHorizontalWire && (
+          <div className="grid gap-2 sm:grid-cols-3">
+            {FAMILIES.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setFamily(option.id)}
+                className={`rounded-xl border p-3 text-left ${family === option.id ? "border-[#39FF14]" : "border-[#1F2937]"}`}
+              >
+                <div className="text-sm font-semibold text-white">{option.label}</div>
+                <div className="text-xs text-gray-400 mt-1">{option.hint}</div>
+              </button>
+            ))}
+          </div>
+        )}
+        {(!includeHorizontalWire || family === "single-loop") && (
+          <WireSkuSelector selection={selection} onSelectionChange={setSelection} onAddBundles={addSku} />
+        )}
+        {includeHorizontalWire && family === "stump" && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {STUMP_SPOOLS.map((spool) => (
+              <button
+                key={spool.id}
+                type="button"
+                onClick={() => addLine(spool.id, 1)}
+                className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+              >
+                <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{spool.id}</div>
+                <div className="text-sm font-semibold text-white mt-1">{spool.name}</div>
+                <div className="text-xs text-gray-400 mt-1">
+                  {spool.finish} · {spool.gauge} ga · about {spool.weightLb.toLocaleString()} lb spool
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        {includeHorizontalWire && family === "box" && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {BOX_WIRE.map((box) => (
+              <button
+                key={box.id}
+                type="button"
+                onClick={() => addLine(box.id, 1)}
+                className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+              >
+                <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{box.id}</div>
+                <div className="text-sm font-semibold text-white mt-1">{box.name}</div>
+                <div className="text-xs text-gray-400 mt-1">
+                  {box.finish} · {box.gauge} ga · {box.weightLb} lb box
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="space-y-2">
           {selected.map((line) => (
             <div key={line.sku} className="space-y-3 border border-[var(--border-default)] rounded-lg px-3 py-3 min-w-0">
@@ -301,33 +408,87 @@ export default function WireQuoteBuilder({
                 <div className="min-w-0">
                   <div className="text-sm text-[var(--text-primary)] font-mono">{line.sku}</div>
                   <div className="text-xs text-[var(--text-tertiary)]">
-                    {line.product.weightLb} lb · {line.product.packaging}
-                    {line.product.bundlesPerGaylord
-                      ? ` · full pallet is ${line.product.bundlesPerGaylord} bundles`
-                      : ""}
+                    {line.product.kind === "single-loop" && line.product.wireSku
+                      ? `${line.product.wireSku.weightLb} lb · ${line.product.wireSku.packaging}${
+                          line.product.wireSku.bundlesPerGaylord
+                            ? ` · full pallet is ${line.product.wireSku.bundlesPerGaylord} bundles`
+                            : ""
+                        }`
+                      : `${line.product.name} · ${line.product.packageLabel} · priced on the delivered quote`}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <ActiveLinePrice quote={line.quote} />
-                  <button type="button" className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity - 1) } : l))}>−</button>
+                  {line.quote ? (
+                    <ActiveLinePrice quote={line.quote} />
+                  ) : (
+                    <div className="text-right text-xs text-gray-400">Quoted with freight</div>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base"
+                    onClick={() =>
+                      setLines((prev) =>
+                        prev.map((l) =>
+                          l.sku === line.sku
+                            ? { ...l, quantity: clampQuoteQuantity(line.product.kind, l.quantity - 1) }
+                            : l
+                        )
+                      )
+                    }
+                  >
+                    −
+                  </button>
                   <span className="text-sm text-[var(--text-primary)] w-8 text-center">{line.quantity}</span>
-                  <button type="button" className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base" onClick={() => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(l.quantity + 1) } : l))}>+</button>
+                  <button
+                    type="button"
+                    className="btn-secondary min-h-[44px] min-w-[44px] px-3 py-2 text-base"
+                    onClick={() =>
+                      setLines((prev) =>
+                        prev.map((l) =>
+                          l.sku === line.sku
+                            ? { ...l, quantity: clampQuoteQuantity(line.product.kind, l.quantity + 1) }
+                            : l
+                        )
+                      )
+                    }
+                  >
+                    +
+                  </button>
                   <button type="button" className="min-h-[44px] px-2 text-sm text-[var(--text-tertiary)] hover:text-[var(--text-primary)]" onClick={() => setLines((prev) => prev.filter((l) => l.sku !== line.sku))}>Remove</button>
                 </div>
               </div>
-              <QuantityPresets
-                product={line.product}
-                quantity={line.quantity}
-                onSelect={(quantity) => setLines((prev) => prev.map((l) => l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(quantity) } : l))}
-              />
+              {line.product.wireSku && (
+                <QuantityPresets
+                  product={line.product.wireSku}
+                  quantity={line.quantity}
+                  onSelect={(quantity) =>
+                    setLines((prev) =>
+                      prev.map((l) =>
+                        l.sku === line.sku ? { ...l, quantity: clampBundleQuantity(quantity) } : l
+                      )
+                    )
+                  }
+                />
+              )}
             </div>
           ))}
-          {selected.length === 0 && <p className="text-sm text-gray-500">Add at least one SKU. Minimum {MIN_BUNDLES_PER_SKU} bundles per size.</p>}
-          {selected.length > 0 && (
+          {selected.length === 0 && (
+            <p className="text-sm text-gray-500">
+              {includeHorizontalWire
+                ? `Add single-loop bundles (minimum ${MIN_BUNDLES_PER_SKU}), stump spools, or 100-lb box wire.`
+                : `Add at least one SKU. Minimum ${MIN_BUNDLES_PER_SKU} bundles per size.`}
+            </p>
+          )}
+          {catalogLines.length > 0 && (
             <div className="flex items-center justify-between pt-2">
               <span className="text-sm text-gray-400">Wire subtotal before freight</span>
               <span className="text-white font-bold">{formatUsdFromCents(subtotalCents)}</span>
             </div>
+          )}
+          {quoteOnlyLines.length > 0 && (
+            <p className="text-xs text-gray-500">
+              Stump and box wire stay on the freight-included quote. We confirm the delivered total before payment.
+            </p>
           )}
         </div>
       </div>
@@ -340,7 +501,7 @@ export default function WireQuoteBuilder({
             <div className="text-xs text-gray-400 mt-1">
               {directCheckout
                 ? "Pay now with card or ACH Direct Debit. Stripe collects shipping, phone, and optional company name."
-                : "Tell us the bundle or pallet quantity. We confirm the delivered total, including LTL freight, before payment."}
+                : "Tell us the bundle, spool, or box quantity. We confirm the delivered total, including LTL freight, before payment."}
             </div>
           </button>
           <button type="button" onClick={() => setFulfillment("recurring")} className={`rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
@@ -398,7 +559,7 @@ export default function WireQuoteBuilder({
           </div>
         )}
         <p className="text-xs text-gray-400 leading-relaxed">{directCheckout ? FREIGHT_CHECKOUT_NOTE : LTL_FREIGHT_QUOTE_COPY}</p>
-        {directCheckout && (
+        {canCheckout && (
           <>
             <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
             {status === "error" && <p className="text-sm text-red-400">{message}</p>}
@@ -420,7 +581,7 @@ export default function WireQuoteBuilder({
         </h3>
         <p className="text-sm text-gray-400">
           {directCheckout
-            ? "Use this path for custom freight, stump wire, multi-pallet quotes, or if you want Bandit Wire to confirm the delivered total before you pay."
+            ? "Use this path for custom freight, stump wire, box wire, multi-pallet quotes, or if you want Bandit Wire to confirm the delivered total before you pay."
             : "Share the shipping ZIP, whether you have a commercial dock or need a liftgate, and your email and company. We quote exact delivered freight so the total is clear before you pay."}
         </p>
         {quoteFields}

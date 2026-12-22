@@ -66,3 +66,21 @@ export const STUMP_SPOOLS: StumpSpool[] = [
 export function getStumpSpool(id: string): StumpSpool | undefined {
   return STUMP_SPOOLS.find((s) => s.id.toLowerCase() === id.toLowerCase());
 }
+
+export type BoxWire = {
+  id: string;
+  name: string;
+  gauge: number;
+  finish: "Black Annealed";
+  weightLb: 100;
+  format: "box-wire";
+};
+
+export const BOX_WIRE: BoxWire[] = [
+  { id: "BOX-11-BA-100", name: "11 GA Black Annealed Box Wire", gauge: 11, finish: "Black Annealed", weightLb: 100, format: "box-wire" },
+  { id: "BOX-12-BA-100", name: "12 GA Black Annealed Box Wire", gauge: 12, finish: "Black Annealed", weightLb: 100, format: "box-wire" },
+];
+
+export function getBoxWire(id: string): BoxWire | undefined {
+  return BOX_WIRE.find((box) => box.id.toLowerCase() === id.toLowerCase());
+}

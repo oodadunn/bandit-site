@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
-import { MIN_BUNDLES_PER_SKU, priceForQuantity } from "@/lib/pricing";
+import { getQuoteProduct } from "@/lib/quote-products";
+import { priceForQuantity } from "@/lib/pricing";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { BRAND } from "@/lib/brand";
 import { syncLeadToAttio } from "@/lib/attio";
@@ -46,31 +46,17 @@ export type WireQuoteSubmitResult =
   | { ok: false; status: number; error: string };
 
 function resolveProduct(productId: string) {
-  const tie = getWireSku(productId);
-  if (tie) {
-    return {
-      id: tie.sku,
-      name: tie.name,
-      gauge: tie.gauge,
-      lengthFt: tie.lengthFt,
-      packageLabel: `${tie.tiesPerBundle} ties / ${tie.weightLb} lb bundle`,
-      gaylordQty: tie.bundlesPerGaylord,
-      minQty: MIN_BUNDLES_PER_SKU,
-    };
-  }
-  const spool = getStumpSpool(productId);
-  if (spool) {
-    return {
-      id: spool.id,
-      name: spool.name,
-      gauge: spool.gauge,
-      lengthFt: null as number | null,
-      packageLabel: `~${spool.weightLb} lb spool`,
-      gaylordQty: null as number | null,
-      minQty: 1,
-    };
-  }
-  return null;
+  const product = getQuoteProduct(productId);
+  if (!product) return null;
+  return {
+    id: product.id,
+    name: product.name,
+    gauge: product.gauge,
+    lengthFt: product.lengthFt,
+    packageLabel: product.packageLabel,
+    gaylordQty: product.gaylordQty,
+    minQty: product.minQty,
+  };
 }
 
 export function parseReceivingAccess(value: unknown): ReceivingAccess | null {

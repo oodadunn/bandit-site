@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Get a Free Quote | Bandit Wire",
+  title: "Request a Freight-Included Wire Quote",
   description:
-    "Request a Bandit Wire quote for bale ties, stump wire, recurring delivery, or baler service.",
+    "Request a Bandit Wire quote for single-loop bale ties, stump / carrier wire, or 100-lb box wire. Delivered LTL totals are confirmed before payment.",
   alternates: { canonical: "/quote" },
 };
 
