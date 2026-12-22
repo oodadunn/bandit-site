@@ -115,7 +115,7 @@ describe("public vendor freight quote page", () => {
     assert.equal(view?.receiving_type, "Liftgate delivery");
     assert.equal(view?.delivery_notes, "Call before delivery");
     assert.equal(view?.items[0]?.sku, "1413GV125");
-    assert.equal(view?.items[0]?.gauge, "13");
+    assert.equal(view?.items[0]?.gauge, "13 ga");
     assert.equal(view?.items[0]?.length, "14 ft");
     assert.equal(view?.items[0]?.ties_per_bundle, 125);
     assert.equal(view?.items[0]?.weight_lb, 40.5);
@@ -132,6 +132,9 @@ describe("public vendor freight quote page", () => {
     assert.match(PUBLIC_CLIENT, /LTL Freight Cost/);
     assert.match(PUBLIC_CLIENT, /Lead Time \/ Ship Window/);
     assert.match(PUBLIC_CLIENT, /Origin Warehouse/);
+    const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
+    assert.match(layout, /hideRetailProvider/);
+    assert.match(layout, /pathname.startsWith\("\/vendor-rfq"\)/);
     assert.match(ORDERS_CLIENT, /Copy quote link/);
   });
 

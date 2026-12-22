@@ -108,7 +108,8 @@ export function publicVendorRfqItem(item: WireOrderItemRecord): VendorRfqPublicI
   const tie = getWireSku(item.product_id);
   const spool = getStumpSpool(item.product_id);
   const box = getBoxWire(item.product_id);
-  const gauge = item.gauge || (tie ? `${tie.gaugeLabel} ga` : spool ? `${spool.gauge} ga` : box ? `${box.gauge} ga` : null);
+  const rawGauge = item.gauge || (tie ? tie.gaugeLabel : spool ? String(spool.gauge) : box ? String(box.gauge) : null);
+  const gauge = rawGauge ? (/\bga\b/i.test(rawGauge) ? rawGauge : `${rawGauge} ga`) : null;
   const length = item.length_ft != null ? `${item.length_ft} ft` : tie ? tie.lengthLabel : null;
   return {
     sku: item.product_id,
