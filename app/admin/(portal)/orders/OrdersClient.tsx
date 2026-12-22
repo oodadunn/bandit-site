@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Mail, RefreshCw } from "lucide-react";
+import { Mail, RefreshCw, Search } from "lucide-react";
 
 type Item = {
   product_id: string;
@@ -18,11 +18,13 @@ type Order = {
   customer_name: string | null;
   company: string | null;
   email: string | null;
+  phone: string | null;
   delivery_city: string | null;
   delivery_state: string | null;
   delivery_zip: string | null;
   receiving_access: string | null;
   customer_notes: string | null;
+  product_subtotal: number | null;
   vendor_id: string | null;
   vendor_wire_cost_cents: number | null;
   vendor_freight_cost_cents: number | null;
@@ -34,6 +36,7 @@ type Order = {
   sales_order_token: string | null;
   sales_order_signed_at: string | null;
   stripe_invoice_url: string | null;
+  stripe_payment_status: string | null;
   vendor_purchase_order_id: string | null;
   carrier_name: string | null;
   pro_bol_number: string | null;
@@ -64,6 +67,9 @@ type VendorRfq = {
   gross_margin_pct: number | null;
 };
 
+type StageFilter = "" | "new" | "vendor" | "customer" | "signed" | "paid";
+type WorkspaceTab = "rfqs" | "customer" | "billing" | "shipping";
+
 const RFQ_STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
   requested: "Requested",
@@ -85,9 +91,29 @@ const STATUS_LABEL: Record<string, string> = {
   vendor_paid: "Vendor paid",
 };
 
+const STAGE_FILTERS: Array<{ id: StageFilter; label: string; summaryKey: string; statuses: string[] }> = [
+  { id: "new", label: "New Quotes", summaryKey: "quoteRequested", statuses: ["quote_requested"] },
+  { id: "vendor", label: "Awaiting Vendor", summaryKey: "awaitingVendor", statuses: ["vendor_freight_requested"] },
+  { id: "customer", label: "Customer Quote", summaryKey: "awaitingCustomer", statuses: ["vendor_quoted", "customer_quoted"] },
+  { id: "signed", label: "Signed / PO", summaryKey: "signedUnpaid", statuses: ["sales_order_signed", "po_issued"] },
+  { id: "paid", label: "Paid / Transit", summaryKey: "inTransit", statuses: ["paid", "in_transit"] },
+];
+
 function money(cents: number | null | undefined): string {
   if (cents == null) return "—";
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+}
+
+function moneyDollars(amount: number | null | undefined): string {
+  if (amount == null) return "—";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+}
+
+function defaultTabForStatus(status: string): WorkspaceTab {
+  if (["customer_quoted", "sales_order_signed"].includes(status)) return "customer";
+  if (["po_issued", "paid"].includes(status)) return "billing";
+  if (["in_transit", "delivered", "vendor_paid"].includes(status)) return "shipping";
+  return "rfqs";
 }
 
 export default function OrdersClient() {
@@ -95,7 +121,10 @@ export default function OrdersClient() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [summary, setSummary] = useState<Record<string, number> | null>(null);
   const [status, setStatus] = useState("");
+  const [stageFilter, setStageFilter] = useState<StageFilter>("");
+  const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<WorkspaceTab>("rfqs");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -118,14 +147,39 @@ export default function OrdersClient() {
   const [deliveredAt, setDeliveredAt] = useState("");
   const [logisticsNotes, setLogisticsNotes] = useState("");
 
-  const selected = useMemo(() => orders.find((order) => order.id === selectedId) ?? orders[0] ?? null, [orders, selectedId]);
+  const visibleOrders = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const stage = STAGE_FILTERS.find((item) => item.id === stageFilter);
+    return orders.filter((order) => {
+      if (status && order.ops_status !== status) return false;
+      if (stage && !stage.statuses.includes(order.ops_status)) return false;
+      if (!needle) return true;
+      const haystack = [
+        order.company,
+        order.customer_name,
+        order.email,
+        order.delivery_city,
+        order.delivery_state,
+        order.delivery_zip,
+        order.sales_order_number,
+        ...order.items.map((item) => `${item.product_id} ${item.product_name}`),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [orders, query, stageFilter, status]);
+
+  const selected = useMemo(
+    () => visibleOrders.find((order) => order.id === selectedId) ?? visibleOrders[0] ?? orders.find((order) => order.id === selectedId) ?? null,
+    [visibleOrders, orders, selectedId]
+  );
 
   async function load() {
     setLoading(true);
     setError("");
-    const params = new URLSearchParams();
-    if (status) params.set("status", status);
-    const res = await fetch(`/api/admin/orders?${params.toString()}`, { credentials: "include" });
+    const res = await fetch("/api/admin/orders", { credentials: "include" });
     if (res.status === 401) {
       window.location.href = "/admin";
       return;
@@ -144,8 +198,7 @@ export default function OrdersClient() {
 
   useEffect(() => {
     void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, []);
 
   useEffect(() => {
     if (!selected) return;
@@ -163,46 +216,60 @@ export default function OrdersClient() {
     setEta(selected.estimated_delivery_date || "");
     setDeliveredAt(selected.delivered_at ? selected.delivered_at.slice(0, 10) : "");
     setLogisticsNotes(selected.logistics_notes || "");
-    void fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" })
+    setTab(defaultTabForStatus(selected.ops_status));
+
+    const controller = new AbortController();
+    let cancelled = false;
+    void fetch(`/api/admin/orders/${selected.id}`, { credentials: "include", signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
-        if (data.ok) {
-          setFreightSubject(data.freightDraft?.subject || "");
-          setFreightBody(data.freightDraft?.text || "");
-          const nextRfqs = (data.rfqs || []) as VendorRfq[];
-          setRfqs(nextRfqs);
-          setRfqDrafts(
-            Object.fromEntries(
-              nextRfqs.map((rfq) => [
-                rfq.vendor_id,
-                {
-                  wire: rfq.wire_cost_cents != null ? String(rfq.wire_cost_cents / 100) : "",
-                  freight: rfq.freight_cost_cents != null ? String(rfq.freight_cost_cents / 100) : "",
-                  lead: rfq.lead_time || "",
-                  notes: rfq.notes || "",
-                },
-              ])
-            )
-          );
-        }
+        if (cancelled || !data.ok) return;
+        setFreightSubject(data.freightDraft?.subject || "");
+        setFreightBody(data.freightDraft?.text || "");
+        const nextRfqs = (data.rfqs || []) as VendorRfq[];
+        setRfqs(nextRfqs);
+        setRfqDrafts(
+          Object.fromEntries(
+            nextRfqs.map((rfq) => [
+              rfq.vendor_id,
+              {
+                wire: rfq.wire_cost_cents != null ? String(rfq.wire_cost_cents / 100) : "",
+                freight: rfq.freight_cost_cents != null ? String(rfq.freight_cost_cents / 100) : "",
+                lead: rfq.lead_time || "",
+                notes: rfq.notes || "",
+              },
+            ])
+          )
+        );
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [selected, vendors]);
 
   useEffect(() => {
     if (!selected || selectedVendorIds.length !== 1) return;
     const vendorIdForDraft = selectedVendorIds[0];
+    const controller = new AbortController();
+    let cancelled = false;
     void fetch(`/api/admin/orders/${selected.id}?vendor_id=${encodeURIComponent(vendorIdForDraft)}`, {
       credentials: "include",
+      signal: controller.signal,
     })
       .then((res) => res.json())
       .then((data) => {
-        if (!data.ok) return;
+        if (cancelled || !data.ok) return;
         setFreightSubject(data.freightDraft?.subject || "");
         setFreightBody(data.freightDraft?.text || "");
         setVendorId(vendorIdForDraft);
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [selected, selectedVendorIds]);
 
   function confirmOutbound(message: string): boolean {
@@ -232,16 +299,29 @@ export default function OrdersClient() {
     await load();
   }
 
+  const winningFreight = selected?.vendor_freight_cost_cents ?? rfqs.find((rfq) => rfq.status === "selected")?.freight_cost_cents ?? null;
+  const landed = selected?.vendor_delivered_cost_cents ?? null;
+  const delivered = selected?.customer_delivered_total_cents ?? null;
+  const grossMargin = delivered != null && landed != null ? delivered - landed : null;
+  const destination = selected
+    ? [selected.delivery_city, selected.delivery_state, selected.delivery_zip].filter(Boolean).join(", ")
+    : "";
+  const skuSummary = selected?.items.map((item) => `${item.quantity} × ${item.product_id}`).join(" · ") || "No SKUs";
+
+  const tabMeta: Array<{ id: WorkspaceTab; label: string; done: boolean; count?: number }> = [
+    { id: "rfqs", label: "Vendor RFQs & Comparison", done: rfqs.some((rfq) => rfq.status === "selected" || rfq.status === "quoted"), count: rfqs.length },
+    { id: "customer", label: "Customer Quote & Sales Order", done: Boolean(selected?.sales_order_signed_at || selected?.customer_delivered_total_cents) },
+    { id: "billing", label: "PO & Billing", done: Boolean(selected?.vendor_purchase_order_id || selected?.stripe_invoice_url) },
+    { id: "shipping", label: "Shipping & Activity", done: Boolean(selected?.delivered_at || selected?.pro_bol_number) },
+  ];
+
   return (
-    <div className="text-white pb-20">
-      <div className="max-w-6xl mx-auto px-6 lg:px-10 pt-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="text-white min-h-screen">
+      <div className="px-4 lg:px-6 pt-5 pb-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#39FF14]">Order to cash</p>
-            <h1 className="mt-1 text-3xl font-black text-white">Orders</h1>
-            <p className="mt-2 max-w-2xl text-sm text-gray-400">
-              Quote intake, vendor freight, signed Sales Orders, Stripe invoices, POs, and delivery updates. Outbound emails wait for your click.
-            </p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#39FF14]">Order to cash</p>
+            <h1 className="text-2xl font-black text-white">Orders</h1>
           </div>
           <div className="flex gap-2">
             <Link href="/admin/purchase-orders" className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
@@ -253,53 +333,69 @@ export default function OrdersClient() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          {[
-            ["New quotes", summary?.quoteRequested ?? 0],
-            ["Awaiting vendor", summary?.awaitingVendor ?? 0],
-            ["Customer quote", summary?.awaitingCustomer ?? 0],
-            ["Signed / PO", summary?.signedUnpaid ?? 0],
-            ["Paid / transit", summary?.inTransit ?? 0],
-          ].map(([label, value]) => (
-            <div key={String(label)} className="card-dark">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#39FF14]">{label}</p>
-              <p className="mt-2 text-2xl font-black text-white">{value}</p>
-            </div>
-          ))}
+        <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="flex flex-wrap gap-2">
+            {STAGE_FILTERS.map((stage) => {
+              const active = stageFilter === stage.id;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => setStageFilter((current) => (current === stage.id ? "" : stage.id))}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                    active ? "border-[#39FF14] bg-[#39FF14] text-black" : "border-white/15 bg-[#111] text-white"
+                  }`}
+                >
+                  {stage.label}
+                  <span className={active ? "text-black/70" : "text-[#39FF14]"}>{summary?.[stage.summaryKey] ?? 0}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-1 flex-col gap-2 sm:flex-row">
+            <label className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search company, email, ZIP, or SKU"
+                className="w-full rounded-lg border border-white/15 bg-black/30 py-2 pl-9 pr-3 text-sm text-white"
+              />
+            </label>
+            <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
+              <option value="">All statuses</option>
+              {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div className="mt-6">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
-            <option value="">All statuses</option>
-            {Object.entries(STATUS_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </div>
+        {error && <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
 
-        {error && <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
-
-        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="overflow-hidden card-dark">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+          <div className="overflow-hidden rounded-xl border border-white/10 bg-[#111] lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
             {loading ? (
               <p className="px-4 py-8 text-sm text-gray-500">Loading orders…</p>
-            ) : orders.length === 0 ? (
-              <p className="px-4 py-8 text-sm text-gray-500">No quote requests yet. New /api/quote submissions land here as quote_requested.</p>
+            ) : visibleOrders.length === 0 ? (
+              <p className="px-4 py-8 text-sm text-gray-500">No matching quote requests.</p>
             ) : (
               <ul>
-                {orders.map((order) => (
+                {visibleOrders.map((order) => (
                   <li key={order.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedId(order.id)}
-                      className={`w-full border-t border-white/5 px-4 py-3 text-left ${selected?.id === order.id ? "bg-[#111]/5" : "bg-[#111]"}`}
+                      className={`w-full border-t border-white/5 px-3 py-2.5 text-left ${selected?.id === order.id ? "bg-[#39FF14]/10" : "hover:bg-white/5"}`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold text-white">{order.company || order.customer_name || "Quote"}</span>
-                        <span className="rounded-full bg-[#111]/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">{STATUS_LABEL[order.ops_status] || order.ops_status}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-white">{order.company || order.customer_name || "Quote"}</span>
+                        <span className="shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#39FF14]">
+                          {STATUS_LABEL[order.ops_status] || order.ops_status}
+                        </span>
                       </div>
-                      <p className="mt-1 text-xs text-gray-500">
-                        {[order.delivery_city, order.delivery_state, order.delivery_zip].filter(Boolean).join(", ")} · {new Date(order.created_at).toLocaleString()}
+                      <p className="mt-1 truncate text-[11px] text-gray-500">
+                        {[order.delivery_city, order.delivery_state, order.delivery_zip].filter(Boolean).join(", ")} · {new Date(order.created_at).toLocaleDateString()}
                       </p>
                     </button>
                   </li>
@@ -309,238 +405,294 @@ export default function OrdersClient() {
           </div>
 
           {selected && (
-            <div className="space-y-4">
-              <section className="card-dark">
-                <h2 className="text-lg font-black text-white">{selected.company || selected.customer_name}</h2>
-                <p className="text-sm text-gray-400">{selected.email} · {selected.sales_order_number || "Sales Order not issued yet"}</p>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {selected.items.map((item) => (
-                    <li key={`${item.product_id}-${item.quantity}`}>{item.quantity} × {item.product_name} {item.package_label ? `(${item.package_label})` : ""}</li>
-                  ))}
-                </ul>
-                {selected.sales_order_token && (
-                  <a className="mt-3 inline-block text-sm font-semibold text-[#39FF14] underline" href={`/orders/so/${selected.sales_order_token}`} target="_blank" rel="noreferrer">
-                    Open customer Sales Order
-                  </a>
-                )}
-              </section>
-
-              <section className="card-dark space-y-3">
-                <h3 className="font-black text-white">1. Vendor freight request</h3>
-                <p className="text-sm text-gray-400">Select one or more active vendors. Each RFQ asks only for LTL freight cost and lead time.</p>
-                <div className="space-y-2">
-                  {vendors.map((vendor) => {
-                    const checked = selectedVendorIds.includes(vendor.id);
-                    return (
-                      <label key={vendor.id} className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2 text-sm">
-                        <input
-                          type="checkbox"
-                          className="mt-1"
-                          checked={checked}
-                          onChange={() => {
-                            setSelectedVendorIds((prev) =>
-                              checked ? prev.filter((id) => id !== vendor.id) : [...prev, vendor.id]
-                            );
-                            if (!checked) setVendorId(vendor.id);
-                          }}
-                        />
-                        <span>
-                          <span className="font-semibold text-white">{vendor.name}</span>
-                          <span className="block text-xs text-gray-400">
-                            {[vendor.contact_name, vendor.email].filter(Boolean).join(" · ") || "No email on file"}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {selectedVendorIds.length === 1 && (
-                  <>
-                    <input className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
-                    <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
-                  </>
-                )}
-                <button
-                  disabled={busy || selectedVendorIds.length === 0}
-                  type="button"
-                  onClick={() => {
-                    const chosen = vendors.filter((vendor) => selectedVendorIds.includes(vendor.id));
-                    const lines = chosen.map((vendor) => `${vendor.name} · ${vendor.email || "no email"}`).join("\n");
-                    if (!confirmOutbound(`Send freight-only RFQs to:\n${lines}`)) return;
-                    void runAction("send_freight_rfqs", {
-                      vendor_ids: selectedVendorIds,
-                      vendor_id: selectedVendorIds[0],
-                      subject: selectedVendorIds.length === 1 ? freightSubject : undefined,
-                      text: selectedVendorIds.length === 1 ? freightBody : undefined,
-                    });
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
-                >
-                  <Mail size={14} /> Send Freight RFQs to Selected Vendors
-                </button>
-              </section>
-
-              <section className="card-dark space-y-3 overflow-x-auto">
-                <h3 className="font-black text-white">Vendor quote comparison</h3>
-                {rfqs.length === 0 ? (
-                  <p className="text-sm text-gray-400">Send RFQs to compare vendor freight quotes side by side. Existing single-vendor orders still appear here after a vendor is assigned.</p>
-                ) : (
-                  <div className="space-y-4">
-                    {rfqs.map((rfq) => {
-                      const draft = rfqDrafts[rfq.vendor_id] || { wire: "", freight: "", lead: "", notes: "" };
-                      const wire = Number(draft.wire);
-                      const freight = Number(draft.freight);
-                      const landed = Number.isFinite(wire) || Number.isFinite(freight)
-                        ? Math.round(((Number.isFinite(wire) ? wire : 0) + (Number.isFinite(freight) ? freight : 0)) * 100)
-                        : rfq.landed_cost_cents;
-                      const suggested = landed != null ? Math.round(landed / 0.75) : rfq.suggested_customer_total_cents;
-                      const marginDollars = landed != null && suggested != null ? suggested - landed : rfq.gross_margin_cents;
-                      const marginPct = suggested ? Math.round(((marginDollars ?? 0) / suggested) * 1000) / 10 : rfq.gross_margin_pct;
-                      return (
-                        <div key={rfq.id} className="rounded-lg border border-white/10 p-3 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <p className="font-semibold text-white">{rfq.vendor_name}</p>
-                              <p className="text-xs text-gray-400">{[rfq.vendor_contact_name, rfq.vendor_email].filter(Boolean).join(" · ")}</p>
-                            </div>
-                            <span className="rounded-full bg-[#111]/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
-                              {RFQ_STATUS_LABEL[rfq.status] || rfq.status}
-                            </span>
-                          </div>
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.wire} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, wire: e.target.value } }))} /></label>
-                            <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.freight} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, freight: e.target.value } }))} /></label>
-                            <label className="text-sm">Lead time<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
-                            <label className="text-sm">Notes<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
-                          </div>
-                          <p className="text-sm text-gray-400">
-                            Landed {money(landed)} · Suggested customer total {money(suggested)} · Gross margin {money(marginDollars)}{marginPct != null ? ` / ${marginPct}%` : ""}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              disabled={busy}
-                              type="button"
-                              onClick={() => void runAction("save_rfq_quote", {
-                                vendor_id: rfq.vendor_id,
-                                vendor_wire_cost: draft.wire,
-                                vendor_freight_cost: draft.freight,
-                                lead_time: draft.lead,
-                                notes: draft.notes,
-                              })}
-                              className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                            >
-                              Save Quote
-                            </button>
-                            <button
-                              disabled={busy || landed == null}
-                              type="button"
-                              onClick={() => {
-                                if (!confirmOutbound(`Select ${rfq.vendor_name} as the winning vendor for this order?`)) return;
-                                void runAction("select_rfq_winner", { vendor_id: rfq.vendor_id });
-                              }}
-                              className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
-                            >
-                              Select Winner
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
+            <div className="min-w-0 space-y-3">
+              <section className="sticky top-0 z-10 rounded-xl border border-white/10 bg-[#111]/95 p-4 backdrop-blur">
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl font-black text-white">{selected.company || selected.customer_name}</h2>
+                      <span className="rounded-full bg-[#39FF14]/15 px-2 py-0.5 text-xs font-semibold text-[#39FF14]">
+                        {STATUS_LABEL[selected.ops_status] || selected.ops_status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-gray-400">
+                      {[selected.customer_name, selected.email, selected.phone].filter(Boolean).join(" · ")}
+                    </p>
+                    <p className="mt-1 text-sm text-gray-300">
+                      {selected.sales_order_number || "Sales Order not issued yet"} · {skuSummary}
+                      {destination ? ` · ${destination}` : ""}
+                    </p>
                   </div>
-                )}
-              </section>
-
-              <section className="card-dark space-y-3">
-                <h3 className="font-black text-white">2. Vendor delivered cost → customer quote</h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={wireCost} onChange={(e) => setWireCost(e.target.value)} /></label>
-                  <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
-                  <label className="text-sm">Or delivered total ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
-                  <label className="text-sm">Target margin %<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
-                  <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
-                </div>
-                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={3} placeholder="Vendor quote notes" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
-                <p className="text-sm text-gray-400">Customer sees {money(selected.customer_delivered_total_cents)} delivered. Vendor cost stays on this admin screen.</p>
-                <div className="flex flex-wrap gap-2">
-                  <button disabled={busy} type="button" onClick={() => void runAction("record_vendor_quote", {
-                    vendor_wire_cost: wireCost,
-                    vendor_freight_cost: freightCost,
-                    vendor_delivered_cost: deliveredCost,
-                    target_margin_pct: margin,
-                    customer_delivered_total: customerTotal,
-                    vendor_quote_notes: vendorNotes,
-                  })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save vendor quote</button>
-                  <button
-                    disabled={busy}
-                    type="button"
-                    onClick={() => {
-                      if (!confirmOutbound(`Are you sure you want to send the customer quote and Sales Order link to ${selected.email || "the customer"}?`)) return;
-                      void runAction("send_customer_quote");
-                    }}
-                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    Email Quote & Sales Order Link to Customer
-                  </button>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {[
+                      ["Wire subtotal", moneyDollars(selected.product_subtotal)],
+                      ["Winning freight", money(winningFreight)],
+                      ["Delivered total", money(delivered)],
+                      ["Gross margin", money(grossMargin)],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-lg border border-white/10 px-3 py-2">
+                        <p className="text-[10px] uppercase tracking-wide text-gray-500">{label}</p>
+                        <p className="text-sm font-bold text-white">{value}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </section>
 
-              <section className="card-dark space-y-3">
-                <h3 className="font-black text-white">3. Payment and vendor PO</h3>
-                <p className="text-sm text-gray-400">Signed: {selected.sales_order_signed_at ? new Date(selected.sales_order_signed_at).toLocaleString() : "Waiting for customer signature"}</p>
-                {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
+                {tabMeta.map((item) => (
                   <button
-                    disabled={busy}
+                    key={item.id}
                     type="button"
-                    onClick={() => {
-                      if (!confirmOutbound(`Are you sure you want to send the Stripe invoice to ${selected.email || "the customer"}?`)) return;
-                      void runAction("create_invoice");
-                    }}
-                    className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                    onClick={() => setTab(item.id)}
+                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${
+                      tab === item.id ? "border-[#39FF14] bg-[#39FF14] text-black" : "border-white/15 bg-[#111] text-white"
+                    }`}
                   >
-                    Create & Send Stripe Invoice (Card / ACH)
+                    <span className={`h-2 w-2 rounded-full ${item.done ? "bg-[#39FF14]" : tab === item.id ? "bg-black/40" : "bg-white/25"}`} />
+                    {item.label}
+                    {item.count != null ? <span className="text-xs opacity-70">{item.count}</span> : null}
                   </button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("create_draft_po")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create Draft Vendor PO</button>
-                  <button disabled={busy} type="button" onClick={() => void runAction("mark_vendor_paid")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Mark vendor paid</button>
-                </div>
-              </section>
+                ))}
+              </div>
 
-              <section className="card-dark space-y-3">
-                <h3 className="font-black text-white">4. Shipment tracking</h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm">Carrier<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
-                  <label className="text-sm">PRO / BOL<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
-                  <label className="text-sm">Pickup date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
-                  <label className="text-sm">ETA<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
-                  <label className="text-sm">Delivered date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
+              {tab === "rfqs" && (
+                <div className="grid gap-3 xl:grid-cols-2">
+                  <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
+                    <h3 className="font-black text-white">Vendor freight request</h3>
+                    <p className="text-sm text-gray-400">Select one or more active vendors. Each RFQ asks only for LTL freight cost and lead time.</p>
+                    <div className="space-y-2">
+                      {vendors.map((vendor) => {
+                        const checked = selectedVendorIds.includes(vendor.id);
+                        return (
+                          <label key={vendor.id} className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2 text-sm">
+                            <input
+                              type="checkbox"
+                              className="mt-1"
+                              checked={checked}
+                              onChange={() => {
+                                setSelectedVendorIds((prev) =>
+                                  checked ? prev.filter((id) => id !== vendor.id) : [...prev, vendor.id]
+                                );
+                                if (!checked) setVendorId(vendor.id);
+                              }}
+                            />
+                            <span>
+                              <span className="font-semibold text-white">{vendor.name}</span>
+                              <span className="block text-xs text-gray-400">
+                                {[vendor.contact_name, vendor.email].filter(Boolean).join(" · ") || "No email on file"}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {selectedVendorIds.length === 1 && (
+                      <>
+                        <input className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
+                        <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
+                      </>
+                    )}
+                    <button
+                      disabled={busy || selectedVendorIds.length === 0}
+                      type="button"
+                      onClick={() => {
+                        const chosen = vendors.filter((vendor) => selectedVendorIds.includes(vendor.id));
+                        const lines = chosen.map((vendor) => `${vendor.name} · ${vendor.email || "no email"}`).join("\n");
+                        if (!confirmOutbound(`Send freight-only RFQs to:\n${lines}`)) return;
+                        void runAction("send_freight_rfqs", {
+                          vendor_ids: selectedVendorIds,
+                          vendor_id: selectedVendorIds[0],
+                          subject: selectedVendorIds.length === 1 ? freightSubject : undefined,
+                          text: selectedVendorIds.length === 1 ? freightBody : undefined,
+                        });
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                    >
+                      <Mail size={14} /> Send Freight RFQs to Selected Vendors
+                    </button>
+                  </section>
+
+                  <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3 overflow-x-auto">
+                    <h3 className="font-black text-white">Vendor quote comparison</h3>
+                    {rfqs.length === 0 ? (
+                      <p className="text-sm text-gray-400">Send RFQs to compare vendor freight quotes side by side. Existing single-vendor orders still appear here after a vendor is assigned.</p>
+                    ) : (
+                      <div className="space-y-4">
+                        {rfqs.map((rfq) => {
+                          const draft = rfqDrafts[rfq.vendor_id] || { wire: "", freight: "", lead: "", notes: "" };
+                          const wire = Number(draft.wire);
+                          const freight = Number(draft.freight);
+                          const rfqLanded = Number.isFinite(wire) || Number.isFinite(freight)
+                            ? Math.round(((Number.isFinite(wire) ? wire : 0) + (Number.isFinite(freight) ? freight : 0)) * 100)
+                            : rfq.landed_cost_cents;
+                          const suggested = rfqLanded != null ? Math.round(rfqLanded / 0.75) : rfq.suggested_customer_total_cents;
+                          const marginDollars = rfqLanded != null && suggested != null ? suggested - rfqLanded : rfq.gross_margin_cents;
+                          const marginPct = suggested ? Math.round(((marginDollars ?? 0) / suggested) * 1000) / 10 : rfq.gross_margin_pct;
+                          return (
+                            <div key={rfq.id} className="rounded-lg border border-white/10 p-3 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <p className="font-semibold text-white">{rfq.vendor_name}</p>
+                                  <p className="text-xs text-gray-400">{[rfq.vendor_contact_name, rfq.vendor_email].filter(Boolean).join(" · ")}</p>
+                                </div>
+                                <span className="rounded-full bg-white/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
+                                  {RFQ_STATUS_LABEL[rfq.status] || rfq.status}
+                                </span>
+                              </div>
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.wire} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, wire: e.target.value } }))} /></label>
+                                <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.freight} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, freight: e.target.value } }))} /></label>
+                                <label className="text-sm">Lead time<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
+                                <label className="text-sm">Notes<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
+                              </div>
+                              <p className="text-sm text-gray-400">
+                                Landed {money(rfqLanded)} · Suggested customer total {money(suggested)} · Gross margin {money(marginDollars)}{marginPct != null ? ` / ${marginPct}%` : ""}
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  disabled={busy}
+                                  type="button"
+                                  onClick={() => void runAction("save_rfq_quote", {
+                                    vendor_id: rfq.vendor_id,
+                                    vendor_wire_cost: draft.wire,
+                                    vendor_freight_cost: draft.freight,
+                                    lead_time: draft.lead,
+                                    notes: draft.notes,
+                                  })}
+                                  className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                                >
+                                  Save Quote
+                                </button>
+                                <button
+                                  disabled={busy || rfqLanded == null}
+                                  type="button"
+                                  onClick={() => {
+                                    if (!confirmOutbound(`Select ${rfq.vendor_name} as the winning vendor for this order?`)) return;
+                                    void runAction("select_rfq_winner", { vendor_id: rfq.vendor_id });
+                                  }}
+                                  className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                                >
+                                  Select Winner
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
                 </div>
-                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
-                <div className="flex flex-wrap gap-2">
-                  <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
-                  <button
-                    disabled={busy}
-                    type="button"
-                    onClick={() => {
-                      if (!confirmOutbound(`Are you sure you want to send the shipped update to ${selected.email || "the customer"}?`)) return;
-                      void runAction("send_shipped");
-                    }}
-                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    Send Shipped Update Email
-                  </button>
-                  <button
-                    disabled={busy}
-                    type="button"
-                    onClick={() => {
-                      if (!confirmOutbound(`Are you sure you want to send the delivered confirmation to ${selected.email || "the customer"}?`)) return;
-                      void runAction("send_delivered");
-                    }}
-                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    Send Delivered Confirmation Email
-                  </button>
-                </div>
-              </section>
+              )}
+
+              {tab === "customer" && (
+                <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
+                  <h3 className="font-black text-white">Customer quote and Sales Order</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={wireCost} onChange={(e) => setWireCost(e.target.value)} /></label>
+                    <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
+                    <label className="text-sm">Or delivered total ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
+                    <label className="text-sm">Target margin %<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
+                    <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
+                  </div>
+                  <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={3} placeholder="Vendor quote notes" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
+                  <p className="text-sm text-gray-400">Customer sees {money(selected.customer_delivered_total_cents)} delivered. Vendor cost stays on this admin screen.</p>
+                  <p className="text-sm text-gray-400">
+                    E-sign: {selected.sales_order_signed_at ? `Signed ${new Date(selected.sales_order_signed_at).toLocaleString()}` : "Waiting for customer signature"}
+                  </p>
+                  {selected.sales_order_token && (
+                    <a className="inline-block text-sm font-semibold text-[#39FF14] underline" href={`/orders/so/${selected.sales_order_token}`} target="_blank" rel="noreferrer">
+                      Open customer Sales Order
+                    </a>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={busy} type="button" onClick={() => void runAction("record_vendor_quote", {
+                      vendor_wire_cost: wireCost,
+                      vendor_freight_cost: freightCost,
+                      vendor_delivered_cost: deliveredCost,
+                      target_margin_pct: margin,
+                      customer_delivered_total: customerTotal,
+                      vendor_quote_notes: vendorNotes,
+                    })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save vendor quote</button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        if (!confirmOutbound(`Are you sure you want to send the customer quote and Sales Order link to ${selected.email || "the customer"}?`)) return;
+                        void runAction("send_customer_quote");
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Email Quote & Sales Order Link to Customer
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {tab === "billing" && (
+                <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
+                  <h3 className="font-black text-white">PO and billing</h3>
+                  <p className="text-sm text-gray-400">Signed: {selected.sales_order_signed_at ? new Date(selected.sales_order_signed_at).toLocaleString() : "Waiting for customer signature"}</p>
+                  <p className="text-sm text-gray-400">Payment: {selected.stripe_payment_status || "No invoice yet"}</p>
+                  <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
+                  {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        if (!confirmOutbound(`Are you sure you want to send the Stripe invoice to ${selected.email || "the customer"}?`)) return;
+                        void runAction("create_invoice");
+                      }}
+                      className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                    >
+                      Create & Send Stripe Invoice (Card / ACH)
+                    </button>
+                    <button disabled={busy} type="button" onClick={() => void runAction("create_draft_po")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create Draft Vendor PO</button>
+                    <button disabled={busy} type="button" onClick={() => void runAction("mark_vendor_paid")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Mark vendor paid</button>
+                  </div>
+                </section>
+              )}
+
+              {tab === "shipping" && (
+                <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
+                  <h3 className="font-black text-white">Shipping and activity</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-sm">Carrier<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
+                    <label className="text-sm">PRO / BOL<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
+                    <label className="text-sm">Pickup date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
+                    <label className="text-sm">ETA<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
+                    <label className="text-sm">Delivered date<input type="date" className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
+                  </div>
+                  <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
+                  {selected.customer_notes && <p className="text-sm text-gray-400">Customer notes: {selected.customer_notes}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        if (!confirmOutbound(`Are you sure you want to send the shipped update to ${selected.email || "the customer"}?`)) return;
+                        void runAction("send_shipped");
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Send Shipped Update Email
+                    </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        if (!confirmOutbound(`Are you sure you want to send the delivered confirmation to ${selected.email || "the customer"}?`)) return;
+                        void runAction("send_delivered");
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Send Delivered Confirmation Email
+                    </button>
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </div>

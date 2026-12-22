@@ -55,6 +55,13 @@ describe("vendor freight greeting and notes", () => {
     assert.match(ORDER_ROUTE, /searchParams.get\("vendor_id"\)/);
     assert.match(ORDERS_CLIENT, /vendor_id=\$\{encodeURIComponent\(vendorIdForDraft\)\}/);
     assert.match(ORDERS_CLIENT, /selectedVendorIds.length !== 1/);
+    assert.match(ORDERS_CLIENT, /AbortController/);
+    assert.match(ORDERS_CLIENT, /controller\.abort\(\)/);
+    assert.match(ORDERS_CLIENT, /lg:grid-cols-\[300px_minmax\(0,1fr\)\]/);
+    assert.match(ORDERS_CLIENT, /Vendor RFQs & Comparison/);
+    assert.match(ORDERS_CLIENT, /Customer Quote & Sales Order/);
+    assert.match(ORDERS_CLIENT, /PO & Billing/);
+    assert.match(ORDERS_CLIENT, /Shipping & Activity/);
   });
 });
 
