@@ -210,7 +210,7 @@ export default function HomePage() {
             <p className="text-sm text-[var(--text-secondary)] max-w-xl">
               {directCheckout
                 ? "Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders."
-                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your dock."}
+                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your loading dock, or with liftgate delivery if you don't have a dock or forklift."}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

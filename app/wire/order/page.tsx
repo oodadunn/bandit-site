@@ -90,7 +90,7 @@ export default async function WireOrderPage({
               All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH."
-                : "Wire ships via LTL freight. Request a delivered quote with your ZIP and dock or liftgate details, and we will confirm the freight-included total before you pay."}
+                : "Wire ships via LTL freight. Request a delivered quote with your ZIP and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay."}
             </p>
             <WireQuoteBuilder
               initialSku={params.sku}

@@ -16,7 +16,7 @@ describe("baler wire presets", () => {
   it("resolves the three common presets to real catalog SKUs", () => {
     assert.deepEqual(
       BALER_WIRE_PRESETS.map((preset) => preset.sku),
-      ["1414GV125", "1413GV125", "1412GV125"]
+      ["1413GV125", "1412GV125", "1411GV125"]
     );
     for (const preset of BALER_WIRE_PRESETS) {
       const product = getWireSku(preset.sku);

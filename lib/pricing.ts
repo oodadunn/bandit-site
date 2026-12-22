@@ -174,7 +174,7 @@ export function isPalletDiscountEnabled(): boolean {
 }
 
 export const FREIGHT_CHECKOUT_NOTE =
-  "Wire prices are before freight. Single-loop wire ships via LTL freight. Request a freight-included quote and we will confirm the exact delivered total to your dock or liftgate.";
+  "Wire prices are before freight. Single-loop wire ships via LTL freight. Request a freight-included quote and we will confirm the exact delivered total to your loading dock, or with liftgate delivery if you don't have a dock or forklift.";
 
 export function clampBundleQuantity(quantity: number): number {
   const qty = Math.floor(Number(quantity));

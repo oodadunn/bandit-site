@@ -1,14 +1,13 @@
 "use client";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MapPin } from "lucide-react";
+import {
+  getMapboxAccessToken,
+  parseMapboxAddressFeature,
+  type MapboxAddressParts,
+} from "@/lib/mapbox";
 
-interface AddressParts {
-  full_address: string;
-  street: string;
-  city: string;
-  state: string;
-  zip: string;
-}
+export type AddressParts = MapboxAddressParts;
 
 interface AddressAutofillProps {
   value: string;
@@ -16,6 +15,11 @@ interface AddressAutofillProps {
   onChange: (value: string) => void;
   required?: boolean;
   placeholder?: string;
+  fillMode?: "full" | "street";
+  showIcon?: boolean;
+  id?: string;
+  name?: string;
+  autoComplete?: string;
 }
 
 interface Suggestion {
@@ -25,23 +29,28 @@ interface Suggestion {
   place_formatted: string;
 }
 
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
-
 export default function AddressAutofill({
   value,
   onSelect,
   onChange,
   required = false,
   placeholder = "Start typing an address...",
+  fillMode = "full",
+  showIcon = true,
+  id,
+  name,
+  autoComplete = "street-address",
 }: AddressAutofillProps) {
+  const token = getMapboxAccessToken();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const sessionToken = useRef(crypto.randomUUID());
+  const sessionToken = useRef(
+    typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}`
+  );
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
@@ -52,82 +61,93 @@ export default function AddressAutofill({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const fetchSuggestions = useCallback(async (query: string) => {
-    if (query.length < 3) {
-      setSuggestions([]);
-      return;
-    }
-    try {
-      const url = new URL("https://api.mapbox.com/search/searchbox/v1/suggest");
-      url.searchParams.set("q", query);
-      url.searchParams.set("access_token", MAPBOX_TOKEN);
-      url.searchParams.set("session_token", sessionToken.current);
-      url.searchParams.set("country", "US");
-      url.searchParams.set("types", "address");
-      url.searchParams.set("limit", "5");
-      url.searchParams.set("language", "en");
+  const fetchSuggestions = useCallback(
+    async (query: string) => {
+      if (!token || query.length < 3) {
+        setSuggestions([]);
+        setOpen(false);
+        return;
+      }
+      try {
+        const url = new URL("https://api.mapbox.com/search/searchbox/v1/suggest");
+        url.searchParams.set("q", query);
+        url.searchParams.set("access_token", token);
+        url.searchParams.set("session_token", sessionToken.current);
+        url.searchParams.set("country", "US");
+        url.searchParams.set("types", "address,place");
+        url.searchParams.set("limit", "5");
+        url.searchParams.set("language", "en");
 
-      const res = await fetch(url.toString());
-      if (!res.ok) return;
-      const data = await res.json();
-      setSuggestions(
-        (data.suggestions ?? []).map((s: Record<string, string>) => ({
+        const res = await fetch(url.toString());
+        if (!res.ok) {
+          setSuggestions([]);
+          setOpen(false);
+          return;
+        }
+        const data = await res.json();
+        const next = (data.suggestions ?? []).map((s: Record<string, string>) => ({
           mapbox_id: s.mapbox_id,
           name: s.name,
           full_address: s.full_address ?? s.name,
           place_formatted: s.place_formatted ?? "",
-        }))
-      );
-      setOpen(true);
-      setActiveIdx(-1);
-    } catch {
-      /* silently fail */
-    }
-  }, []);
+        }));
+        setSuggestions(next);
+        setOpen(next.length > 0);
+        setActiveIdx(-1);
+      } catch {
+        setSuggestions([]);
+        setOpen(false);
+      }
+    },
+    [token]
+  );
 
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     onChange(val);
+    if (!token) return;
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => fetchSuggestions(val), 250);
+  };
+
+  const applyParts = (parts: AddressParts) => {
+    onChange(fillMode === "street" ? parts.street || parts.full_address : parts.full_address);
+    onSelect(parts);
   };
 
   const handleSelect = async (suggestion: Suggestion) => {
     setOpen(false);
     setSuggestions([]);
 
-    // Retrieve full feature details
+    if (!token) {
+      applyParts({
+        full_address: suggestion.full_address,
+        street: suggestion.name,
+        city: "",
+        state: "",
+        zip: "",
+      });
+      return;
+    }
+
     try {
       const url = new URL(
-        `https://api.mapbox.com/search/searchbox/v1/retrieve/${suggestion.mapbox_id}`
+        `https://api.mapbox.com/search/searchbox/v1/retrieve/${encodeURIComponent(suggestion.mapbox_id)}`
       );
-      url.searchParams.set("access_token", MAPBOX_TOKEN);
+      url.searchParams.set("access_token", token);
       url.searchParams.set("session_token", sessionToken.current);
 
       const res = await fetch(url.toString());
       if (!res.ok) throw new Error("retrieve failed");
       const data = await res.json();
-      const feature = data.features?.[0];
-      const props = feature?.properties ?? {};
-      const ctx = props.context ?? {};
-
-      const parts: AddressParts = {
-        full_address: props.full_address ?? suggestion.full_address,
-        street: [props.address_number, props.street].filter(Boolean).join(" "),
-        city: ctx.place?.name ?? "",
-        state: ctx.region?.region_code ?? ctx.region?.name ?? "",
-        zip: ctx.postcode?.name ?? "",
-      };
-
-      onChange(parts.full_address);
-      onSelect(parts);
-
-      // Rotate session token after a retrieve (Mapbox billing best practice)
-      sessionToken.current = crypto.randomUUID();
+      const parts = parseMapboxAddressFeature(data.features?.[0], suggestion);
+      applyParts(parts);
+      sessionToken.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}`;
     } catch {
-      // Fall back to the suggestion display text
-      onChange(suggestion.full_address);
-      onSelect({
+      applyParts({
         full_address: suggestion.full_address,
         street: suggestion.name,
         city: "",
@@ -156,11 +176,15 @@ export default function AddressAutofill({
   return (
     <div ref={wrapperRef} className="relative">
       <div className="relative">
-        <MapPin
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-        />
+        {showIcon && (
+          <MapPin
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none"
+          />
+        )}
         <input
+          id={id}
+          name={name}
           type="text"
           value={value}
           onChange={handleInput}
@@ -168,47 +192,48 @@ export default function AddressAutofill({
           onFocus={() => suggestions.length > 0 && setOpen(true)}
           required={required}
           placeholder={placeholder}
-          autoComplete="off"
-          className="input-field pl-9"
-          aria-autocomplete="list"
-          aria-expanded={open}
-          role="combobox"
+          autoComplete={autoComplete}
+          className={`input-field ${showIcon ? "pl-9" : ""}`}
+          aria-autocomplete={token ? "list" : undefined}
+          aria-expanded={token ? open : undefined}
+          role={token ? "combobox" : undefined}
         />
       </div>
 
-      {open && suggestions.length > 0 && (
+      {token && open && suggestions.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-50 mt-1 w-full rounded-lg border border-white/10 bg-[#141414] shadow-xl overflow-hidden"
+          className="absolute z-50 mt-1 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] shadow-xl overflow-hidden"
         >
           {suggestions.map((s, i) => (
             <li
               key={s.mapbox_id}
               role="option"
               aria-selected={i === activeIdx}
-              onMouseDown={() => handleSelect(s)}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                handleSelect(s);
+              }}
               onMouseEnter={() => setActiveIdx(i)}
               className={`flex items-start gap-2.5 px-3 py-2.5 cursor-pointer text-sm transition-colors ${
                 i === activeIdx
-                  ? "bg-[#39FF14]/10 text-white"
-                  : "text-gray-300 hover:bg-white/5"
+                  ? "bg-[var(--green-bg)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-input)]"
               }`}
             >
               <MapPin
                 size={14}
                 className={`mt-0.5 shrink-0 ${
-                  i === activeIdx ? "text-[#39FF14]" : "text-gray-600"
+                  i === activeIdx ? "text-[var(--green-accent)]" : "text-[var(--text-tertiary)]"
                 }`}
               />
               <div className="min-w-0">
                 <div className="font-medium truncate">{s.name}</div>
-                <div className="text-xs text-gray-500 truncate">
-                  {s.place_formatted}
-                </div>
+                <div className="text-xs text-[var(--text-tertiary)] truncate">{s.place_formatted}</div>
               </div>
             </li>
           ))}
-          <li className="px-3 py-1.5 text-[10px] text-gray-600 border-t border-white/5">
+          <li className="px-3 py-1.5 text-[10px] text-[var(--text-muted)] border-t border-[var(--border-default)]">
             Powered by Mapbox
           </li>
         </ul>

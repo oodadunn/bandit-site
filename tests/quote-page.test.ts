@@ -14,8 +14,11 @@ import { isDirectCheckoutEnabled } from "../lib/direct-checkout";
 const QUOTE_PAGE = readFileSync(new URL("../app/quote/page.tsx", import.meta.url), "utf8");
 const QUOTE_LAYOUT = readFileSync(new URL("../app/quote/layout.tsx", import.meta.url), "utf8");
 const QUOTE_BUILDER = readFileSync(new URL("../components/WireQuoteBuilder.tsx", import.meta.url), "utf8");
+const QUOTE_THANK_YOU = readFileSync(new URL("../app/quote/thank-you/page.tsx", import.meta.url), "utf8");
+const QUOTE_THANK_YOU_VIEW = readFileSync(new URL("../components/QuoteThankYou.tsx", import.meta.url), "utf8");
 const WIRE_ORDER = readFileSync(new URL("../app/wire/order/page.tsx", import.meta.url), "utf8");
 const STUMP_PAGE = readFileSync(new URL("../app/wire/stump/page.tsx", import.meta.url), "utf8");
+const ADDRESS_AUTOFILL = readFileSync(new URL("../components/AddressAutofill.tsx", import.meta.url), "utf8");
 
 const FORBIDDEN = [
   /jason@oodaloli\.com/i,
@@ -63,6 +66,48 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.match(QUOTE_PAGE, /857-422-6348|BRAND\.phoneDisplay/);
     assert.match(QUOTE_PAGE, /quotes@banditwire\.com/);
     assert.match(QUOTE_PAGE, /orders@banditwire\.com/);
+  });
+
+  it("uses accurate loading-dock and liftgate delivery copy", () => {
+    for (const source of [QUOTE_PAGE, QUOTE_BUILDER, WIRE_ORDER, QUOTE_THANK_YOU_VIEW]) {
+      assert.doesNotMatch(source, /(?:your |to )dock or liftgate/i);
+    }
+    assert.match(QUOTE_PAGE, /Loading dock or liftgate delivery/);
+    assert.match(QUOTE_PAGE, /loading dock or need liftgate delivery/);
+    assert.match(QUOTE_BUILDER, /Liftgate delivery/);
+  });
+
+  it("puts street address above city, state, and ZIP and wires Mapbox autocomplete", () => {
+    const streetAt = QUOTE_BUILDER.indexOf("Street Address");
+    const cityAt = QUOTE_BUILDER.indexOf('directCheckout ? "City *" : "City"');
+    const stateAt = QUOTE_BUILDER.indexOf('directCheckout ? "State *" : "State"');
+    const zipAt = QUOTE_BUILDER.indexOf("Shipping ZIP *");
+    const balerAt = QUOTE_BUILDER.indexOf("Baler make");
+    assert.ok(streetAt > 0 && cityAt > streetAt && stateAt > cityAt && zipAt > stateAt && balerAt > zipAt);
+    assert.match(QUOTE_BUILDER, /sm:grid-cols-3 gap-4/);
+    assert.match(QUOTE_BUILDER, /AddressAutofill/);
+    assert.match(QUOTE_BUILDER, /fillMode="street"/);
+    assert.match(ADDRESS_AUTOFILL, /NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN|getMapboxAccessToken/);
+    assert.match(ADDRESS_AUTOFILL, /country", "US"/);
+    assert.match(ADDRESS_AUTOFILL, /address,place/);
+  });
+
+  it("sends successful quote requests to a full-length thank-you page", () => {
+    assert.match(QUOTE_BUILDER, /\/quote\/thank-you/);
+    assert.doesNotMatch(QUOTE_BUILDER, /Delivered quote request received/);
+    assert.match(QUOTE_THANK_YOU, /Thanks for Your Quote Request|QuoteThankYou/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Thanks for Your Quote Request/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Request Summary/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /What Happens Next/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Submit Another Quote/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Browse Single-Loop Wire/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Back to Home/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /BRAND\.email/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /BRAND\.phoneDisplay/);
+    for (const pattern of FORBIDDEN) {
+      assert.doesNotMatch(QUOTE_THANK_YOU, pattern, `thank-you page matched ${pattern}`);
+      assert.doesNotMatch(QUOTE_THANK_YOU_VIEW, pattern, `thank-you view matched ${pattern}`);
+    }
   });
 });
 

@@ -11,7 +11,7 @@ export const QUOTE_CTA_LABEL = "Request Delivered Quote";
 export const QUOTE_CTA_ALT_LABEL = "Get Freight-Included Quote";
 
 export const LTL_FREIGHT_QUOTE_COPY =
-  "Single-loop wire ships via LTL freight. We quote the exact delivered freight to your dock or liftgate so you never overpay on shipping. Published bundle and pallet prices are the wire subtotal before freight.";
+  "Single-loop wire ships via LTL freight. We quote the exact delivered freight to your loading dock — or with liftgate delivery if you don't have a dock or forklift — so you never overpay on shipping. Published bundle and pallet prices are the wire subtotal before freight.";
 
 export function isDirectCheckoutEnabled(): boolean {
   return process.env.NEXT_PUBLIC_DIRECT_CHECKOUT_ENABLED === "true";

@@ -125,7 +125,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     "",
     "Thanks for requesting a delivered quote from Bandit Wire. We received your freight-included request and will confirm the delivered total right away.",
     "",
-    "Single-loop wire ships via LTL freight. We quote exact delivered freight to your dock or liftgate so you never overpay on shipping.",
+    "Single-loop wire ships via LTL freight. We quote exact delivered freight to your loading dock — or with liftgate delivery if you don't have a dock or forklift — so you never overpay on shipping.",
     "",
     `Company: ${input.company}`,
     `Ship-to ZIP: ${input.zip}`,
