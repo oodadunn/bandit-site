@@ -43,7 +43,7 @@ async function seedQuotedOrder() {
     delivery_state: "OK",
     delivery_zip: "74103",
     receiving_access: "liftgate",
-    customer_notes: "Call before delivery",
+    customer_notes: "Call before delivery\nReceiving: Liftgate needed",
     items: [
       {
         product_id: "1414GV250",
@@ -226,11 +226,11 @@ describe("customer-facing privacy", () => {
     }
 
     assert.match(quoteEmail.html, /apple-icon\.png/);
-    assert.match(quoteEmail.html, /single-loop-wire-bundle\.png/);
+    assert.match(quoteEmail.html, /single-loop-bundle-on-pallet\.jpg/);
     assert.equal(quoteEmail.from, "Bandit Wire Orders <orders@banditwire.com>");
     assert.equal(quoteEmail.replyTo, "jason@banditwire.com");
     assert.match(signedCustomerEmail.html, /apple-icon\.png/);
-    assert.match(signedCustomerEmail.html, /single-loop-wire-bundle\.png/);
+    assert.match(signedCustomerEmail.html, /single-loop-full-pallet-warehouse\.jpg/);
     assert.equal(signedCustomerEmail.from, "Bandit Wire Orders <orders@banditwire.com>");
     assert.equal(signedCustomerEmail.replyTo, "jason@banditwire.com");
     assert.match(signedCustomerEmail.text, /\/api\/orders\/so\/.+\/pdf/);
@@ -259,7 +259,7 @@ describe("customer-facing privacy", () => {
     assert.match(internal.text, /\/admin\/orders/);
     assert.match(internal.text, /\/api\/orders\/so\/.+\/pdf/);
     assert.match(internal.html, /apple-icon\.png/);
-    assert.match(internal.html, /single-loop-wire-bundle\.png/);
+    assert.match(internal.html, /single-loop-full-pallet-warehouse\.jpg/);
     assert.match(internal.html, /Open Order-to-Cash/);
   });
 
@@ -288,7 +288,7 @@ describe("customer-facing privacy", () => {
   it("uses the stump/box image for horizontal auto-tie wire and the hero fallback otherwise", () => {
     assert.match(productImageForWireItems([{ sku: "BA-10-1800" }]).src, /wire-pallet-stump-shipping/);
     assert.match(productImageForWireItems([{ sku: "BOX-12-BA-100" }]).src, /wire-pallet-stump-shipping/);
-    assert.match(productImageForWireItems([{ name: "mystery freight" }]).src, /hero-baler-wire-editorial/);
+    assert.match(productImageForWireItems([{ name: "mystery freight" }]).src, /hero-baler-wire-editorial\.jpg/);
     const html = wrapEmailHtml("Hello", "<p>Body</p>");
     assert.match(html, new RegExp(BANDIT_EMAIL_LOGO_URL.replace(/\./g, "\\.")));
     assert.doesNotMatch(html, /Hattiesburg/);
@@ -296,10 +296,20 @@ describe("customer-facing privacy", () => {
 
   it("lets the vendor freight draft name the vendor contact without putting that draft on customer surfaces", async () => {
     const order = await seedQuotedOrder();
-    const draft = buildVendorFreightRequestDraft(order);
-    assert.match(draft.text, /Amanda/);
-    assert.match(draft.html, /apple-icon\.png/);
-    assert.doesNotMatch(draft.html, /Hattiesburg/);
+    const named = buildVendorFreightRequestDraft(order, { contact_name: "Kennedy Rogers" });
+    const blank = buildVendorFreightRequestDraft(order, { contact_name: "" });
+    assert.match(named.text, /Hello Kennedy,/);
+    assert.match(blank.text, /Hello team,/);
+    assert.doesNotMatch(named.text, /Hello Amanda/);
+    assert.match(named.text, /LTL freight cost to the destination ZIP/);
+    assert.match(named.text, /Lead time \/ estimated ship window/);
+    assert.doesNotMatch(named.text, /wire \+ freight|delivered pricing/i);
+    assert.match(named.text, /Receiving: Liftgate needed/);
+    assert.doesNotMatch(named.text, /Receiving notes: Receiving: Liftgate needed/);
+    assert.match(named.html, /apple-icon\.png/);
+    assert.match(named.html, /single-loop-full-pallet-warehouse\.jpg/);
+    assert.doesNotMatch(named.html, /Hattiesburg/);
+    assert.doesNotMatch(named.html, /oodaloli/);
   });
 
   it("persists attio_deal_id on the ops order without exposing it on the customer sales-order view", async () => {

@@ -23,6 +23,7 @@ export type EmailPayload = {
   tags?: string[];
   from?: string;
   replyTo?: string;
+  bcc?: string | string[];
   attachments?: EmailAttachment[];
 };
 
@@ -66,8 +67,23 @@ export const BANDIT_JASON_FROM = "Jason Dunn <jason@banditwire.com>";
 export const BANDIT_REPLY_TO = "jason@banditwire.com";
 
 export const EMAIL_IMAGE_SINGLE_LOOP: EmailProductImage = {
-  src: "https://www.banditwire.com/images/bandit/single-loop-wire-bundle.png",
-  alt: "Galvanized single-loop bale tie bundle",
+  src: "https://www.banditwire.com/images/bandit/single-loop-bundle-on-pallet.jpg",
+  alt: "Single bundle of galvanized single-loop bale ties on a pallet",
+};
+
+export const EMAIL_IMAGE_FULL_PALLET: EmailProductImage = {
+  src: "https://www.banditwire.com/images/bandit/single-loop-full-pallet-warehouse.jpg",
+  alt: "Full pallet of stacked galvanized single-loop bale tie bundles",
+};
+
+export const EMAIL_IMAGE_TIES_FANNED: EmailProductImage = {
+  src: "https://www.banditwire.com/images/bandit/single-loop-ties-fanned-slate.jpg",
+  alt: "Fanned galvanized single-loop bale ties on dark charcoal slate",
+};
+
+export const EMAIL_IMAGE_BOUQUET: EmailProductImage = {
+  src: "https://www.banditwire.com/images/bandit/single-loop-bouquet-macro-warehouse.jpg",
+  alt: "Macro view of galvanized single-loop ends on stacked bale-tie coils",
 };
 
 export const EMAIL_IMAGE_STUMP_OR_BOX: EmailProductImage = {
@@ -76,8 +92,8 @@ export const EMAIL_IMAGE_STUMP_OR_BOX: EmailProductImage = {
 };
 
 export const EMAIL_IMAGE_FALLBACK: EmailProductImage = {
-  src: "https://www.banditwire.com/images/bandit/hero-baler-wire-editorial.png",
-  alt: "Bandit Wire bale ties and wire-tied cardboard bales",
+  src: "https://www.banditwire.com/images/bandit/hero-baler-wire-editorial.jpg",
+  alt: "Bandit Wire bale ties and a wire-tied cardboard bale",
 };
 
 function fromAddress(): string {
@@ -194,6 +210,9 @@ export async function sendEmail(payload: EmailPayload): Promise<EmailResult> {
         text: payload.text,
         tags: payload.tags?.map((name) => ({ name, value: "bandit-wire" })),
         ...(payload.replyTo ? { reply_to: payload.replyTo } : {}),
+        ...(payload.bcc
+          ? { bcc: Array.isArray(payload.bcc) ? payload.bcc : [payload.bcc] }
+          : {}),
         ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
       }),
     });

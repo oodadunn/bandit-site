@@ -82,6 +82,12 @@ export default async function WireOrderPage({
               sizes="(min-width: 1024px) 46vw, 90vw"
               className="rounded-xl"
             />
+            <CoverImage
+              src={BANDIT_PHOTOS.tiesFanned.src}
+              alt={BANDIT_PHOTOS.tiesFanned.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="rounded-xl"
+            />
           </div>
           <div className="min-w-0" id="order-builder">
             <p className="badge-green mb-4">Single-Loop Bale Ties</p>

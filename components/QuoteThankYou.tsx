@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Mail, Phone } from "lucide-react";
+import CoverImage from "@/components/CoverImage";
 import { BRAND } from "@/lib/brand";
+import { BANDIT_PHOTOS } from "@/lib/images";
 import { formatUsdFromCents } from "@/lib/pricing";
 import {
   formatDeliveryAddress,
@@ -51,23 +53,34 @@ export default function QuoteThankYou({ fallbackReference }: { fallbackReference
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">
-      <div className="container-site max-w-4xl">
-        <p className="badge-green mb-4">Quote request received</p>
-        <h1 className="font-display text-3xl sm:text-5xl text-[var(--text-primary)] mb-4">
-          Thanks for Your Quote Request
-        </h1>
-        <p className="text-[var(--text-secondary)] text-lg leading-relaxed mb-8">
-          {reference ? (
-            <>
-              Reference <span className="font-mono font-semibold text-[var(--text-primary)]">{reference}</span>
-              {". "}
-            </>
-          ) : null}
-          {email
-            ? `A confirmation email is on its way to ${email}.`
-            : "A confirmation email is on its way."}{" "}
-          We will confirm LTL freight and the delivered total before you pay.
-        </p>
+      <div className="container-site max-w-5xl">
+        <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-8 items-start mb-8">
+          <div>
+            <p className="badge-green mb-4">Quote request received</p>
+            <h1 className="font-display text-3xl sm:text-5xl text-[var(--text-primary)] mb-4">
+              Thanks for Your Quote Request
+            </h1>
+            <p className="text-[var(--text-secondary)] text-lg leading-relaxed">
+              {reference ? (
+                <>
+                  Reference <span className="font-mono font-semibold text-[var(--text-primary)]">{reference}</span>
+                  {". "}
+                </>
+              ) : null}
+              {email
+                ? `A confirmation email is on its way to ${email}.`
+                : "A confirmation email is on its way."}{" "}
+              We will confirm LTL freight and the delivered total before you pay.
+            </p>
+          </div>
+          <CoverImage
+            src={BANDIT_PHOTOS.singleLoopBundle.src}
+            alt={BANDIT_PHOTOS.singleLoopBundle.alt}
+            sizes="(min-width: 1024px) 36vw, 90vw"
+            className="rounded-xl"
+            priority
+          />
+        </div>
 
         <section className="card-dark mb-8">
           <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Request Summary</h2>

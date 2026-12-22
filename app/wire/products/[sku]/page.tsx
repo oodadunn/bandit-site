@@ -71,6 +71,18 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
             sizes="(min-width: 1024px) 46vw, 90vw"
             className="rounded-xl"
           />
+          <CoverImage
+            src={BANDIT_PHOTOS.tiesFanned.src}
+            alt={BANDIT_PHOTOS.tiesFanned.alt}
+            sizes="(min-width: 1024px) 46vw, 90vw"
+            className="rounded-xl"
+          />
+          <CoverImage
+            src={BANDIT_PHOTOS.bouquetMacro.src}
+            alt={BANDIT_PHOTOS.bouquetMacro.alt}
+            sizes="(min-width: 1024px) 46vw, 90vw"
+            className="rounded-xl"
+          />
         </div>
         <div>
           <div className="badge-green mb-4">Galvanized single-loop bale tie</div>

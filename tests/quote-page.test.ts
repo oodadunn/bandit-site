@@ -141,6 +141,7 @@ describe("quote product catalog", () => {
 
   it("uses the stump/box email image for box wire SKUs", () => {
     assert.match(productImageForWireItems([{ sku: "BOX-11-BA-100" }]).src, /wire-pallet-stump-shipping/);
+    assert.match(productImageForWireItems([{ sku: "1413GV125" }]).src, /single-loop-bundle-on-pallet\.jpg/);
   });
 });
 

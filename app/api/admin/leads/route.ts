@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-
-
-
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +9,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("leads")
       .select("*")
       .order("created_at", { ascending: false })
@@ -20,18 +17,12 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error("Supabase error:", error);
-      return NextResponse.json(
-        { error: "Failed to fetch leads" },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Failed to fetch leads" }, { status: 500 });
     }
 
     return NextResponse.json(data || []);
   } catch (error) {
     console.error("API error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

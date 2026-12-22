@@ -44,7 +44,33 @@ type Order = {
   items: Item[];
 };
 
-type Vendor = { id: string; name: string; email: string | null };
+type Vendor = { id: string; name: string; email: string | null; contact_name?: string | null };
+
+type VendorRfq = {
+  id: string;
+  vendor_id: string;
+  vendor_name: string;
+  vendor_email: string | null;
+  vendor_contact_name: string | null;
+  status: string;
+  wire_cost_cents: number | null;
+  freight_cost_cents: number | null;
+  delivered_cost_cents: number | null;
+  lead_time: string | null;
+  notes: string | null;
+  landed_cost_cents: number | null;
+  suggested_customer_total_cents: number | null;
+  gross_margin_cents: number | null;
+  gross_margin_pct: number | null;
+};
+
+const RFQ_STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
+  requested: "Requested",
+  quoted: "Quoted",
+  selected: "Selected",
+  declined: "Declined",
+};
 
 const STATUS_LABEL: Record<string, string> = {
   quote_requested: "Quote requested",
@@ -76,6 +102,9 @@ export default function OrdersClient() {
   const [freightSubject, setFreightSubject] = useState("");
   const [freightBody, setFreightBody] = useState("");
   const [vendorId, setVendorId] = useState("");
+  const [selectedVendorIds, setSelectedVendorIds] = useState<string[]>([]);
+  const [rfqs, setRfqs] = useState<VendorRfq[]>([]);
+  const [rfqDrafts, setRfqDrafts] = useState<Record<string, { wire: string; freight: string; lead: string; notes: string }>>({});
   const [wireCost, setWireCost] = useState("");
   const [freightCost, setFreightCost] = useState("");
   const [deliveredCost, setDeliveredCost] = useState("");
@@ -121,6 +150,7 @@ export default function OrdersClient() {
   useEffect(() => {
     if (!selected) return;
     setVendorId(selected.vendor_id || vendors[0]?.id || "");
+    setSelectedVendorIds(selected.vendor_id ? [selected.vendor_id] : vendors[0]?.id ? [vendors[0].id] : []);
     setWireCost(selected.vendor_wire_cost_cents != null ? String(selected.vendor_wire_cost_cents / 100) : "");
     setFreightCost(selected.vendor_freight_cost_cents != null ? String(selected.vendor_freight_cost_cents / 100) : "");
     setDeliveredCost(selected.vendor_delivered_cost_cents != null ? String(selected.vendor_delivered_cost_cents / 100) : "");
@@ -139,6 +169,21 @@ export default function OrdersClient() {
         if (data.ok) {
           setFreightSubject(data.freightDraft?.subject || "");
           setFreightBody(data.freightDraft?.text || "");
+          const nextRfqs = (data.rfqs || []) as VendorRfq[];
+          setRfqs(nextRfqs);
+          setRfqDrafts(
+            Object.fromEntries(
+              nextRfqs.map((rfq) => [
+                rfq.vendor_id,
+                {
+                  wire: rfq.wire_cost_cents != null ? String(rfq.wire_cost_cents / 100) : "",
+                  freight: rfq.freight_cost_cents != null ? String(rfq.freight_cost_cents / 100) : "",
+                  lead: rfq.lead_time || "",
+                  notes: rfq.notes || "",
+                },
+              ])
+            )
+          );
         }
       })
       .catch(() => undefined);
@@ -266,25 +311,127 @@ export default function OrdersClient() {
 
               <section className="card-dark space-y-3">
                 <h3 className="font-black text-white">1. Vendor freight request</h3>
-                <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white">
-                  {vendors.map((vendor) => (
-                    <option key={vendor.id} value={vendor.id}>{vendor.name} {vendor.email ? `· ${vendor.email}` : ""}</option>
-                  ))}
-                </select>
-                <input className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
-                <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
+                <p className="text-sm text-gray-400">Select one or more active vendors. Each RFQ asks only for LTL freight cost and lead time.</p>
+                <div className="space-y-2">
+                  {vendors.map((vendor) => {
+                    const checked = selectedVendorIds.includes(vendor.id);
+                    return (
+                      <label key={vendor.id} className="flex items-start gap-3 rounded-lg border border-white/10 px-3 py-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={checked}
+                          onChange={() => {
+                            setSelectedVendorIds((prev) =>
+                              checked ? prev.filter((id) => id !== vendor.id) : [...prev, vendor.id]
+                            );
+                            if (!checked) setVendorId(vendor.id);
+                          }}
+                        />
+                        <span>
+                          <span className="font-semibold text-white">{vendor.name}</span>
+                          <span className="block text-xs text-gray-400">
+                            {[vendor.contact_name, vendor.email].filter(Boolean).join(" · ") || "No email on file"}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {selectedVendorIds.length === 1 && (
+                  <>
+                    <input className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" value={freightSubject} onChange={(e) => setFreightSubject(e.target.value)} />
+                    <textarea className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
+                  </>
+                )}
                 <button
-                  disabled={busy}
+                  disabled={busy || selectedVendorIds.length === 0}
                   type="button"
                   onClick={() => {
-                    const vendor = vendors.find((item) => item.id === vendorId);
-                    if (!confirmOutbound(`Are you sure you want to send the freight request to ${vendor?.email || vendor?.name || "the selected vendor"}?`)) return;
-                    void runAction("send_freight", { subject: freightSubject, text: freightBody });
+                    const chosen = vendors.filter((vendor) => selectedVendorIds.includes(vendor.id));
+                    const lines = chosen.map((vendor) => `${vendor.name} · ${vendor.email || "no email"}`).join("\n");
+                    if (!confirmOutbound(`Send freight-only RFQs to:\n${lines}`)) return;
+                    void runAction("send_freight_rfqs", {
+                      vendor_ids: selectedVendorIds,
+                      vendor_id: selectedVendorIds[0],
+                      subject: selectedVendorIds.length === 1 ? freightSubject : undefined,
+                      text: selectedVendorIds.length === 1 ? freightBody : undefined,
+                    });
                   }}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
                 >
-                  <Mail size={14} /> Send Freight Request to Vendor
+                  <Mail size={14} /> Send Freight RFQs to Selected Vendors
                 </button>
+              </section>
+
+              <section className="card-dark space-y-3 overflow-x-auto">
+                <h3 className="font-black text-white">Vendor quote comparison</h3>
+                {rfqs.length === 0 ? (
+                  <p className="text-sm text-gray-400">Send RFQs to compare vendor freight quotes side by side. Existing single-vendor orders still appear here after a vendor is assigned.</p>
+                ) : (
+                  <div className="space-y-4">
+                    {rfqs.map((rfq) => {
+                      const draft = rfqDrafts[rfq.vendor_id] || { wire: "", freight: "", lead: "", notes: "" };
+                      const wire = Number(draft.wire);
+                      const freight = Number(draft.freight);
+                      const landed = Number.isFinite(wire) || Number.isFinite(freight)
+                        ? Math.round(((Number.isFinite(wire) ? wire : 0) + (Number.isFinite(freight) ? freight : 0)) * 100)
+                        : rfq.landed_cost_cents;
+                      const suggested = landed != null ? Math.round(landed / 0.75) : rfq.suggested_customer_total_cents;
+                      const marginDollars = landed != null && suggested != null ? suggested - landed : rfq.gross_margin_cents;
+                      const marginPct = suggested ? Math.round(((marginDollars ?? 0) / suggested) * 1000) / 10 : rfq.gross_margin_pct;
+                      return (
+                        <div key={rfq.id} className="rounded-lg border border-white/10 p-3 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <p className="font-semibold text-white">{rfq.vendor_name}</p>
+                              <p className="text-xs text-gray-400">{[rfq.vendor_contact_name, rfq.vendor_email].filter(Boolean).join(" · ")}</p>
+                            </div>
+                            <span className="rounded-full bg-[#111]/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
+                              {RFQ_STATUS_LABEL[rfq.status] || rfq.status}
+                            </span>
+                          </div>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.wire} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, wire: e.target.value } }))} /></label>
+                            <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.freight} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, freight: e.target.value } }))} /></label>
+                            <label className="text-sm">Lead time<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
+                            <label className="text-sm">Notes<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
+                          </div>
+                          <p className="text-sm text-gray-400">
+                            Landed {money(landed)} · Suggested customer total {money(suggested)} · Gross margin {money(marginDollars)}{marginPct != null ? ` / ${marginPct}%` : ""}
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              disabled={busy}
+                              type="button"
+                              onClick={() => void runAction("save_rfq_quote", {
+                                vendor_id: rfq.vendor_id,
+                                vendor_wire_cost: draft.wire,
+                                vendor_freight_cost: draft.freight,
+                                lead_time: draft.lead,
+                                notes: draft.notes,
+                              })}
+                              className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            >
+                              Save Quote
+                            </button>
+                            <button
+                              disabled={busy || landed == null}
+                              type="button"
+                              onClick={() => {
+                                if (!confirmOutbound(`Select ${rfq.vendor_name} as the winning vendor for this order?`)) return;
+                                void runAction("select_rfq_winner", { vendor_id: rfq.vendor_id });
+                              }}
+                              className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                            >
+                              Select Winner
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
 
               <section className="card-dark space-y-3">

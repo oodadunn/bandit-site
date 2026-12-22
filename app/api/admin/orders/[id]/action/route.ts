@@ -17,6 +17,13 @@ import {
 import { applyQuotedVendorCosts, createPurchaseOrder, listVendors } from "@/lib/purchase-orders";
 import { createAndSendSalesOrderInvoice } from "@/lib/sales-order-stripe";
 import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
+import {
+  estimateVendorWireCostCents,
+  listVendorRfqViews,
+  saveVendorRfqQuote,
+  selectVendorRfqWinner,
+  upsertVendorRfq,
+} from "@/lib/vendor-rfqs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +48,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   try {
     if (action === "save_freight_draft") {
-      const draft = buildVendorFreightRequestDraft(order);
+      const vendors = await listVendors();
+      const vendor = vendors.find((row) => row.id === (body.vendor_id || order.vendor_id)) ?? vendors[0] ?? null;
+      const draft = buildVendorFreightRequestDraft(order, vendor);
       const updated = await updateOpsOrder(order.id, {
         vendor_freight_email_subject: String(body.subject || draft.subject),
         vendor_freight_email_body: String(body.text || draft.text),
@@ -50,26 +59,84 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       return NextResponse.json({ ok: true, order: updated });
     }
 
-    if (action === "send_freight") {
+    if (action === "send_freight" || action === "send_freight_rfqs") {
       const vendors = await listVendors();
-      const vendor = vendors.find((row) => row.id === (body.vendor_id || order.vendor_id)) ?? vendors[0];
-      const payload = vendorFreightSendPayload(order, {
-        subject: typeof body.subject === "string" ? body.subject : undefined,
-        text: typeof body.text === "string" ? body.text : undefined,
-      });
-      payload.to = vendor?.email || payload.to;
-      const sent = await sendEmail(payload);
-      if (!sent.ok) {
-        return NextResponse.json({ ok: false, error: sent.error || "Unable to email vendor." }, { status: 400 });
+      const requestedIds = Array.isArray(body.vendor_ids)
+        ? body.vendor_ids.filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+        : [typeof body.vendor_id === "string" ? body.vendor_id : order.vendor_id].filter(
+            (value): value is string => Boolean(value)
+          );
+      const selectedVendors = requestedIds
+        .map((id) => vendors.find((row) => row.id === id))
+        .filter((vendor): vendor is NonNullable<typeof vendor> => Boolean(vendor));
+      if (!selectedVendors.length) {
+        return NextResponse.json({ ok: false, error: "Select at least one active vendor." }, { status: 400 });
       }
+
+      const sentIds: string[] = [];
+      for (const vendor of selectedVendors) {
+        if (!vendor.email) {
+          return NextResponse.json(
+            { ok: false, error: `${vendor.name} is missing a vendor email.` },
+            { status: 400 }
+          );
+        }
+        const payload = vendorFreightSendPayload(order, {
+          vendor,
+          subject: selectedVendors.length === 1 && typeof body.subject === "string" ? body.subject : undefined,
+          text: selectedVendors.length === 1 && typeof body.text === "string" ? body.text : undefined,
+        });
+        payload.to = vendor.email;
+        const sent = await sendEmail(payload);
+        if (!sent.ok) {
+          return NextResponse.json({ ok: false, error: sent.error || `Unable to email ${vendor.name}.` }, { status: 400 });
+        }
+        const wireCost = await estimateVendorWireCostCents(order, vendor);
+        await upsertVendorRfq(order.id, vendor.id, {
+          status: "requested",
+          email_subject: payload.subject,
+          email_body: payload.text,
+          requested_at: new Date().toISOString(),
+          wire_cost_cents: wireCost,
+        });
+        sentIds.push(vendor.id);
+      }
+
       const updated = await updateOpsOrder(order.id, {
-        vendor_id: vendor?.id ?? order.vendor_id,
-        vendor_freight_email_subject: payload.subject,
-        vendor_freight_email_body: payload.text,
+        vendor_id: selectedVendors.length === 1 ? selectedVendors[0]?.id ?? order.vendor_id : order.vendor_id,
+        vendor_freight_email_subject:
+          selectedVendors.length === 1
+            ? buildVendorFreightRequestDraft(order, selectedVendors[0]).subject
+            : order.vendor_freight_email_subject,
         vendor_freight_requested_at: new Date().toISOString(),
         ops_status: "vendor_freight_requested",
       });
-      return NextResponse.json({ ok: true, order: updated, emailId: sent.id ?? null });
+      return NextResponse.json({
+        ok: true,
+        order: updated,
+        rfqs: await listVendorRfqViews(updated),
+        sentVendorIds: sentIds,
+      });
+    }
+
+    if (action === "save_rfq_quote") {
+      const vendorId = typeof body.vendor_id === "string" ? body.vendor_id : "";
+      if (!vendorId) return NextResponse.json({ ok: false, error: "Vendor is required." }, { status: 400 });
+      await saveVendorRfqQuote(order.id, vendorId, {
+        wire_cost_cents: dollarsToCents(body.vendor_wire_cost),
+        freight_cost_cents: dollarsToCents(body.vendor_freight_cost),
+        lead_time: typeof body.lead_time === "string" ? body.lead_time : null,
+        notes: typeof body.notes === "string" ? body.notes : null,
+      });
+      return NextResponse.json({ ok: true, order, rfqs: await listVendorRfqViews(order) });
+    }
+
+    if (action === "select_rfq_winner") {
+      const vendorId = typeof body.vendor_id === "string" ? body.vendor_id : "";
+      if (!vendorId) return NextResponse.json({ ok: false, error: "Vendor is required." }, { status: 400 });
+      const updated = await selectVendorRfqWinner(order.id, vendorId);
+      await syncOpsOrderDealBestEffort(updated, null);
+      return NextResponse.json({ ok: true, order: updated, rfqs: await listVendorRfqViews(updated) });
     }
 
     if (action === "record_vendor_quote") {
