@@ -118,9 +118,10 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.match(QUOTE_THANK_YOU_VIEW, /What Happens Next/);
     assert.match(QUOTE_THANK_YOU_VIEW, /md:grid-cols-3/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Step \{item\.step\}|Step 1/);
-    assert.match(QUOTE_THANK_YOU_VIEW, /FreightDockIcon/);
-    assert.match(QUOTE_THANK_YOU_VIEW, /QuoteSignatureIcon/);
-    assert.match(QUOTE_THANK_YOU_VIEW, /PaymentTrackingIcon/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /Truck/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /FileCheck/);
+    assert.match(QUOTE_THANK_YOU_VIEW, /CreditCard/);
+    assert.doesNotMatch(QUOTE_THANK_YOU_VIEW, /FreightDockIcon|QuoteSignatureIcon|PaymentTrackingIcon/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Submit Another Quote/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Browse Single-Loop Wire/);
     assert.match(QUOTE_THANK_YOU_VIEW, /Back to Home/);
