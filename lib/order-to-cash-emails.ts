@@ -88,9 +88,32 @@ function assertCustomerSafe(text: string, html: string): void {
   }
 }
 
+export const VENDOR_FREIGHT_QUOTE_CTA = "Submit Freight Quote Online →";
+
+export function vendorFreightQuoteLinkBlock(quoteUrl: string): string {
+  return [
+    VENDOR_FREIGHT_QUOTE_CTA,
+    `Submit your freight quote online in about 10 seconds: ${quoteUrl}`,
+    "You can still reply to this email if you prefer.",
+  ].join("\n");
+}
+
+export function withVendorFreightQuoteLink(text: string, quoteUrl?: string | null): string {
+  const trimmed = text.trim();
+  if (!quoteUrl) return trimmed;
+  if (trimmed.includes(quoteUrl)) return trimmed;
+  return `${trimmed}\n\n${vendorFreightQuoteLinkBlock(quoteUrl)}`;
+}
+
+function vendorFreightQuoteCtaHtml(quoteUrl: string): string {
+  return `<p style="margin:20px 0 8px;"><a href="${escapeHtml(quoteUrl)}" style="display:inline-block;background:#39FF14;color:#0A0A0A;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700;">${escapeHtml(VENDOR_FREIGHT_QUOTE_CTA)}</a></p>
+     <p style="margin:0 0 12px;color:#4B5563;font-size:13px;">You can still reply to this email if you prefer.</p>`;
+}
+
 export function buildVendorFreightRequestDraft(
   order: WireOpsOrder,
-  vendor?: VendorFreightContact | null
+  vendor?: VendorFreightContact | null,
+  quoteUrl?: string | null
 ): { subject: string; text: string; html: string } {
   const destination = [order.delivery_city, order.delivery_state, order.delivery_zip].filter(Boolean).join(", ");
   const greeting = vendorGreeting(vendor?.contact_name);
@@ -110,6 +133,8 @@ export function buildVendorFreightRequestDraft(
     "Items:",
     itemLines(order) || "See attached request.",
     "",
+    quoteUrl ? vendorFreightQuoteLinkBlock(quoteUrl) : null,
+    quoteUrl ? "" : null,
     "Please reply with:",
     `- LTL freight cost to the destination ZIP${liftgate ? " (including liftgate if needed)" : ""}`,
     "- Lead time / estimated ship window",
@@ -126,6 +151,7 @@ export function buildVendorFreightRequestDraft(
     "Freight quote request",
     `<p>${escapeHtml(greeting)}</p>
      <p>Please quote LTL freight cost and lead time for the Bandit Wire LLC order below. Wire pricing is already on file.</p>
+     ${quoteUrl ? vendorFreightQuoteCtaHtml(quoteUrl) : ""}
      <p>Please reply with:</p>
      <ul>
        <li>LTL freight cost to the destination ZIP${order.receiving_access === "liftgate" ? " (including liftgate if needed)" : ""}</li>
@@ -575,10 +601,19 @@ export async function sendSalesOrderSignedEmails(order: WireOpsOrder): Promise<v
 
 export function vendorFreightSendPayload(
   order: WireOpsOrder,
-  override?: { subject?: string; text?: string; vendor?: VendorFreightContact | null }
+  override?: { subject?: string; text?: string; vendor?: VendorFreightContact | null; quoteUrl?: string | null }
 ) {
-  const draft = buildVendorFreightRequestDraft(order, override?.vendor);
-  const text = override?.text?.trim() || draft.text;
+  const draft = buildVendorFreightRequestDraft(order, override?.vendor, override?.quoteUrl);
+  const text = withVendorFreightQuoteLink(override?.text?.trim() || draft.text, override?.quoteUrl);
+  const html = override?.text?.trim()
+    ? wrapEmailHtml(
+        "Freight quote request",
+        `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(text)}</pre>${
+          override?.quoteUrl ? vendorFreightQuoteCtaHtml(override.quoteUrl) : ""
+        }`,
+        { productImage: EMAIL_IMAGE_FULL_PALLET, items: order.items }
+      )
+    : draft.html;
   return {
     to: vendorFreightRecipient(override?.vendor?.email),
     from: BANDIT_JASON_FROM,
@@ -586,11 +621,7 @@ export function vendorFreightSendPayload(
     bcc: "jason@oodaloli.com",
     subject: override?.subject?.trim() || draft.subject,
     text,
-    html: wrapEmailHtml(
-      "Freight quote request",
-      `<pre style="white-space:pre-wrap;font-family:inherit;">${escapeHtml(text)}</pre>`,
-      { productImage: EMAIL_IMAGE_FULL_PALLET, items: order.items }
-    ),
+    html,
     tags: ["vendor-freight-request"],
   };
 }

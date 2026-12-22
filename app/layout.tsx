@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   noStore();
   const pathname = (await headers()).get("x-bandit-pathname") || "";
   const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
-  const hidePublicChrome = pathname.startsWith("/orders/so");
+  const hidePublicChrome = pathname.startsWith("/orders/so") || pathname.startsWith("/vendor-rfq");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>

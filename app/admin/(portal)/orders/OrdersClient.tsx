@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Mail, RefreshCw, Search } from "lucide-react";
+import { Copy, Mail, RefreshCw, Search } from "lucide-react";
 
 type Item = {
   product_id: string;
@@ -61,6 +61,8 @@ type VendorRfq = {
   delivered_cost_cents: number | null;
   lead_time: string | null;
   notes: string | null;
+  origin_warehouse: string | null;
+  quote_url: string | null;
   landed_cost_cents: number | null;
   suggested_customer_total_cents: number | null;
   gross_margin_cents: number | null;
@@ -146,6 +148,7 @@ export default function OrdersClient() {
   const [eta, setEta] = useState("");
   const [deliveredAt, setDeliveredAt] = useState("");
   const [logisticsNotes, setLogisticsNotes] = useState("");
+  const [copiedVendorId, setCopiedVendorId] = useState<string | null>(null);
 
   const visibleOrders = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -514,7 +517,7 @@ export default function OrdersClient() {
                   </section>
 
                   <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3 overflow-x-auto">
-                    <h3 className="font-black text-white">Vendor quote comparison</h3>
+                    <h3 className="font-black text-white">Vendor RFQs & Comparison</h3>
                     {rfqs.length === 0 ? (
                       <p className="text-sm text-gray-400">Send RFQs to compare vendor freight quotes side by side. Existing single-vendor orders still appear here after a vendor is assigned.</p>
                     ) : (
@@ -536,10 +539,30 @@ export default function OrdersClient() {
                                   <p className="font-semibold text-white">{rfq.vendor_name}</p>
                                   <p className="text-xs text-gray-400">{[rfq.vendor_contact_name, rfq.vendor_email].filter(Boolean).join(" · ")}</p>
                                 </div>
-                                <span className="rounded-full bg-white/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
-                                  {RFQ_STATUS_LABEL[rfq.status] || rfq.status}
-                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {rfq.quote_url ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        void navigator.clipboard.writeText(rfq.quote_url || "").then(() => {
+                                          setCopiedVendorId(rfq.vendor_id);
+                                          window.setTimeout(() => setCopiedVendorId((current) => (current === rfq.vendor_id ? null : current)), 2000);
+                                        });
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-white"
+                                    >
+                                      <Copy size={12} />
+                                      {copiedVendorId === rfq.vendor_id ? "Copied" : "Copy quote link"}
+                                    </button>
+                                  ) : null}
+                                  <span className="rounded-full bg-white/5 px-2 py-1 text-xs font-semibold text-[#39FF14]">
+                                    {RFQ_STATUS_LABEL[rfq.status] || rfq.status}
+                                  </span>
+                                </div>
                               </div>
+                              {rfq.origin_warehouse ? (
+                                <p className="text-xs text-gray-400">Origin warehouse: {rfq.origin_warehouse}</p>
+                              ) : null}
                               <div className="grid gap-3 sm:grid-cols-2">
                                 <label className="text-sm">Wire cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.wire} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, wire: e.target.value } }))} /></label>
                                 <label className="text-sm">Freight cost ($)<input className="mt-1 w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-white" value={draft.freight} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, freight: e.target.value } }))} /></label>

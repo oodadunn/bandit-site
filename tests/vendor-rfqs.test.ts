@@ -59,6 +59,7 @@ describe("vendor freight greeting and notes", () => {
     assert.match(ORDERS_CLIENT, /controller\.abort\(\)/);
     assert.match(ORDERS_CLIENT, /lg:grid-cols-\[300px_minmax\(0,1fr\)\]/);
     assert.match(ORDERS_CLIENT, /Vendor RFQs & Comparison/);
+    assert.match(ORDERS_CLIENT, /Copy quote link/);
     assert.match(ORDERS_CLIENT, /Customer Quote & Sales Order/);
     assert.match(ORDERS_CLIENT, /PO & Billing/);
     assert.match(ORDERS_CLIENT, /Shipping & Activity/);

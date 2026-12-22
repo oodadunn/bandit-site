@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 import { BRAND } from "@/lib/brand";
 
-const DISALLOW = ["/admin", "/admin/", "/api", "/api/", "/account", "/vendor"];
+const DISALLOW = ["/admin", "/admin/", "/api", "/api/", "/account", "/vendor", "/vendor-rfq", "/vendor-rfq/"];
 
 export default function robots(): MetadataRoute.Robots {
   const aiAgents = [

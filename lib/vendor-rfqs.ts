@@ -2,7 +2,7 @@
  * Multi-vendor freight RFQ store for Order-to-Cash.
  * Service-role only. Vendor identity and costs stay on admin surfaces.
  */
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_TARGET_MARGIN_PCT,
@@ -13,6 +13,7 @@ import {
   vendorDeliveredCostCents,
   type WireOpsOrder,
 } from "@/lib/order-to-cash";
+import { getSiteBaseUrl } from "@/lib/stripe";
 import {
   computeVendorUnitCostCents,
   listVendors,
@@ -37,8 +38,11 @@ export type VendorRfqRecord = {
   delivered_cost_cents: number | null;
   lead_time: string | null;
   notes: string | null;
+  origin_warehouse: string | null;
   quoted_at: string | null;
   selected_at: string | null;
+  response_token: string | null;
+  response_token_expires_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -51,7 +55,26 @@ export type VendorRfqView = VendorRfqRecord & {
   suggested_customer_total_cents: number | null;
   gross_margin_cents: number | null;
   gross_margin_pct: number | null;
+  quote_url: string | null;
 };
+
+export const VENDOR_RFQ_TOKEN_TTL_MS = 45 * 24 * 60 * 60 * 1000;
+
+export function generateVendorRfqResponseToken(): string {
+  return randomBytes(32).toString("hex");
+}
+
+export function vendorRfqQuoteUrl(token: string): string {
+  return `${getSiteBaseUrl()}/vendor-rfq/${encodeURIComponent(token)}`;
+}
+
+export function vendorRfqTokenExpiresAt(from = new Date()): string {
+  return new Date(from.getTime() + VENDOR_RFQ_TOKEN_TTL_MS).toISOString();
+}
+
+export function isVendorRfqResponseToken(value: string | null | undefined): boolean {
+  return Boolean(value && /^[a-f0-9]{32,128}$/i.test(value.trim()));
+}
 
 type MemoryDb = {
   rfqs: VendorRfqRecord[];
@@ -103,8 +126,11 @@ function mapRfq(row: Record<string, unknown>): VendorRfqRecord {
     delivered_cost_cents: asNumber(row.delivered_cost_cents),
     lead_time: row.lead_time == null ? null : String(row.lead_time),
     notes: row.notes == null ? null : String(row.notes),
+    origin_warehouse: row.origin_warehouse == null ? null : String(row.origin_warehouse),
     quoted_at: row.quoted_at ? String(row.quoted_at) : null,
     selected_at: row.selected_at ? String(row.selected_at) : null,
+    response_token: row.response_token == null || row.response_token === "" ? null : String(row.response_token),
+    response_token_expires_at: row.response_token_expires_at ? String(row.response_token_expires_at) : null,
     created_at: String(row.created_at ?? new Date().toISOString()),
     updated_at: String(row.updated_at ?? new Date().toISOString()),
   };
@@ -209,8 +235,14 @@ export async function upsertVendorRfq(
       patch.delivered_cost_cents !== undefined ? patch.delivered_cost_cents : existing?.delivered_cost_cents ?? null,
     lead_time: patch.lead_time !== undefined ? patch.lead_time : existing?.lead_time ?? null,
     notes: patch.notes !== undefined ? patch.notes : existing?.notes ?? null,
+    origin_warehouse: patch.origin_warehouse !== undefined ? patch.origin_warehouse : existing?.origin_warehouse ?? null,
     quoted_at: patch.quoted_at ?? existing?.quoted_at ?? null,
     selected_at: patch.selected_at !== undefined ? patch.selected_at : existing?.selected_at ?? null,
+    response_token: patch.response_token ?? existing?.response_token ?? generateVendorRfqResponseToken(),
+    response_token_expires_at:
+      patch.response_token_expires_at !== undefined
+        ? patch.response_token_expires_at
+        : existing?.response_token_expires_at ?? vendorRfqTokenExpiresAt(),
     created_at: existing?.created_at ?? now,
     updated_at: now,
   };
@@ -232,12 +264,44 @@ function synthesizeLegacyRfq(order: WireOpsOrder, vendor: VendorRecord | undefin
     delivered_cost_cents: order.vendor_delivered_cost_cents,
     lead_time: null,
     notes: order.vendor_quote_notes,
+    origin_warehouse: null,
     quoted_at: order.vendor_quoted_at,
     selected_at: order.vendor_quoted_at,
+    response_token: null,
+    response_token_expires_at: null,
     created_at: order.created_at,
     updated_at: order.updated_at,
     ...(vendor ? {} : {}),
   };
+}
+
+export async function getVendorRfqByResponseToken(token: string): Promise<VendorRfqRecord | null> {
+  const trimmed = token.trim();
+  if (!isVendorRfqResponseToken(trimmed)) return null;
+  const client = db();
+  if (!client) {
+    return memoryDb().rfqs.find((row) => row.response_token === trimmed) ?? null;
+  }
+  const { data, error } = await client
+    .from("wire_order_vendor_rfqs")
+    .select("*")
+    .eq("response_token", trimmed)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapRfq(data as Record<string, unknown>) : null;
+}
+
+export async function ensureVendorRfqResponseToken(orderId: string, vendorId: string): Promise<VendorRfqRecord> {
+  const existing = (await listVendorRfqs(orderId)).find((row) => row.vendor_id === vendorId);
+  if (existing?.response_token) {
+    if (existing.response_token_expires_at) return existing;
+    return upsertVendorRfq(orderId, vendorId, { response_token_expires_at: vendorRfqTokenExpiresAt() });
+  }
+  return upsertVendorRfq(orderId, vendorId, {
+    status: existing?.status ?? "draft",
+    response_token: generateVendorRfqResponseToken(),
+    response_token_expires_at: vendorRfqTokenExpiresAt(),
+  });
 }
 
 export async function listVendorRfqViews(order: WireOpsOrder): Promise<VendorRfqView[]> {
@@ -248,7 +312,19 @@ export async function listVendorRfqViews(order: WireOpsOrder): Promise<VendorRfq
     const legacy = synthesizeLegacyRfq(order, vendorById.get(order.vendor_id));
     if (legacy) rows.unshift(legacy);
   }
-  return rows.map((row) => {
+  const ensured: VendorRfqRecord[] = [];
+  for (const row of rows) {
+    if (row.status === "draft" && !row.response_token) {
+      ensured.push(row);
+      continue;
+    }
+    if (row.response_token) {
+      ensured.push(row);
+      continue;
+    }
+    ensured.push(await ensureVendorRfqResponseToken(order.id, row.vendor_id));
+  }
+  return ensured.map((row) => {
     const vendor = vendorById.get(row.vendor_id);
     const landed = rfqLandedCostCents(row);
     const margin = rfqMarginView(landed, order.target_margin_pct);
@@ -259,6 +335,7 @@ export async function listVendorRfqViews(order: WireOpsOrder): Promise<VendorRfq
       vendor_contact_name: vendor?.contact_name ?? null,
       landed_cost_cents: landed,
       ...margin,
+      quote_url: row.response_token ? vendorRfqQuoteUrl(row.response_token) : null,
     };
   });
 }
@@ -271,6 +348,7 @@ export async function saveVendorRfqQuote(
     freight_cost_cents?: number | null;
     lead_time?: string | null;
     notes?: string | null;
+    origin_warehouse?: string | null;
   }
 ): Promise<VendorRfqRecord> {
   const delivered = vendorDeliveredCostCents({
@@ -283,6 +361,7 @@ export async function saveVendorRfqQuote(
     delivered_cost_cents: delivered,
     lead_time: input.lead_time ?? null,
     notes: input.notes ?? null,
+    origin_warehouse: input.origin_warehouse !== undefined ? input.origin_warehouse : undefined,
     status: delivered != null ? "quoted" : "requested",
     quoted_at: delivered != null ? new Date().toISOString() : null,
   });

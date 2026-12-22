@@ -310,6 +310,12 @@ describe("customer-facing privacy", () => {
     assert.match(named.html, /single-loop-full-pallet-warehouse\.jpg/);
     assert.doesNotMatch(named.html, /Hattiesburg/);
     assert.doesNotMatch(named.html, /oodaloli/);
+    const quoteUrl = "https://www.banditwire.com/vendor-rfq/" + "a".repeat(64);
+    const linked = buildVendorFreightRequestDraft(order, { contact_name: "Kennedy Rogers" }, quoteUrl);
+    assert.match(linked.text, /Submit Freight Quote Online/);
+    assert.match(linked.html, /Submit Freight Quote Online/);
+    assert.match(linked.text, /vendor-rfq/);
+    assert.match(linked.text, /reply to this email if you prefer/i);
   });
 
   it("persists attio_deal_id on the ops order without exposing it on the customer sales-order view", async () => {
