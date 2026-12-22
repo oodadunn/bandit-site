@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getOpsOrderByToken, toCustomerSalesOrderView } from "@/lib/order-to-cash";
+import { salesOrderCheckoutContext } from "@/lib/sales-order-accept";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
-  const order = await getOpsOrderByToken(token);
-  if (!order || !order.sales_order_number) {
+  const checkout = await salesOrderCheckoutContext(token);
+  if (!checkout) {
     return NextResponse.json({ ok: false, error: "Sales Order not found." }, { status: 404 });
   }
-  return NextResponse.json({ ok: true, salesOrder: toCustomerSalesOrderView(order) });
+  return NextResponse.json({ ok: true, ...checkout });
 }

@@ -185,6 +185,16 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
   }
 }
 
+async function handleSalesOrderPaymentIntent(intent: Stripe.PaymentIntent) {
+  if (!intent.metadata?.wire_order_id && !intent.metadata?.sales_order_number) return;
+  try {
+    const { markSalesOrderPaidFromPaymentIntent } = await import("@/lib/sales-order-stripe");
+    await markSalesOrderPaidFromPaymentIntent(intent);
+  } catch (error) {
+    console.error("Sales Order PaymentIntent sync failed", error);
+  }
+}
+
 function isCheckoutWebhookEvent(type: string): type is CheckoutWebhookEventType {
   return (
     type === "checkout.session.completed" ||
@@ -224,6 +234,11 @@ export async function POST(request: NextRequest) {
           break;
         case "invoice.paid":
           await handleInvoicePaid(event.data.object as Stripe.Invoice);
+          break;
+        case "payment_intent.succeeded":
+        case "payment_intent.processing":
+        case "payment_intent.payment_failed":
+          await handleSalesOrderPaymentIntent(event.data.object as Stripe.PaymentIntent);
           break;
         default:
           break;

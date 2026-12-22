@@ -45,13 +45,13 @@ export function orderNextStep(status: string): OrderNextStep {
       };
     case "customer_quoted":
       return {
-        message: "Next step: Waiting for customer e-signature on Sales Order",
+        message: "Next step: Waiting for customer acceptance and payment on the Sales Order",
         tab: "customer",
         actionLabel: "Open Customer Quote",
       };
     case "sales_order_signed":
       return {
-        message: "Next step: Issue vendor PO and send Stripe payment link",
+        message: "Next step: Confirm payment, then issue the vendor PO",
         tab: "billing",
         actionLabel: "Open PO & Billing",
       };

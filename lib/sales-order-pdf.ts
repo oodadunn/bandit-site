@@ -1,8 +1,11 @@
 /**
  * Customer Sales Order PDF. Delivered totals only — never vendor cost or margin.
  */
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { readFile } from "fs/promises";
+import path from "path";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { BRAND } from "@/lib/brand";
+import { SALES_ORDER_LOGO_FILE } from "@/lib/sales-order-brand";
 import {
   SALES_ORDER_TERMS_INCORPORATION,
   SALES_ORDER_TERMS_SUMMARY,
@@ -90,11 +93,22 @@ export async function generateSalesOrderPdf(order: WireOpsOrder): Promise<Uint8A
 
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  let logo: PDFImage | null = null;
+  try {
+    const logoBytes = await readFile(path.join(process.cwd(), SALES_ORDER_LOGO_FILE));
+    logo = await pdfDoc.embedPng(logoBytes);
+  } catch (error) {
+    console.error("Sales Order PDF logo embed failed", error);
+  }
   const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 78, width: PAGE_WIDTH, height: 78, color: GREEN_DARK });
-  page.drawText("BANDIT WIRE LLC", { x: MARGIN, y: PAGE_HEIGHT - 36, size: 18, font: fontBold, color: WHITE });
+  const textX = logo ? MARGIN + 52 : MARGIN;
+  if (logo) {
+    page.drawImage(logo, { x: MARGIN, y: PAGE_HEIGHT - 66, width: 44, height: 44 });
+  }
+  page.drawText("BANDIT WIRE LLC", { x: textX, y: PAGE_HEIGHT - 36, size: 18, font: fontBold, color: WHITE });
   page.drawText("Nationwide delivery  ·  orders@banditwire.com  ·  banditwire.com", {
-    x: MARGIN,
+    x: textX,
     y: PAGE_HEIGHT - 54,
     size: 9,
     font,

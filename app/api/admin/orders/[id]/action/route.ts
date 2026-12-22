@@ -152,7 +152,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         vendor_delivered_cost_cents: dollarsToCents(body.vendor_delivered_cost),
         vendor_quote_notes: typeof body.vendor_quote_notes === "string" ? body.vendor_quote_notes : null,
         target_margin_pct: body.target_margin_pct == null || body.target_margin_pct === "" ? 25 : Number(body.target_margin_pct),
+        freight_markup_mode: typeof body.freight_markup_mode === "string" ? body.freight_markup_mode : undefined,
         customer_delivered_total_cents: dollarsToCents(body.customer_delivered_total),
+        customer_total_override: Boolean(dollarsToCents(body.customer_delivered_total) != null),
       });
       await syncOpsOrderDealBestEffort(updated, null);
       return NextResponse.json({ ok: true, order: updated });

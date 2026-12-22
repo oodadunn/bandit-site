@@ -70,6 +70,80 @@ export async function sendAccountMagicLink(input: {
   }
 }
 
+export async function findCustomerAccountByEmail(email: string): Promise<{ id: string; email: string } | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized.includes("@")) return null;
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
+    return null;
+  }
+  try {
+    const admin = getSupabaseAdmin();
+    for (let page = 1; page <= 20; page += 1) {
+      const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+      if (error) {
+        console.error("customer account lookup failed", error);
+        return null;
+      }
+      const match = data.users.find((user) => user.email?.trim().toLowerCase() === normalized);
+      if (match?.id && match.email) return { id: match.id, email: match.email };
+      if (data.users.length < 200) break;
+    }
+    return null;
+  } catch (error) {
+    console.error("customer account lookup failed", error);
+    return null;
+  }
+}
+
+export async function ensureCustomerAccountForOrder(input: {
+  email: string;
+  name?: string | null;
+  company?: string | null;
+  orderId: string;
+}): Promise<{ created: boolean; userId: string | null; linked: number }> {
+  const email = input.email.trim().toLowerCase();
+  if (!email.includes("@")) return { created: false, userId: null, linked: 0 };
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
+    return { created: false, userId: null, linked: 0 };
+  }
+
+  const admin = getSupabaseAdmin();
+  let userId: string | null = null;
+  let created = false;
+  const existing = await findCustomerAccountByEmail(email);
+  if (existing) {
+    userId = existing.id;
+  } else {
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      user_metadata: {
+        full_name: input.name?.trim() || undefined,
+        company: input.company?.trim() || undefined,
+      },
+    });
+    if (error) {
+      const raced = await findCustomerAccountByEmail(email);
+      if (!raced) {
+        console.error("customer account create failed", error);
+        return { created: false, userId: null, linked: 0 };
+      }
+      userId = raced.id;
+    } else {
+      userId = data.user?.id ?? null;
+      created = Boolean(userId);
+    }
+  }
+
+  if (!userId) return { created, userId: null, linked: 0 };
+  const { updateOpsOrder } = await import("@/lib/order-to-cash");
+  await updateOpsOrder(input.orderId, { customer_id: userId }).catch((error) => {
+    console.error("wire order customer_id link failed", error);
+  });
+  const linked = await linkWireOrdersToCustomer(userId, email);
+  return { created, userId, linked };
+}
+
 export async function linkWireOrdersToCustomer(userId: string, email: string): Promise<number> {
   const normalized = email.trim().toLowerCase();
   if (!userId || !normalized) return 0;

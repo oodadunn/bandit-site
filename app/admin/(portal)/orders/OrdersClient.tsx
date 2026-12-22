@@ -10,6 +10,11 @@ import {
   salesOrderEsignCopy,
   type WorkspaceTab,
 } from "@/lib/order-next-step";
+import {
+  dollarsToCentsOrNull,
+  quoteMathBreakdown,
+  type FreightMarkupMode,
+} from "@/lib/quote-math";
 
 type Item = {
   product_id: string;
@@ -38,13 +43,17 @@ type Order = {
   vendor_delivered_cost_cents: number | null;
   vendor_quote_notes: string | null;
   target_margin_pct: number;
+  freight_markup_mode?: FreightMarkupMode | null;
   customer_delivered_total_cents: number | null;
+  customer_total_override?: boolean | null;
   customer_quote_sent_at: string | null;
   sales_order_number: string | null;
   sales_order_token: string | null;
   sales_order_signed_at: string | null;
   stripe_invoice_url: string | null;
   stripe_payment_status: string | null;
+  stripe_payment_method_type?: string | null;
+  paid_at?: string | null;
   vendor_purchase_order_id: string | null;
   carrier_name: string | null;
   pro_bol_number: string | null;
@@ -122,6 +131,34 @@ function dollarsFromCents(cents: number | null | undefined): string {
   return cents != null ? String(cents / 100) : "";
 }
 
+function paymentStatusLabel(order: Order): string {
+  if (order.paid_at || order.ops_status === "paid" || order.stripe_payment_status === "paid") {
+    return order.stripe_payment_method_type === "us_bank_account" ? "Paid · ACH" : "Paid";
+  }
+  if (order.stripe_payment_status === "processing" || order.stripe_payment_status === "requires_action") {
+    return "ACH Processing";
+  }
+  return "Unpaid";
+}
+
+function liveQuoteMath(input: {
+  wire: string;
+  freight: string;
+  delivered: string;
+  margin: string;
+  override: string;
+  mode: FreightMarkupMode;
+}) {
+  return quoteMathBreakdown({
+    wireCostCents: dollarsToCentsOrNull(input.wire),
+    freightCostCents: dollarsToCentsOrNull(input.freight),
+    deliveredCostCents: dollarsToCentsOrNull(input.delivered),
+    marginPct: Number(input.margin) || 25,
+    freightMarkupMode: input.mode,
+    overrideCents: dollarsToCentsOrNull(input.override),
+  });
+}
+
 export default function OrdersClient() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -144,6 +181,7 @@ export default function OrdersClient() {
   const [freightCost, setFreightCost] = useState("");
   const [deliveredCost, setDeliveredCost] = useState("");
   const [margin, setMargin] = useState("25");
+  const [freightMarkupMode, setFreightMarkupMode] = useState<FreightMarkupMode>("full_delivered");
   const [customerTotal, setCustomerTotal] = useState("");
   const [vendorNotes, setVendorNotes] = useState("");
   const [carrier, setCarrier] = useState("");
@@ -217,7 +255,8 @@ export default function OrdersClient() {
     setFreightCost(dollarsFromCents(selected.vendor_freight_cost_cents));
     setDeliveredCost(dollarsFromCents(selected.vendor_delivered_cost_cents));
     setMargin(String(selected.target_margin_pct ?? 25));
-    setCustomerTotal(dollarsFromCents(selected.customer_delivered_total_cents));
+    setFreightMarkupMode(selected.freight_markup_mode === "wire_only" ? "wire_only" : "full_delivered");
+    setCustomerTotal(selected.customer_total_override ? dollarsFromCents(selected.customer_delivered_total_cents) : "");
     setVendorNotes(selected.vendor_quote_notes || "");
     setCarrier(selected.carrier_name || "");
     setProBol(selected.pro_bol_number || "");
@@ -329,7 +368,8 @@ export default function OrdersClient() {
         freightCost !== dollarsFromCents(selected.vendor_freight_cost_cents) ||
         deliveredCost !== dollarsFromCents(selected.vendor_delivered_cost_cents) ||
         margin !== String(selected.target_margin_pct ?? 25) ||
-        customerTotal !== dollarsFromCents(selected.customer_delivered_total_cents) ||
+        freightMarkupMode !== (selected.freight_markup_mode === "wire_only" ? "wire_only" : "full_delivered") ||
+        customerTotal !== (selected.customer_total_override ? dollarsFromCents(selected.customer_delivered_total_cents) : "") ||
         vendorNotes !== (selected.vendor_quote_notes || ""))
   );
   const quoteReadyToSend = Boolean(selected?.customer_delivered_total_cents || selected?.vendor_delivered_cost_cents);
@@ -341,6 +381,7 @@ export default function OrdersClient() {
       vendor_freight_cost: freightCost,
       vendor_delivered_cost: deliveredCost,
       target_margin_pct: margin,
+      freight_markup_mode: freightMarkupMode,
       customer_delivered_total: customerTotal,
       vendor_quote_notes: vendorNotes,
     });
@@ -350,6 +391,14 @@ export default function OrdersClient() {
   const landed = selected?.vendor_delivered_cost_cents ?? null;
   const delivered = selected?.customer_delivered_total_cents ?? null;
   const grossMargin = delivered != null && landed != null ? delivered - landed : null;
+  const liveMath = liveQuoteMath({
+    wire: wireCost,
+    freight: freightCost,
+    delivered: deliveredCost,
+    margin,
+    override: customerTotal,
+    mode: freightMarkupMode,
+  });
   const destination = selected
     ? [selected.delivery_city, selected.delivery_state, selected.delivery_zip].filter(Boolean).join(", ")
     : "";
@@ -593,12 +642,18 @@ export default function OrdersClient() {
                           const draft = rfqDrafts[rfq.vendor_id] || { wire: "", freight: "", lead: "", notes: "" };
                           const wire = Number(draft.wire);
                           const freight = Number(draft.freight);
-                          const rfqLanded = Number.isFinite(wire) || Number.isFinite(freight)
-                            ? Math.round(((Number.isFinite(wire) ? wire : 0) + (Number.isFinite(freight) ? freight : 0)) * 100)
-                            : rfq.landed_cost_cents;
-                          const suggested = rfqLanded != null ? Math.round(rfqLanded / 0.75) : rfq.suggested_customer_total_cents;
-                          const marginDollars = rfqLanded != null && suggested != null ? suggested - rfqLanded : rfq.gross_margin_cents;
-                          const marginPct = suggested ? Math.round(((marginDollars ?? 0) / suggested) * 1000) / 10 : rfq.gross_margin_pct;
+                          const rfqMath = liveQuoteMath({
+                            wire: draft.wire || dollarsFromCents(rfq.wire_cost_cents),
+                            freight: draft.freight || dollarsFromCents(rfq.freight_cost_cents),
+                            delivered: "",
+                            margin: String(selected.target_margin_pct ?? 25),
+                            override: "",
+                            mode: freightMarkupMode,
+                          });
+                          const rfqLanded = rfqMath?.landedCostCents ?? rfq.landed_cost_cents;
+                          const suggested = rfqMath?.calculatedCustomerTotalCents ?? rfq.suggested_customer_total_cents;
+                          const marginDollars = rfqMath?.grossProfitCents ?? rfq.gross_margin_cents;
+                          const marginPct = rfqMath?.grossMarginPct ?? rfq.gross_margin_pct;
                           return (
                             <div key={rfq.id} className="rounded-lg border border-white/10 p-3 space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -636,9 +691,13 @@ export default function OrdersClient() {
                                 <label className="text-sm">Lead time<input className="input-field mt-1 text-sm" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
                                 <label className="text-sm">Notes<input className="input-field mt-1 text-sm" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
                               </div>
-                              <p className="text-sm text-gray-400">
-                                Landed {money(rfqLanded)} · Suggested customer total {money(suggested)} · Gross margin {money(marginDollars)}{marginPct != null ? ` / ${marginPct}%` : ""}
-                              </p>
+                              <div className="space-y-1 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-gray-300">
+                                <p>Wire wholesale cost: {money(rfqMath?.wireCostCents ?? rfq.wire_cost_cents)} → Wire retail (@ {selected.target_margin_pct ?? 25}% GM): {money(rfqMath?.wireRetailCents)}</p>
+                                <p>LTL freight cost: {money(rfqMath?.freightCostCents ?? rfq.freight_cost_cents)} → Freight in quote ({rfqMath?.freightQuoteLabel || (freightMarkupMode === "wire_only" ? "Pass-through at cost" : `@ ${selected.target_margin_pct ?? 25}% GM`)}): {money(rfqMath?.freightInQuoteCents)}</p>
+                                <p>Total landed vendor cost: {money(rfqLanded)} (wire + freight)</p>
+                                <p>Calculated customer delivered total: {money(suggested)}</p>
+                                <p>Effective gross profit &amp; margin: {money(marginDollars)}{marginPct != null ? ` (${marginPct}%)` : ""}</p>
+                              </div>
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   disabled={busy}
@@ -723,8 +782,65 @@ export default function OrdersClient() {
                     <label className="text-sm">Freight cost ($)<input className="input-field mt-1 text-sm" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
                     <label className="text-sm">Or delivered total ($)<input className="input-field mt-1 text-sm" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
                     <label className="text-sm">Target margin %<input className="input-field mt-1 text-sm" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
-                    <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="input-field mt-1 text-sm" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
                   </div>
+                  <fieldset className="space-y-2 rounded-lg border border-white/10 p-3">
+                    <legend className="px-1 text-sm font-semibold text-white">Freight pricing</legend>
+                    <label className="flex items-start gap-2 text-sm text-gray-200">
+                      <input
+                        className="mt-1"
+                        type="radio"
+                        name="freight-markup-mode"
+                        checked={freightMarkupMode === "full_delivered"}
+                        onChange={() => setFreightMarkupMode("full_delivered")}
+                      />
+                      <span>25% gross margin on full delivered cost (wire + freight)</span>
+                    </label>
+                    <label className="flex items-start gap-2 text-sm text-gray-200">
+                      <input
+                        className="mt-1"
+                        type="radio"
+                        name="freight-markup-mode"
+                        checked={freightMarkupMode === "wire_only"}
+                        onChange={() => setFreightMarkupMode("wire_only")}
+                      />
+                      <span>25% gross margin on wire only (freight pass-through at cost)</span>
+                    </label>
+                  </fieldset>
+                  {liveMath ? (
+                    <div className="space-y-1 rounded-lg border border-[#39FF14]/30 bg-black/20 px-3 py-3 text-sm text-gray-200">
+                      <p className="font-black text-white">Line-by-Line Math Breakdown</p>
+                      <p>Wire wholesale cost: {money(liveMath.wireCostCents)} → Wire retail (@ {liveMath.marginPct}% GM): {money(liveMath.wireRetailCents)}</p>
+                      <p>LTL freight cost: {money(liveMath.freightCostCents)} → Freight in quote ({liveMath.freightQuoteLabel}): {money(liveMath.freightInQuoteCents)}</p>
+                      <p>Total landed vendor cost: {money(liveMath.landedCostCents)} (wire + freight)</p>
+                      <p>Calculated customer delivered total: {money(liveMath.calculatedCustomerTotalCents)}</p>
+                      <p>Effective gross profit &amp; margin: {money(liveMath.grossProfitCents)} ({liveMath.grossMarginPct}%)</p>
+                      {liveMath.overrideActive ? (
+                        <p className="font-semibold text-[#39FF14]">
+                          Manual override active: {money(liveMath.overrideCents)}. Effective gross profit {money(liveMath.grossProfitCents)} ({liveMath.grossMarginPct}%).
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-400">Enter wire and freight cost to see the line-by-line math breakdown.</p>
+                  )}
+                  <label className="text-sm sm:col-span-2">
+                    Customer delivered total override ($)
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={customerTotal}
+                      onChange={(e) => setCustomerTotal(e.target.value)}
+                      placeholder={
+                        liveMath
+                          ? `Optional — defaults to ${money(liveMath.calculatedCustomerTotalCents)}`
+                          : "Optional — defaults to the calculated delivered total"
+                      }
+                    />
+                  </label>
+                  {customerTotal ? (
+                    <button type="button" className="text-sm font-semibold text-[#39FF14] underline" onClick={() => setCustomerTotal("")}>
+                      Clear override
+                    </button>
+                  ) : null}
                   <label className="block text-sm font-semibold text-[var(--text-primary)]">
                     Internal vendor & pricing notes (never shown to customer)
                     <textarea className="input-field mt-1 text-sm" rows={3} placeholder="Internal notes for this vendor quote" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
@@ -786,7 +902,7 @@ export default function OrdersClient() {
                 <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
                   <h3 className="font-black text-white">PO and billing</h3>
                   <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
-                  <p className="text-sm text-gray-400">Payment: {selected.stripe_payment_status || "No invoice yet"}</p>
+                  <p className="text-sm text-gray-400">Payment: {paymentStatusLabel(selected)}</p>
                   <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
                   {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
                   <div className="flex flex-wrap gap-2">
