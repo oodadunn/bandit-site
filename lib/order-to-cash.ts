@@ -123,6 +123,7 @@ export type CustomerSalesOrderView = {
   sales_order_signed_by_name: string | null;
   sales_order_signed_by_title: string | null;
   sales_order_signed_at: string | null;
+  sales_order_signature_ip: string | null;
   stripe_invoice_url: string | null;
   stripe_payment_status: string | null;
   paid: boolean;
@@ -395,6 +396,7 @@ export function toCustomerSalesOrderView(order: WireOpsOrder): CustomerSalesOrde
     sales_order_signed_by_name: order.sales_order_signed_by_name,
     sales_order_signed_by_title: order.sales_order_signed_by_title,
     sales_order_signed_at: order.sales_order_signed_at,
+    sales_order_signature_ip: order.sales_order_signed_at ? order.sales_order_signature_ip : null,
     stripe_invoice_url: order.sales_order_signed_at ? order.stripe_invoice_url : null,
     stripe_payment_status: order.stripe_payment_status,
     paid: Boolean(order.paid_at) || order.ops_status === "paid" || order.stripe_payment_status === "paid",
@@ -712,7 +714,9 @@ export async function signSalesOrder(
 ): Promise<WireOpsOrder> {
   const order = await getOpsOrderByToken(token);
   if (!order) throw new Error("Sales Order not found.");
-  if (!input.agreed) throw new Error("Please confirm that you agree and authorize this Sales Order.");
+  if (!input.agreed) {
+    throw new Error("Please confirm that you agree to the Commercial Terms & Conditions and authorize this Sales Order.");
+  }
   const name = input.name.trim();
   const title = input.title.trim();
   if (!name || !title) throw new Error("Signer full name and title are required.");

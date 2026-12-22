@@ -1,9 +1,14 @@
 /**
  * Customer Sales Order PDF. Delivered totals only — never vendor cost or margin.
  */
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { BRAND } from "@/lib/brand";
+import {
+  SALES_ORDER_TERMS_INCORPORATION,
+  SALES_ORDER_TERMS_SUMMARY,
+} from "@/lib/commercial-terms";
 import { formatUsdFromCents } from "@/lib/pricing";
+import { formatSignedTimestamp } from "@/lib/order-to-cash-emails";
 import { customerFacingTextLeaks, toCustomerSalesOrderView, type WireOpsOrder } from "@/lib/order-to-cash";
 
 const GREEN_DARK = rgb(0.067, 0.369, 0.176);
@@ -13,6 +18,7 @@ const WHITE = rgb(1, 1, 1);
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
 const MARGIN = 40;
+const FOOTER_Y = 36;
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -29,6 +35,50 @@ function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): 
   }
   if (current) lines.push(current);
   return lines;
+}
+
+type PdfCursor = {
+  pdfDoc: PDFDocument;
+  page: PDFPage;
+  y: number;
+  font: PDFFont;
+  fontBold: PDFFont;
+};
+
+function drawContinuationHeader(cursor: PdfCursor, salesOrderNumber: string | null) {
+  cursor.page.drawRectangle({ x: 0, y: PAGE_HEIGHT - 42, width: PAGE_WIDTH, height: 42, color: GREEN_DARK });
+  cursor.page.drawText("BANDIT WIRE LLC", { x: MARGIN, y: PAGE_HEIGHT - 26, size: 11, font: cursor.fontBold, color: WHITE });
+  cursor.page.drawText(salesOrderNumber || "Sales Order", {
+    x: PAGE_WIDTH - MARGIN - 120,
+    y: PAGE_HEIGHT - 26,
+    size: 10,
+    font: cursor.fontBold,
+    color: WHITE,
+  });
+  cursor.y = PAGE_HEIGHT - 62;
+}
+
+function ensureSpace(cursor: PdfCursor, needed: number, salesOrderNumber: string | null) {
+  if (cursor.y - needed >= FOOTER_Y + 16) return;
+  cursor.page = cursor.pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  drawContinuationHeader(cursor, salesOrderNumber);
+}
+
+function draw(
+  cursor: PdfCursor,
+  text: string,
+  salesOrderNumber: string | null,
+  bold = false,
+  size = 11,
+  color = BLACK
+) {
+  const font = bold ? cursor.fontBold : cursor.font;
+  const lines = wrapText(text, font, size, PAGE_WIDTH - MARGIN * 2);
+  for (const line of lines) {
+    ensureSpace(cursor, size + 4, salesOrderNumber);
+    cursor.page.drawText(line, { x: MARGIN, y: cursor.y, size, font, color });
+    cursor.y -= size + 4;
+  }
 }
 
 export async function generateSalesOrderPdf(order: WireOpsOrder): Promise<Uint8Array> {
@@ -58,41 +108,58 @@ export async function generateSalesOrderPdf(order: WireOpsOrder): Promise<Uint8A
     color: WHITE,
   });
 
-  let y = PAGE_HEIGHT - 110;
-  const draw = (text: string, bold = false, size = 11, color = BLACK) => {
-    const lines = wrapText(text, bold ? fontBold : font, size, PAGE_WIDTH - MARGIN * 2);
-    for (const line of lines) {
-      page.drawText(line, { x: MARGIN, y, size, font: bold ? fontBold : font, color });
-      y -= size + 4;
-    }
-  };
+  const cursor: PdfCursor = { pdfDoc, page, y: PAGE_HEIGHT - 110, font, fontBold };
+  const soNumber = view.sales_order_number;
 
-  draw("Customer Sales Order", true, 16);
-  y -= 6;
-  draw(`Bill / ship to: ${[view.company, view.customer_name].filter(Boolean).join(" · ")}`);
-  draw([view.delivery_address, view.delivery_city, view.delivery_state, view.delivery_zip].filter(Boolean).join(", "));
-  draw(`Receiving: ${view.receiving_label}`);
-  if (view.phone) draw(`Phone: ${view.phone}`);
-  if (view.tax_exempt_note) draw(view.tax_exempt_note, false, 10, GRAY);
-  y -= 8;
-  draw("Wire", true, 12);
+  draw(cursor, "Customer Sales Order", soNumber, true, 16);
+  cursor.y -= 6;
+  draw(cursor, `Bill / ship to: ${[view.company, view.customer_name].filter(Boolean).join(" · ")}`, soNumber);
+  draw(
+    cursor,
+    [view.delivery_address, view.delivery_city, view.delivery_state, view.delivery_zip].filter(Boolean).join(", "),
+    soNumber
+  );
+  draw(cursor, `Receiving: ${view.receiving_label}`, soNumber);
+  if (view.phone) draw(cursor, `Phone: ${view.phone}`, soNumber);
+  if (view.tax_exempt_note) draw(cursor, view.tax_exempt_note, soNumber, false, 10, GRAY);
+  cursor.y -= 8;
+  draw(cursor, "Wire", soNumber, true, 12);
   for (const item of view.items) {
     const spec = [item.gauge ? `${item.gauge} ga` : null, item.length_ft ? `${item.length_ft} ft` : null, item.package_label]
       .filter(Boolean)
       .join(" · ");
-    draw(`${item.quantity} × ${item.product_name}${spec ? ` (${spec})` : ""}`);
+    draw(cursor, `${item.quantity} × ${item.product_name}${spec ? ` (${spec})` : ""}`, soNumber);
   }
-  y -= 8;
+  cursor.y -= 8;
   draw(
+    cursor,
     `Delivered total: ${view.customer_delivered_total_cents != null ? formatUsdFromCents(view.customer_delivered_total_cents) : "Pending"}`,
+    soNumber,
     true,
     13
   );
-  draw(`Terms: ${view.payment_terms}`);
+  draw(cursor, `Terms: ${view.payment_terms}`, soNumber);
+
+  cursor.y -= 10;
+  draw(cursor, "Commercial Terms & Conditions", soNumber, true, 12);
+  cursor.y -= 2;
+  for (const paragraph of SALES_ORDER_TERMS_SUMMARY) {
+    draw(cursor, paragraph, soNumber, false, 8, GRAY);
+    cursor.y -= 4;
+  }
+  draw(cursor, SALES_ORDER_TERMS_INCORPORATION, soNumber, false, 8, BLACK);
+
   if (view.signed) {
-    y -= 8;
-    draw(`Accepted by ${view.sales_order_signed_by_name}, ${view.sales_order_signed_by_title}`, true);
-    if (view.sales_order_signed_at) draw(`Signed ${view.sales_order_signed_at}`, false, 10, GRAY);
+    cursor.y -= 10;
+    draw(cursor, "Electronic signature audit record", soNumber, true, 12);
+    draw(cursor, `Signer name: ${view.sales_order_signed_by_name || ""}`, soNumber, true, 10);
+    draw(cursor, `Signer title: ${view.sales_order_signed_by_title || ""}`, soNumber, false, 10);
+    if (view.sales_order_signed_at) {
+      const signedAt = formatSignedTimestamp(view.sales_order_signed_at);
+      draw(cursor, `Signed: ${signedAt.central}`, soNumber, false, 10, GRAY);
+      draw(cursor, `Signed: ${signedAt.utc}`, soNumber, false, 10, GRAY);
+    }
+    draw(cursor, `Signer IP: ${view.sales_order_signature_ip || "not captured"}`, soNumber, false, 10, GRAY);
   }
 
   const bytes = await pdfDoc.save();

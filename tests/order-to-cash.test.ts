@@ -151,7 +151,7 @@ describe("Sales Order token and status transitions", () => {
     const order = await seedQuotedOrder();
     await assert.rejects(
       () => signSalesOrder(order.sales_order_token!, { name: "Alex", title: "Buyer", agreed: false }),
-      /agree and authorize/
+      /agree to the Commercial Terms/
     );
   });
 
