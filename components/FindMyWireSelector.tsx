@@ -179,7 +179,6 @@ export default function FindMyWireSelector() {
               <CoverImage
                 src={card.photo.src}
                 alt={card.photo.alt}
-                aspect={card.photo.aspect}
                 sizes="(min-width: 1024px) 22vw, 90vw"
                 className="rounded-xl"
               />
