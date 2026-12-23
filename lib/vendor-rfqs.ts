@@ -6,13 +6,14 @@ import { randomBytes, randomUUID } from "crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_TARGET_MARGIN_PCT,
-  customerDeliveredTotalCents,
   getOpsOrder,
   isOrderOpsDbConfigured,
   recordVendorQuote,
   vendorDeliveredCostCents,
+  type FreightMarkupMode,
   type WireOpsOrder,
 } from "@/lib/order-to-cash";
+import { quoteMathBreakdown } from "@/lib/quote-math";
 import { getSiteBaseUrl } from "@/lib/stripe";
 import {
   computeVendorUnitCostCents,
@@ -146,7 +147,12 @@ export function rfqLandedCostCents(rfq: Pick<VendorRfqRecord, "wire_cost_cents" 
 
 export function rfqMarginView(
   landedCostCents: number | null,
-  marginPct = DEFAULT_TARGET_MARGIN_PCT
+  marginPct = DEFAULT_TARGET_MARGIN_PCT,
+  extras?: {
+    wireCostCents?: number | null;
+    freightCostCents?: number | null;
+    freightMarkupMode?: FreightMarkupMode | string | null;
+  }
 ): {
   suggested_customer_total_cents: number | null;
   gross_margin_cents: number | null;
@@ -155,12 +161,22 @@ export function rfqMarginView(
   if (landedCostCents == null) {
     return { suggested_customer_total_cents: null, gross_margin_cents: null, gross_margin_pct: null };
   }
-  const suggested = customerDeliveredTotalCents(landedCostCents, marginPct);
-  const gross = suggested - landedCostCents;
+  const breakdown = quoteMathBreakdown({
+    wireCostCents: extras?.wireCostCents,
+    freightCostCents: extras?.freightCostCents,
+    deliveredCostCents: landedCostCents,
+    marginPct,
+    freightMarkupMode: extras?.freightMarkupMode,
+  });
+  if (!breakdown) {
+    return { suggested_customer_total_cents: null, gross_margin_cents: null, gross_margin_pct: null };
+  }
   return {
-    suggested_customer_total_cents: suggested,
-    gross_margin_cents: gross,
-    gross_margin_pct: suggested > 0 ? Math.round((gross / suggested) * 1000) / 10 : null,
+    suggested_customer_total_cents: breakdown.calculatedCustomerTotalCents,
+    gross_margin_cents: breakdown.calculatedCustomerTotalCents - breakdown.landedCostCents,
+    gross_margin_pct: breakdown.calculatedCustomerTotalCents > 0
+      ? Math.round(((breakdown.calculatedCustomerTotalCents - breakdown.landedCostCents) / breakdown.calculatedCustomerTotalCents) * 1000) / 10
+      : null,
   };
 }
 
@@ -327,7 +343,11 @@ export async function listVendorRfqViews(order: WireOpsOrder): Promise<VendorRfq
   return ensured.map((row) => {
     const vendor = vendorById.get(row.vendor_id);
     const landed = rfqLandedCostCents(row);
-    const margin = rfqMarginView(landed, order.target_margin_pct);
+    const margin = rfqMarginView(landed, order.target_margin_pct, {
+      wireCostCents: row.wire_cost_cents,
+      freightCostCents: row.freight_cost_cents,
+      freightMarkupMode: order.freight_markup_mode,
+    });
     return {
       ...row,
       vendor_name: vendor?.name || "Vendor",

@@ -10,6 +10,11 @@ import {
   salesOrderEsignCopy,
   type WorkspaceTab,
 } from "@/lib/order-next-step";
+import {
+  dollarsToCentsOrNull,
+  quoteMathBreakdown,
+  type FreightMarkupMode,
+} from "@/lib/quote-math";
 
 type Item = {
   product_id: string;
@@ -38,13 +43,17 @@ type Order = {
   vendor_delivered_cost_cents: number | null;
   vendor_quote_notes: string | null;
   target_margin_pct: number;
+  freight_markup_mode?: FreightMarkupMode | null;
   customer_delivered_total_cents: number | null;
+  customer_total_override?: boolean | null;
   customer_quote_sent_at: string | null;
   sales_order_number: string | null;
   sales_order_token: string | null;
   sales_order_signed_at: string | null;
   stripe_invoice_url: string | null;
   stripe_payment_status: string | null;
+  stripe_payment_method_type?: string | null;
+  paid_at?: string | null;
   vendor_purchase_order_id: string | null;
   carrier_name: string | null;
   pro_bol_number: string | null;
@@ -52,7 +61,18 @@ type Order = {
   estimated_delivery_date: string | null;
   delivered_at: string | null;
   logistics_notes: string | null;
+  tracking_url?: string | null;
+  vendor_tracking_token?: string | null;
+  archived_at?: string | null;
   items: Item[];
+};
+
+type Activity = {
+  id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  detail: string | null;
 };
 
 type Vendor = { id: string; name: string; email: string | null; contact_name?: string | null };
@@ -122,6 +142,34 @@ function dollarsFromCents(cents: number | null | undefined): string {
   return cents != null ? String(cents / 100) : "";
 }
 
+function paymentStatusLabel(order: Order): string {
+  if (order.paid_at || order.ops_status === "paid" || order.stripe_payment_status === "paid") {
+    return order.stripe_payment_method_type === "us_bank_account" ? "Paid · ACH" : "Paid";
+  }
+  if (order.stripe_payment_status === "processing" || order.stripe_payment_status === "requires_action") {
+    return "ACH Processing";
+  }
+  return "Unpaid";
+}
+
+function liveQuoteMath(input: {
+  wire: string;
+  freight: string;
+  delivered: string;
+  margin: string;
+  override: string;
+  mode: FreightMarkupMode;
+}) {
+  return quoteMathBreakdown({
+    wireCostCents: dollarsToCentsOrNull(input.wire),
+    freightCostCents: dollarsToCentsOrNull(input.freight),
+    deliveredCostCents: dollarsToCentsOrNull(input.delivered),
+    marginPct: Number(input.margin) || 25,
+    freightMarkupMode: input.mode,
+    overrideCents: dollarsToCentsOrNull(input.override),
+  });
+}
+
 export default function OrdersClient() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -144,6 +192,7 @@ export default function OrdersClient() {
   const [freightCost, setFreightCost] = useState("");
   const [deliveredCost, setDeliveredCost] = useState("");
   const [margin, setMargin] = useState("25");
+  const [freightMarkupMode, setFreightMarkupMode] = useState<FreightMarkupMode>("full_delivered");
   const [customerTotal, setCustomerTotal] = useState("");
   const [vendorNotes, setVendorNotes] = useState("");
   const [carrier, setCarrier] = useState("");
@@ -152,7 +201,12 @@ export default function OrdersClient() {
   const [eta, setEta] = useState("");
   const [deliveredAt, setDeliveredAt] = useState("");
   const [logisticsNotes, setLogisticsNotes] = useState("");
+  const [trackingUrl, setTrackingUrl] = useState("");
+  const [trackingLink, setTrackingLink] = useState("");
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
   const [copiedVendorId, setCopiedVendorId] = useState<string | null>(null);
+  const [copiedTracking, setCopiedTracking] = useState(false);
   const [winnerBanner, setWinnerBanner] = useState("");
   const { confirm, dialog } = useConfirmDialog();
 
@@ -188,7 +242,7 @@ export default function OrdersClient() {
   async function load() {
     setLoading(true);
     setError("");
-    const res = await fetch("/api/admin/orders", { credentials: "include" });
+    const res = await fetch(`/api/admin/orders${showArchived ? "?archived=1" : ""}`, { credentials: "include" });
     if (res.status === 401) {
       window.location.href = "/admin";
       return;
@@ -207,7 +261,9 @@ export default function OrdersClient() {
 
   useEffect(() => {
     void load();
-  }, []);
+    // Reload when the archive filter changes. load reads showArchived from closure.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showArchived]);
 
   useEffect(() => {
     if (!selected) return;
@@ -217,7 +273,8 @@ export default function OrdersClient() {
     setFreightCost(dollarsFromCents(selected.vendor_freight_cost_cents));
     setDeliveredCost(dollarsFromCents(selected.vendor_delivered_cost_cents));
     setMargin(String(selected.target_margin_pct ?? 25));
-    setCustomerTotal(dollarsFromCents(selected.customer_delivered_total_cents));
+    setFreightMarkupMode(selected.freight_markup_mode === "wire_only" ? "wire_only" : "full_delivered");
+    setCustomerTotal(selected.customer_total_override ? dollarsFromCents(selected.customer_delivered_total_cents) : "");
     setVendorNotes(selected.vendor_quote_notes || "");
     setCarrier(selected.carrier_name || "");
     setProBol(selected.pro_bol_number || "");
@@ -225,6 +282,7 @@ export default function OrdersClient() {
     setEta(selected.estimated_delivery_date || "");
     setDeliveredAt(selected.delivered_at ? selected.delivered_at.slice(0, 10) : "");
     setLogisticsNotes(selected.logistics_notes || "");
+    setTrackingUrl(selected.tracking_url || "");
 
     const controller = new AbortController();
     let cancelled = false;
@@ -234,6 +292,8 @@ export default function OrdersClient() {
         if (cancelled || !data.ok) return;
         setFreightSubject(data.freightDraft?.subject || "");
         setFreightBody(data.freightDraft?.text || "");
+        setTrackingLink(data.trackingLink || "");
+        setActivity((data.activity || []) as Activity[]);
         const nextRfqs = (data.rfqs || []) as VendorRfq[];
         setRfqs(nextRfqs);
         setRfqDrafts(
@@ -329,7 +389,8 @@ export default function OrdersClient() {
         freightCost !== dollarsFromCents(selected.vendor_freight_cost_cents) ||
         deliveredCost !== dollarsFromCents(selected.vendor_delivered_cost_cents) ||
         margin !== String(selected.target_margin_pct ?? 25) ||
-        customerTotal !== dollarsFromCents(selected.customer_delivered_total_cents) ||
+        freightMarkupMode !== (selected.freight_markup_mode === "wire_only" ? "wire_only" : "full_delivered") ||
+        customerTotal !== (selected.customer_total_override ? dollarsFromCents(selected.customer_delivered_total_cents) : "") ||
         vendorNotes !== (selected.vendor_quote_notes || ""))
   );
   const quoteReadyToSend = Boolean(selected?.customer_delivered_total_cents || selected?.vendor_delivered_cost_cents);
@@ -341,6 +402,7 @@ export default function OrdersClient() {
       vendor_freight_cost: freightCost,
       vendor_delivered_cost: deliveredCost,
       target_margin_pct: margin,
+      freight_markup_mode: freightMarkupMode,
       customer_delivered_total: customerTotal,
       vendor_quote_notes: vendorNotes,
     });
@@ -350,6 +412,14 @@ export default function OrdersClient() {
   const landed = selected?.vendor_delivered_cost_cents ?? null;
   const delivered = selected?.customer_delivered_total_cents ?? null;
   const grossMargin = delivered != null && landed != null ? delivered - landed : null;
+  const liveMath = liveQuoteMath({
+    wire: wireCost,
+    freight: freightCost,
+    delivered: deliveredCost,
+    margin,
+    override: customerTotal,
+    mode: freightMarkupMode,
+  });
   const destination = selected
     ? [selected.delivery_city, selected.delivery_state, selected.delivery_zip].filter(Boolean).join(", ")
     : "";
@@ -374,6 +444,13 @@ export default function OrdersClient() {
             <Link href="/admin/purchase-orders" className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               Purchase orders
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowArchived((current) => !current)}
+              className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white"
+            >
+              {showArchived ? "Show active orders" : "Show archived"}
+            </button>
             <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
               <RefreshCw size={15} /> Refresh
             </button>
@@ -593,12 +670,18 @@ export default function OrdersClient() {
                           const draft = rfqDrafts[rfq.vendor_id] || { wire: "", freight: "", lead: "", notes: "" };
                           const wire = Number(draft.wire);
                           const freight = Number(draft.freight);
-                          const rfqLanded = Number.isFinite(wire) || Number.isFinite(freight)
-                            ? Math.round(((Number.isFinite(wire) ? wire : 0) + (Number.isFinite(freight) ? freight : 0)) * 100)
-                            : rfq.landed_cost_cents;
-                          const suggested = rfqLanded != null ? Math.round(rfqLanded / 0.75) : rfq.suggested_customer_total_cents;
-                          const marginDollars = rfqLanded != null && suggested != null ? suggested - rfqLanded : rfq.gross_margin_cents;
-                          const marginPct = suggested ? Math.round(((marginDollars ?? 0) / suggested) * 1000) / 10 : rfq.gross_margin_pct;
+                          const rfqMath = liveQuoteMath({
+                            wire: draft.wire || dollarsFromCents(rfq.wire_cost_cents),
+                            freight: draft.freight || dollarsFromCents(rfq.freight_cost_cents),
+                            delivered: "",
+                            margin: String(selected.target_margin_pct ?? 25),
+                            override: "",
+                            mode: freightMarkupMode,
+                          });
+                          const rfqLanded = rfqMath?.landedCostCents ?? rfq.landed_cost_cents;
+                          const suggested = rfqMath?.calculatedCustomerTotalCents ?? rfq.suggested_customer_total_cents;
+                          const marginDollars = rfqMath?.grossProfitCents ?? rfq.gross_margin_cents;
+                          const marginPct = rfqMath?.grossMarginPct ?? rfq.gross_margin_pct;
                           return (
                             <div key={rfq.id} className="rounded-lg border border-white/10 p-3 space-y-3">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -636,9 +719,13 @@ export default function OrdersClient() {
                                 <label className="text-sm">Lead time<input className="input-field mt-1 text-sm" value={draft.lead} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, lead: e.target.value } }))} /></label>
                                 <label className="text-sm">Notes<input className="input-field mt-1 text-sm" value={draft.notes} onChange={(e) => setRfqDrafts((prev) => ({ ...prev, [rfq.vendor_id]: { ...draft, notes: e.target.value } }))} /></label>
                               </div>
-                              <p className="text-sm text-gray-400">
-                                Landed {money(rfqLanded)} · Suggested customer total {money(suggested)} · Gross margin {money(marginDollars)}{marginPct != null ? ` / ${marginPct}%` : ""}
-                              </p>
+                              <div className="space-y-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-2 text-sm text-[var(--text-primary)]">
+                                <p>Wire wholesale cost: {money(rfqMath?.wireCostCents ?? rfq.wire_cost_cents)} → Wire retail (@ {selected.target_margin_pct ?? 25}% GM): {money(rfqMath?.wireRetailCents)}</p>
+                                <p>LTL freight cost: {money(rfqMath?.freightCostCents ?? rfq.freight_cost_cents)} → Freight in quote ({rfqMath?.freightQuoteLabel || (freightMarkupMode === "wire_only" ? "Pass-through at cost" : `@ ${selected.target_margin_pct ?? 25}% GM`)}): {money(rfqMath?.freightInQuoteCents)}</p>
+                                <p>Total landed vendor cost: {money(rfqLanded)} (wire + freight)</p>
+                                <p>Calculated customer delivered total: {money(suggested)}</p>
+                                <p>Effective gross profit &amp; margin: {money(marginDollars)}{marginPct != null ? ` (${marginPct}%)` : ""}</p>
+                              </div>
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   disabled={busy}
@@ -723,8 +810,65 @@ export default function OrdersClient() {
                     <label className="text-sm">Freight cost ($)<input className="input-field mt-1 text-sm" value={freightCost} onChange={(e) => setFreightCost(e.target.value)} /></label>
                     <label className="text-sm">Or delivered total ($)<input className="input-field mt-1 text-sm" value={deliveredCost} onChange={(e) => setDeliveredCost(e.target.value)} /></label>
                     <label className="text-sm">Target margin %<input className="input-field mt-1 text-sm" value={margin} onChange={(e) => setMargin(e.target.value)} /></label>
-                    <label className="text-sm sm:col-span-2">Customer delivered total override ($)<input className="input-field mt-1 text-sm" value={customerTotal} onChange={(e) => setCustomerTotal(e.target.value)} /></label>
                   </div>
+                  <fieldset className="space-y-2 rounded-lg border border-white/10 p-3">
+                    <legend className="px-1 text-sm font-semibold text-white">Freight pricing</legend>
+                    <label className="flex items-start gap-2 text-sm text-[var(--text-primary)]">
+                      <input
+                        className="mt-1"
+                        type="radio"
+                        name="freight-markup-mode"
+                        checked={freightMarkupMode === "full_delivered"}
+                        onChange={() => setFreightMarkupMode("full_delivered")}
+                      />
+                      <span>25% gross margin on full delivered cost (wire + freight)</span>
+                    </label>
+                    <label className="flex items-start gap-2 text-sm text-[var(--text-primary)]">
+                      <input
+                        className="mt-1"
+                        type="radio"
+                        name="freight-markup-mode"
+                        checked={freightMarkupMode === "wire_only"}
+                        onChange={() => setFreightMarkupMode("wire_only")}
+                      />
+                      <span>25% gross margin on wire only (freight pass-through at cost)</span>
+                    </label>
+                  </fieldset>
+                  {liveMath ? (
+                    <div className="space-y-1 rounded-lg border border-[var(--green-border)] bg-[var(--bg-secondary)] px-3 py-3 text-sm text-[var(--text-primary)]">
+                      <p className="font-black text-[var(--text-primary)]">Line-by-Line Math Breakdown</p>
+                      <p>Wire wholesale cost: {money(liveMath.wireCostCents)} → Wire retail (@ {liveMath.marginPct}% GM): {money(liveMath.wireRetailCents)}</p>
+                      <p>LTL freight cost: {money(liveMath.freightCostCents)} → Freight in quote ({liveMath.freightQuoteLabel}): {money(liveMath.freightInQuoteCents)}</p>
+                      <p>Total landed vendor cost: {money(liveMath.landedCostCents)} (wire + freight)</p>
+                      <p>Calculated customer delivered total: {money(liveMath.calculatedCustomerTotalCents)}</p>
+                      <p>Effective gross profit &amp; margin: {money(liveMath.grossProfitCents)} ({liveMath.grossMarginPct}%)</p>
+                      {liveMath.overrideActive ? (
+                        <p className="font-semibold text-[#39FF14]">
+                          Manual override active: {money(liveMath.overrideCents)}. Effective gross profit {money(liveMath.grossProfitCents)} ({liveMath.grossMarginPct}%).
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-400">Enter wire and freight cost to see the line-by-line math breakdown.</p>
+                  )}
+                  <label className="text-sm sm:col-span-2">
+                    Customer delivered total override ($)
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={customerTotal}
+                      onChange={(e) => setCustomerTotal(e.target.value)}
+                      placeholder={
+                        liveMath
+                          ? `Optional — defaults to ${money(liveMath.calculatedCustomerTotalCents)}`
+                          : "Optional — defaults to the calculated delivered total"
+                      }
+                    />
+                  </label>
+                  {customerTotal ? (
+                    <button type="button" className="text-sm font-semibold text-[#39FF14] underline" onClick={() => setCustomerTotal("")}>
+                      Clear override
+                    </button>
+                  ) : null}
                   <label className="block text-sm font-semibold text-[var(--text-primary)]">
                     Internal vendor & pricing notes (never shown to customer)
                     <textarea className="input-field mt-1 text-sm" rows={3} placeholder="Internal notes for this vendor quote" value={vendorNotes} onChange={(e) => setVendorNotes(e.target.value)} />
@@ -778,6 +922,35 @@ export default function OrdersClient() {
                     >
                       Save pricing changes
                     </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          const paid = Boolean(selected.paid_at || selected.ops_status === "paid" || selected.stripe_payment_status === "paid");
+                          if (!(await confirmOutbound({
+                            title: "Revise / Void & Re-issue",
+                            description: paid
+                              ? "This Sales Order is already paid. Voiding it is blocked until a refund is handled."
+                              : "Void the current Sales Order signature and quote send so you can update pricing and re-send the Sales Order link.",
+                            confirmLabel: paid ? "Cannot void paid order" : "Void and re-issue",
+                          }))) return;
+                          if (paid) return;
+                          void runAction("revise_sales_order", { reason: "Admin revised Sales Order for re-issue." });
+                        })();
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Revise / Void & Re-issue
+                    </button>
+                    <button
+                      disabled={busy}
+                      type="button"
+                      onClick={() => void runAction(selected.archived_at ? "unarchive_order" : "archive_order")}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      {selected.archived_at ? "Unarchive" : "Archive"}
+                    </button>
                   </div>
                 </section>
               )}
@@ -786,8 +959,33 @@ export default function OrdersClient() {
                 <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
                   <h3 className="font-black text-white">PO and billing</h3>
                   <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
-                  <p className="text-sm text-gray-400">Payment: {selected.stripe_payment_status || "No invoice yet"}</p>
+                  <p className="text-sm text-gray-400">Payment: {paymentStatusLabel(selected)}</p>
                   <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+                      onClick={() => {
+                        void (async () => {
+                          let link = trackingLink;
+                          if (!link) {
+                            const ok = await runAction("ensure_tracking_link");
+                            if (!ok) return;
+                            const detail = await fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" }).then((res) => res.json());
+                            link = detail.trackingLink || "";
+                            setTrackingLink(link);
+                          }
+                          if (!link) return;
+                          await navigator.clipboard.writeText(link);
+                          setCopiedTracking(true);
+                          window.setTimeout(() => setCopiedTracking(false), 2000);
+                        })();
+                      }}
+                    >
+                      {copiedTracking ? "Copied tracking link" : "Copy vendor tracking link"}
+                    </button>
+                    {trackingLink ? <span className="break-all text-xs text-gray-400">{trackingLink}</span> : null}
+                  </div>
                   {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -819,14 +1017,48 @@ export default function OrdersClient() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-sm">Carrier<input className="input-field mt-1 text-sm" value={carrier} onChange={(e) => setCarrier(e.target.value)} /></label>
                     <label className="text-sm">PRO / BOL<input className="input-field mt-1 text-sm" value={proBol} onChange={(e) => setProBol(e.target.value)} /></label>
+                    <label className="text-sm sm:col-span-2">Tracking URL<input className="input-field mt-1 text-sm" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://" /></label>
                     <label className="text-sm">Pickup date<input type="date" className="input-field mt-1 text-sm" value={pickup} onChange={(e) => setPickup(e.target.value)} /></label>
                     <label className="text-sm">ETA<input type="date" className="input-field mt-1 text-sm" value={eta} onChange={(e) => setEta(e.target.value)} /></label>
                     <label className="text-sm">Delivered date<input type="date" className="input-field mt-1 text-sm" value={deliveredAt} onChange={(e) => setDeliveredAt(e.target.value)} /></label>
                   </div>
                   <textarea className="input-field text-sm" rows={2} value={logisticsNotes} onChange={(e) => setLogisticsNotes(e.target.value)} />
                   {selected.customer_notes && <p className="text-sm text-gray-400">Customer notes: {selected.customer_notes}</p>}
+                  {activity.length ? (
+                    <div className="space-y-2 rounded-lg border border-white/10 p-3">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">Order activity</p>
+                      {activity.slice(0, 8).map((entry) => (
+                        <p key={entry.id} className="text-xs text-[var(--text-secondary)]">
+                          {new Date(entry.created_at).toLocaleString()} · {entry.actor} · {entry.action}
+                          {entry.detail ? ` — ${entry.detail}` : ""}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap gap-2">
-                    <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                    <button disabled={busy} type="button" onClick={() => void runAction("save_logistics", { carrier_name: carrier, pro_bol_number: proBol, pickup_date: pickup, estimated_delivery_date: eta, delivered_at: deliveredAt, logistics_notes: logisticsNotes, tracking_url: trackingUrl })} className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50">Save tracking</button>
+                    <button
+                      type="button"
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+                      onClick={() => {
+                        void (async () => {
+                          let link = trackingLink;
+                          if (!link) {
+                            const ok = await runAction("ensure_tracking_link");
+                            if (!ok) return;
+                            const detail = await fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" }).then((res) => res.json());
+                            link = detail.trackingLink || "";
+                            setTrackingLink(link);
+                          }
+                          if (!link) return;
+                          await navigator.clipboard.writeText(link);
+                          setCopiedTracking(true);
+                          window.setTimeout(() => setCopiedTracking(false), 2000);
+                        })();
+                      }}
+                    >
+                      {copiedTracking ? "Copied tracking link" : "Copy vendor tracking link"}
+                    </button>
                     <button
                       disabled={busy}
                       type="button"

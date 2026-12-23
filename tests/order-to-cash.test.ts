@@ -194,6 +194,7 @@ describe("customer-facing privacy", () => {
       ...order,
       carrier_name: "XPO",
       pro_bol_number: "PRO123",
+      tracking_url: "https://example.com/track/PRO123",
       estimated_delivery_date: "2026-12-24",
     });
     const delivered = buildDeliveredConfirmationEmail({

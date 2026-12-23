@@ -256,7 +256,7 @@ export function buildCustomerDeliveredQuoteEmail(order: WireOpsOrder): {
   const text = [
     `Hi ${order.customer_name || order.company || "there"},`,
     "",
-    "Your freight-included Bandit Wire quote is ready. Review the Sales Order, then sign to authorize the order.",
+    "Your freight-included Bandit Wire quote is ready. Review the Sales Order, accept it, and pay by card or ACH on the same page.",
     "",
     `Sales Order: ${order.sales_order_number}`,
     `Company: ${order.company || ""}`,
@@ -277,7 +277,7 @@ export function buildCustomerDeliveredQuoteEmail(order: WireOpsOrder): {
   const html = wrapEmailHtml(
     `Delivered quote ${order.sales_order_number}`,
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
-     <p>Your freight-included quote is ready. Review the Sales Order and sign to authorize the order. After you sign, you can pay by card or ACH.</p>
+     <p>Your freight-included quote is ready. Review the Sales Order, accept it, and pay by card or ACH on the same page.</p>
      <p>Questions? Reply to this email or write <a href="mailto:jason@banditwire.com">jason@banditwire.com</a>.</p>`,
     {
       productImage: EMAIL_IMAGE_SINGLE_LOOP,
@@ -317,6 +317,7 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
   from: string;
   replyTo: string;
 } {
+  const trackingHref = order.tracking_url?.trim() || null;
   const subject = `Bandit Wire shipment update${order.sales_order_number ? ` · ${order.sales_order_number}` : ""}`;
   const text = [
     `Hi ${order.customer_name || order.company || "there"},`,
@@ -325,6 +326,8 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
     order.sales_order_number ? `Sales Order: ${order.sales_order_number}` : null,
     order.carrier_name ? `Carrier: ${order.carrier_name}` : null,
     order.pro_bol_number ? `PRO / BOL: ${order.pro_bol_number}` : null,
+    trackingHref ? `Track shipment: ${trackingHref}` : null,
+    order.pickup_date ? `Ship date: ${order.pickup_date}` : null,
     order.estimated_delivery_date ? `Estimated delivery: ${order.estimated_delivery_date}` : null,
     `Ship to: ${shipTo(order)}`,
     "",
@@ -332,6 +335,7 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
     "",
     "Bandit Wire LLC",
     "Nationwide delivery",
+    "857-422-6348",
   ]
     .filter(Boolean)
     .join("\n");
@@ -339,9 +343,13 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
   const html = wrapEmailHtml(
     "Your order is on the way",
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
-     <p>Your Bandit Wire order has shipped. Tracking details are below.</p>`,
+     <p>Your Bandit Wire order has shipped. Tracking details are below.</p>
+     ${
+       trackingHref
+         ? `<p><a href="${escapeHtml(trackingHref)}" style="color:#15803D;font-weight:700;">Track this shipment</a></p>`
+         : ""
+     }`,
     {
-      productImage: EMAIL_IMAGE_BOUQUET,
       items: order.items,
       cards: [
         {
@@ -350,12 +358,14 @@ export function buildShippedUpdateEmail(order: WireOpsOrder): {
             { label: "Sales Order", value: order.sales_order_number },
             { label: "Carrier", value: order.carrier_name },
             { label: "PRO / BOL", value: order.pro_bol_number },
-            { label: "Pickup", value: order.pickup_date },
+            { label: "Tracking", value: trackingHref },
+            { label: "Ship date", value: order.pickup_date },
             { label: "ETA", value: order.estimated_delivery_date },
             { label: "Ship to", value: shipTo(order) },
           ],
         },
       ],
+      cta: trackingHref ? { href: trackingHref, label: "Track this shipment" } : null,
     }
   );
   assertCustomerSafe(text, html);
@@ -429,7 +439,13 @@ export function buildInternalSalesOrderSignedEmail(order: WireOpsOrder): {
   const pdfUrl = salesOrderPdfUrl(order.sales_order_token);
   const subject = `Sales Order signed · ${order.sales_order_number} · ${order.company || order.customer_name || "customer"}`;
   const text = [
-    `${order.sales_order_number} was e-signed. Send the Stripe invoice and issue the vendor PO.`,
+    `${order.sales_order_number} was accepted. ${
+      order.paid_at || order.stripe_payment_status === "paid"
+        ? "Payment received."
+        : order.stripe_payment_status === "processing"
+          ? "ACH payment is processing."
+          : "Payment is still pending."
+    } Issue the vendor PO when you are ready — this alert does not create a PO.`,
     "",
     `Sales Order: ${order.sales_order_number}`,
     `Customer: ${order.customer_name || ""}`,
@@ -452,7 +468,13 @@ export function buildInternalSalesOrderSignedEmail(order: WireOpsOrder): {
 
   const html = wrapEmailHtml(
     `Sales Order signed · ${order.sales_order_number}`,
-    `<p>${escapeHtml(order.sales_order_number)} was e-signed. Send the Stripe invoice and issue the vendor PO.</p>
+    `<p>${escapeHtml(order.sales_order_number)} was accepted. ${
+      order.paid_at || order.stripe_payment_status === "paid"
+        ? "Payment received."
+        : order.stripe_payment_status === "processing"
+          ? "ACH payment is processing."
+          : "Payment is still pending."
+    } Issue the vendor PO when you are ready.</p>
      <p><a href="${escapeHtml(pdfUrl)}">Open signed Sales Order PDF</a></p>`,
     {
       productImage: EMAIL_IMAGE_FULL_PALLET,
@@ -515,7 +537,7 @@ export function buildCustomerSalesOrderSignedEmail(order: WireOpsOrder): {
   const text = [
     `Hi ${order.customer_name || order.company || "there"},`,
     "",
-    "Thank you for signing your Bandit Wire Sales Order. A copy is ready to view or download.",
+    "Thank you for accepting your Bandit Wire Sales Order. A copy is ready to view or download.",
     "",
     `Sales Order: ${order.sales_order_number}`,
     `Delivered total: ${total}`,
@@ -535,7 +557,7 @@ export function buildCustomerSalesOrderSignedEmail(order: WireOpsOrder): {
   const html = wrapEmailHtml(
     `Signed Sales Order ${order.sales_order_number}`,
     `<p>Hi ${escapeHtml(order.customer_name || order.company || "there")},</p>
-     <p>Thank you for signing your Bandit Wire Sales Order. A copy is ready to view or download.</p>
+     <p>Thank you for accepting your Bandit Wire Sales Order. A copy is ready to view or download.</p>
      <p><a href="${escapeHtml(pdfUrl)}">Download signed Sales Order PDF</a></p>
      <p>Questions? Reply to this email or write <a href="mailto:jason@banditwire.com">jason@banditwire.com</a>.</p>`,
     {

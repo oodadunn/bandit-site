@@ -5,7 +5,15 @@
  */
 import { randomBytes, randomUUID } from "crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  DEFAULT_FREIGHT_MARKUP_MODE,
+  customerTotalFromQuoteMath,
+  normalizeFreightMarkupMode,
+  retailFromCostCents,
+  type FreightMarkupMode,
+} from "@/lib/quote-math";
 export type ReceivingAccess = "commercial_dock" | "liftgate";
+export type { FreightMarkupMode };
 
 function receivingAccessLabel(value: ReceivingAccess | null): string {
   if (value === "liftgate") return "Liftgate needed";
@@ -77,7 +85,9 @@ export type WireOpsOrder = {
   vendor_freight_email_subject: string | null;
   vendor_freight_email_body: string | null;
   target_margin_pct: number;
+  freight_markup_mode: FreightMarkupMode;
   customer_delivered_total_cents: number | null;
+  customer_total_override: boolean;
   customer_quote_sent_at: string | null;
   sales_order_number: string | null;
   sales_order_token: string | null;
@@ -89,6 +99,9 @@ export type WireOpsOrder = {
   stripe_invoice_id: string | null;
   stripe_invoice_url: string | null;
   stripe_payment_status: string | null;
+  stripe_payment_intent_id: string | null;
+  stripe_customer_id: string | null;
+  stripe_payment_method_type: string | null;
   paid_at: string | null;
   vendor_purchase_order_id: string | null;
   carrier_name: string | null;
@@ -99,6 +112,10 @@ export type WireOpsOrder = {
   shipped_notified_at: string | null;
   delivered_notified_at: string | null;
   logistics_notes: string | null;
+  tracking_url: string | null;
+  vendor_tracking_token: string | null;
+  vendor_tracking_token_expires_at: string | null;
+  archived_at: string | null;
   attio_deal_id: string | null;
   items: WireOrderItemRecord[];
 };
@@ -126,7 +143,10 @@ export type CustomerSalesOrderView = {
   sales_order_signature_ip: string | null;
   stripe_invoice_url: string | null;
   stripe_payment_status: string | null;
+  stripe_payment_method_type: string | null;
   paid: boolean;
+  payment_processing: boolean;
+  payment_required: boolean;
   carrier_name: string | null;
   pro_bol_number: string | null;
   estimated_delivery_date: string | null;
@@ -168,9 +188,20 @@ export type QuoteOpsSeed = {
   }>;
 };
 
+export type WireOrderActivity = {
+  id: string;
+  order_id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  detail: string | null;
+  metadata: Record<string, unknown>;
+};
+
 type MemoryDb = {
   orders: WireOpsOrder[];
   sequences: Record<number, number>;
+  activity: WireOrderActivity[];
   forceMemory: boolean;
 };
 
@@ -178,7 +209,7 @@ const globalStore = globalThis as typeof globalThis & { __banditOrderToCash?: Me
 
 function memoryDb(): MemoryDb {
   if (!globalStore.__banditOrderToCash) {
-    globalStore.__banditOrderToCash = { orders: [], sequences: {}, forceMemory: false };
+    globalStore.__banditOrderToCash = { orders: [], sequences: {}, activity: [], forceMemory: false };
   }
   return globalStore.__banditOrderToCash;
 }
@@ -212,11 +243,31 @@ export function customerDeliveredTotalCents(
   vendorDeliveredCostCents: number,
   marginPct = DEFAULT_TARGET_MARGIN_PCT
 ): number {
-  const cost = Math.max(0, Math.round(vendorDeliveredCostCents));
-  const margin = Number.isFinite(marginPct) ? marginPct : DEFAULT_TARGET_MARGIN_PCT;
-  const divisor = 1 - margin / 100;
-  if (divisor <= 0) throw new Error("Target margin must be below 100%.");
-  return Math.round(cost / divisor);
+  return retailFromCostCents(vendorDeliveredCostCents, marginPct);
+}
+
+export function isNetTermsPayment(paymentTerms: string | null | undefined): boolean {
+  return /\bnet\s*\d+/i.test(paymentTerms || "");
+}
+
+export function salesOrderPaymentRequired(order: {
+  payment_terms?: string | null;
+  paid_at?: string | null;
+  ops_status?: string | null;
+  stripe_payment_status?: string | null;
+}): boolean {
+  if (order.paid_at || order.ops_status === "paid" || order.stripe_payment_status === "paid") return false;
+  if (isNetTermsPayment(order.payment_terms)) return false;
+  return true;
+}
+
+export function salesOrderPaymentProcessing(order: {
+  paid_at?: string | null;
+  ops_status?: string | null;
+  stripe_payment_status?: string | null;
+}): boolean {
+  if (order.paid_at || order.ops_status === "paid" || order.stripe_payment_status === "paid") return false;
+  return order.stripe_payment_status === "processing" || order.stripe_payment_status === "requires_action";
 }
 
 export function vendorDeliveredCostCents(input: {
@@ -348,7 +399,9 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     vendor_freight_email_subject: row.vendor_freight_email_subject == null ? null : String(row.vendor_freight_email_subject),
     vendor_freight_email_body: row.vendor_freight_email_body == null ? null : String(row.vendor_freight_email_body),
     target_margin_pct: asNumber(row.target_margin_pct) ?? DEFAULT_TARGET_MARGIN_PCT,
+    freight_markup_mode: normalizeFreightMarkupMode(row.freight_markup_mode),
     customer_delivered_total_cents: asNumber(row.customer_delivered_total_cents),
+    customer_total_override: Boolean(row.customer_total_override),
     customer_quote_sent_at: row.customer_quote_sent_at ? String(row.customer_quote_sent_at) : null,
     sales_order_number: row.sales_order_number == null ? null : String(row.sales_order_number),
     sales_order_token: row.sales_order_token == null ? null : String(row.sales_order_token),
@@ -360,6 +413,9 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     stripe_invoice_id: row.stripe_invoice_id == null ? null : String(row.stripe_invoice_id),
     stripe_invoice_url: row.stripe_invoice_url == null ? null : String(row.stripe_invoice_url),
     stripe_payment_status: row.stripe_payment_status == null ? null : String(row.stripe_payment_status),
+    stripe_payment_intent_id: row.stripe_payment_intent_id == null ? null : String(row.stripe_payment_intent_id),
+    stripe_customer_id: row.stripe_customer_id == null ? null : String(row.stripe_customer_id),
+    stripe_payment_method_type: row.stripe_payment_method_type == null ? null : String(row.stripe_payment_method_type),
     paid_at: row.paid_at ? String(row.paid_at) : null,
     vendor_purchase_order_id: row.vendor_purchase_order_id ? String(row.vendor_purchase_order_id) : null,
     carrier_name: row.carrier_name == null ? null : String(row.carrier_name),
@@ -370,6 +426,12 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     shipped_notified_at: row.shipped_notified_at ? String(row.shipped_notified_at) : null,
     delivered_notified_at: row.delivered_notified_at ? String(row.delivered_notified_at) : null,
     logistics_notes: row.logistics_notes == null ? null : String(row.logistics_notes),
+    tracking_url: row.tracking_url == null ? null : String(row.tracking_url),
+    vendor_tracking_token: row.vendor_tracking_token == null ? null : String(row.vendor_tracking_token),
+    vendor_tracking_token_expires_at: row.vendor_tracking_token_expires_at
+      ? String(row.vendor_tracking_token_expires_at)
+      : null,
+    archived_at: row.archived_at ? String(row.archived_at) : null,
     attio_deal_id: row.attio_deal_id == null ? null : String(row.attio_deal_id),
     items,
   };
@@ -399,7 +461,10 @@ export function toCustomerSalesOrderView(order: WireOpsOrder): CustomerSalesOrde
     sales_order_signature_ip: order.sales_order_signed_at ? order.sales_order_signature_ip : null,
     stripe_invoice_url: order.sales_order_signed_at ? order.stripe_invoice_url : null,
     stripe_payment_status: order.stripe_payment_status,
+    stripe_payment_method_type: order.stripe_payment_method_type,
     paid: Boolean(order.paid_at) || order.ops_status === "paid" || order.stripe_payment_status === "paid",
+    payment_processing: salesOrderPaymentProcessing(order),
+    payment_required: salesOrderPaymentRequired(order),
     carrier_name: order.carrier_name,
     pro_bol_number: order.pro_bol_number,
     estimated_delivery_date: order.estimated_delivery_date,
@@ -460,15 +525,39 @@ export async function getOpsOrderByInvoiceId(invoiceId: string): Promise<WireOps
   return mapOrder(data as Record<string, unknown>, items);
 }
 
-export async function listOpsOrders(status?: string | null): Promise<WireOpsOrder[]> {
+export async function getOpsOrderByPaymentIntentId(paymentIntentId: string): Promise<WireOpsOrder | null> {
+  const trimmed = paymentIntentId.trim();
+  if (!trimmed) return null;
+  const client = db();
+  if (!client) return memoryDb().orders.find((order) => order.stripe_payment_intent_id === trimmed) ?? null;
+  const { data, error } = await client.from("wire_orders").select("*").eq("stripe_payment_intent_id", trimmed).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const items = await loadItems(client, String(data.id));
+  return mapOrder(data as Record<string, unknown>, items);
+}
+
+export async function listOpsOrders(
+  status?: string | null,
+  options?: { archived?: "exclude" | "only" | "include" }
+): Promise<WireOpsOrder[]> {
+  const archived = options?.archived ?? "exclude";
+  const matchesArchive = (order: WireOpsOrder) => {
+    if (archived === "include") return true;
+    if (archived === "only") return Boolean(order.archived_at);
+    return !order.archived_at;
+  };
   const client = db();
   if (!client) {
     return memoryDb()
       .orders.filter((order) => (status && isOpsStatus(status) ? order.ops_status === status : true))
+      .filter(matchesArchive)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
   }
   let query = client.from("wire_orders").select("*").order("created_at", { ascending: false });
   if (status && isOpsStatus(status)) query = query.eq("ops_status", status);
+  if (archived === "exclude") query = query.is("archived_at", null);
+  if (archived === "only") query = query.not("archived_at", "is", null);
   const { data, error } = await query;
   if (error) throw error;
   const orders: WireOpsOrder[] = [];
@@ -477,6 +566,101 @@ export async function listOpsOrders(status?: string | null): Promise<WireOpsOrde
     orders.push(mapOrder(row as Record<string, unknown>, items));
   }
   return orders;
+}
+
+export async function getOpsOrderByVendorTrackingToken(token: string): Promise<WireOpsOrder | null> {
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+  const client = db();
+  if (!client) return memoryDb().orders.find((order) => order.vendor_tracking_token === trimmed) ?? null;
+  const { data, error } = await client.from("wire_orders").select("*").eq("vendor_tracking_token", trimmed).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const items = await loadItems(client, String(data.id));
+  return mapOrder(data as Record<string, unknown>, items);
+}
+
+export async function writeOpsOrderState(id: string, patch: OpsOrderPatch): Promise<WireOpsOrder> {
+  const existing = await getOpsOrder(id);
+  if (!existing) throw new Error("Order not found.");
+  const next: WireOpsOrder = {
+    ...existing,
+    ...patch,
+    ops_status: patch.ops_status ?? existing.ops_status,
+    updated_at: new Date().toISOString(),
+    items: existing.items,
+  };
+  const client = db();
+  if (!client) {
+    const store = memoryDb();
+    const index = store.orders.findIndex((order) => order.id === existing.id);
+    if (index >= 0) store.orders[index] = next;
+    return next;
+  }
+  const { items: _items, id: _id, created_at: _created, attio_deal_id: _deal, ...rest } = next;
+  const { error } = await client.from("wire_orders").update(rest).eq("id", existing.id);
+  if (error) throw error;
+  return (await getOpsOrder(existing.id)) ?? next;
+}
+
+export async function appendOpsOrderActivity(
+  orderId: string,
+  input: { actor?: string; action: string; detail?: string | null; metadata?: Record<string, unknown> }
+): Promise<WireOrderActivity> {
+  const entry: WireOrderActivity = {
+    id: randomUUID(),
+    order_id: orderId,
+    created_at: new Date().toISOString(),
+    actor: input.actor?.trim() || "system",
+    action: input.action,
+    detail: input.detail ?? null,
+    metadata: input.metadata ?? {},
+  };
+  const client = db();
+  if (!client) {
+    memoryDb().activity.unshift(entry);
+    return entry;
+  }
+  const { error } = await client.from("wire_order_activity").insert({
+    id: entry.id,
+    order_id: entry.order_id,
+    created_at: entry.created_at,
+    actor: entry.actor,
+    action: entry.action,
+    detail: entry.detail,
+    metadata: entry.metadata,
+  });
+  if (error) {
+    console.error("wire order activity insert failed", error);
+  }
+  return entry;
+}
+
+export async function listOpsOrderActivity(orderId: string): Promise<WireOrderActivity[]> {
+  const client = db();
+  if (!client) {
+    return memoryDb()
+      .activity.filter((row) => row.order_id === orderId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  const { data, error } = await client
+    .from("wire_order_activity")
+    .select("*")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error("wire order activity list failed", error);
+    return [];
+  }
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    order_id: String(row.order_id),
+    created_at: String(row.created_at),
+    actor: String(row.actor ?? "system"),
+    action: String(row.action ?? ""),
+    detail: row.detail == null ? null : String(row.detail),
+    metadata: row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : {},
+  }));
 }
 
 async function allocateSalesOrderNumber(year: number): Promise<string> {
@@ -532,7 +716,9 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     vendor_freight_email_subject: null,
     vendor_freight_email_body: null,
     target_margin_pct: DEFAULT_TARGET_MARGIN_PCT,
+    freight_markup_mode: DEFAULT_FREIGHT_MARKUP_MODE,
     customer_delivered_total_cents: null,
+    customer_total_override: false,
     customer_quote_sent_at: null,
     sales_order_number: null,
     sales_order_token: null,
@@ -544,6 +730,9 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     stripe_invoice_id: null,
     stripe_invoice_url: null,
     stripe_payment_status: null,
+    stripe_payment_intent_id: null,
+    stripe_customer_id: null,
+    stripe_payment_method_type: null,
     paid_at: null,
     vendor_purchase_order_id: null,
     carrier_name: null,
@@ -554,6 +743,10 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     shipped_notified_at: null,
     delivered_notified_at: null,
     logistics_notes: null,
+    tracking_url: null,
+    vendor_tracking_token: null,
+    vendor_tracking_token_expires_at: null,
+    archived_at: null,
     attio_deal_id: null,
     items: seed.items.map((item) => ({
       id: randomUUID(),
@@ -685,16 +878,30 @@ export async function recordVendorQuote(
     vendor_delivered_cost_cents?: number | null;
     vendor_quote_notes?: string | null;
     target_margin_pct?: number | null;
+    freight_markup_mode?: FreightMarkupMode | string | null;
     customer_delivered_total_cents?: number | null;
+    customer_total_override?: boolean | null;
   }
 ): Promise<WireOpsOrder> {
+  const existing = await getOpsOrder(id);
   const delivered = vendorDeliveredCostCents(input);
   if (delivered == null) throw new Error("Enter the vendor delivered cost.");
-  const margin = input.target_margin_pct ?? DEFAULT_TARGET_MARGIN_PCT;
-  const customerTotal =
-    input.customer_delivered_total_cents != null
-      ? Math.max(0, Math.round(input.customer_delivered_total_cents))
-      : customerDeliveredTotalCents(delivered, margin);
+  const margin = input.target_margin_pct ?? existing?.target_margin_pct ?? DEFAULT_TARGET_MARGIN_PCT;
+  const freightMarkupMode = normalizeFreightMarkupMode(input.freight_markup_mode ?? existing?.freight_markup_mode);
+  const overrideProvided = input.customer_delivered_total_cents != null;
+  const overrideActive =
+    input.customer_total_override === true || (input.customer_total_override !== false && overrideProvided);
+  const calculated = customerTotalFromQuoteMath({
+    wireCostCents: input.vendor_wire_cost_cents,
+    freightCostCents: input.vendor_freight_cost_cents,
+    deliveredCostCents: delivered,
+    marginPct: margin,
+    freightMarkupMode,
+  });
+  if (calculated == null) throw new Error("Enter the vendor delivered cost.");
+  const customerTotal = overrideActive
+    ? Math.max(0, Math.round(input.customer_delivered_total_cents ?? calculated))
+    : calculated;
   return updateOpsOrder(id, {
     vendor_id: input.vendor_id ?? undefined,
     vendor_wire_cost_cents: input.vendor_wire_cost_cents ?? null,
@@ -703,14 +910,16 @@ export async function recordVendorQuote(
     vendor_quote_notes: input.vendor_quote_notes ?? null,
     vendor_quoted_at: new Date().toISOString(),
     target_margin_pct: margin,
+    freight_markup_mode: freightMarkupMode,
     customer_delivered_total_cents: customerTotal,
+    customer_total_override: overrideActive,
     ops_status: "vendor_quoted",
   });
 }
 
 export async function signSalesOrder(
   token: string,
-  input: { name: string; title: string; agreed: boolean; ip?: string | null }
+  input: { name: string; title?: string | null; agreed: boolean; ip?: string | null; notify?: boolean }
 ): Promise<WireOpsOrder> {
   const order = await getOpsOrderByToken(token);
   if (!order) throw new Error("Sales Order not found.");
@@ -718,22 +927,24 @@ export async function signSalesOrder(
     throw new Error("Please confirm that you agree to the Commercial Terms & Conditions and authorize this Sales Order.");
   }
   const name = input.name.trim();
-  const title = input.title.trim();
-  if (!name || !title) throw new Error("Signer full name and title are required.");
+  const title = (input.title || "").trim();
+  if (!name) throw new Error("Signer full name is required.");
   if (order.sales_order_signed_at) return order;
   if (!order.customer_delivered_total_cents) throw new Error("This Sales Order is not ready to sign.");
   const signed = await updateOpsOrder(order.id, {
     sales_order_signed_by_name: name,
-    sales_order_signed_by_title: title,
+    sales_order_signed_by_title: title || null,
     sales_order_signed_at: new Date().toISOString(),
     sales_order_signature_ip: input.ip ?? null,
     ops_status: "sales_order_signed",
   });
-  try {
-    const { sendSalesOrderSignedEmails } = await import("@/lib/order-to-cash-emails");
-    await sendSalesOrderSignedEmails(signed);
-  } catch (error) {
-    console.error("sales order signed emails failed", error);
+  if (input.notify !== false) {
+    try {
+      const { sendSalesOrderSignedEmails } = await import("@/lib/order-to-cash-emails");
+      await sendSalesOrderSignedEmails(signed);
+    } catch (error) {
+      console.error("sales order signed emails failed", error);
+    }
   }
   try {
     const { syncOpsOrderDealBestEffort } = await import("@/lib/attio-order-sync");
@@ -745,11 +956,67 @@ export async function signSalesOrder(
 }
 
 export function summarizeOpsOrders(orders: WireOpsOrder[]) {
+  const active = orders.filter((order) => !order.archived_at);
   return {
-    quoteRequested: orders.filter((order) => order.ops_status === "quote_requested").length,
-    awaitingVendor: orders.filter((order) => order.ops_status === "vendor_freight_requested").length,
-    awaitingCustomer: orders.filter((order) => order.ops_status === "vendor_quoted" || order.ops_status === "customer_quoted").length,
-    signedUnpaid: orders.filter((order) => order.ops_status === "sales_order_signed" || order.ops_status === "po_issued").length,
-    inTransit: orders.filter((order) => order.ops_status === "in_transit" || order.ops_status === "paid").length,
+    quoteRequested: active.filter((order) => order.ops_status === "quote_requested").length,
+    awaitingVendor: active.filter((order) => order.ops_status === "vendor_freight_requested").length,
+    awaitingCustomer: active.filter((order) => order.ops_status === "vendor_quoted" || order.ops_status === "customer_quoted").length,
+    signedUnpaid: active.filter((order) => order.ops_status === "sales_order_signed" || order.ops_status === "po_issued").length,
+    inTransit: active.filter((order) => order.ops_status === "in_transit" || order.ops_status === "paid").length,
   };
+}
+
+export function salesOrderIsPaid(order: {
+  paid_at?: string | null;
+  ops_status?: string | null;
+  stripe_payment_status?: string | null;
+}): boolean {
+  return Boolean(order.paid_at) || order.ops_status === "paid" || order.stripe_payment_status === "paid";
+}
+
+export async function reviseSalesOrder(id: string, reason?: string | null): Promise<WireOpsOrder> {
+  const order = await getOpsOrder(id);
+  if (!order) throw new Error("Order not found.");
+  if (salesOrderIsPaid(order) || ["in_transit", "delivered", "vendor_paid"].includes(order.ops_status)) {
+    throw new Error("This Sales Order is already paid or in fulfillment. Voiding it requires a refund workflow first.");
+  }
+  const nextStatus: OpsStatus = order.vendor_delivered_cost_cents != null ? "vendor_quoted" : "quote_requested";
+  const revised = await writeOpsOrderState(order.id, {
+    sales_order_signed_by_name: null,
+    sales_order_signed_by_title: null,
+    sales_order_signed_at: null,
+    sales_order_signature_ip: null,
+    customer_quote_sent_at: null,
+    stripe_invoice_id: null,
+    stripe_invoice_url: null,
+    stripe_payment_intent_id: null,
+    stripe_payment_status: null,
+    stripe_payment_method_type: null,
+    ops_status: nextStatus,
+  });
+  await appendOpsOrderActivity(order.id, {
+    actor: "admin",
+    action: "sales_order_revised",
+    detail: reason?.trim() || "Sales Order voided and reset for re-issue.",
+    metadata: {
+      previous_status: order.ops_status,
+      previous_signed_at: order.sales_order_signed_at,
+      sales_order_number: order.sales_order_number,
+    },
+  });
+  return revised;
+}
+
+export async function setOpsOrderArchived(id: string, archived: boolean): Promise<WireOpsOrder> {
+  const order = await getOpsOrder(id);
+  if (!order) throw new Error("Order not found.");
+  const updated = await writeOpsOrderState(order.id, {
+    archived_at: archived ? new Date().toISOString() : null,
+  });
+  await appendOpsOrderActivity(order.id, {
+    actor: "admin",
+    action: archived ? "order_archived" : "order_unarchived",
+    detail: archived ? "Order archived from the active Order-to-Cash list." : "Order restored to the active list.",
+  });
+  return updated;
 }

@@ -33,6 +33,15 @@ export function getStripeWebhookSecret(): string | null {
   return secret ? secret : null;
 }
 
+export function getStripePublishableKey(): string | null {
+  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim();
+  return key ? key : null;
+}
+
+export function isStripePublishableConfigured(): boolean {
+  return Boolean(getStripePublishableKey());
+}
+
 export function getSiteBaseUrl(): string {
   const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/$/, "");

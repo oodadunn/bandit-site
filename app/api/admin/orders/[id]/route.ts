@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { getOpsOrder, updateOpsOrder, type OpsOrderPatch } from "@/lib/order-to-cash";
+import { getOpsOrder, listOpsOrderActivity, updateOpsOrder, type OpsOrderPatch } from "@/lib/order-to-cash";
+import { vendorTrackingUrl } from "@/lib/vendor-tracking-link";
 import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 import { listVendors } from "@/lib/purchase-orders";
@@ -27,6 +28,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     null;
   const draft = buildVendorFreightRequestDraft(order, vendor);
   const rfqs = await listVendorRfqViews(order);
+  const activity = await listOpsOrderActivity(order.id);
+  const trackingLink = order.vendor_tracking_token ? vendorTrackingUrl(order.vendor_tracking_token) : null;
   const savedBody = order.vendor_freight_email_body || "";
   const staleDraft = /Hello Amanda|wire \+ freight|delivered pricing/i.test(savedBody);
   const useSavedDraft = !requestedVendorId || requestedVendorId === order.vendor_id;
@@ -35,6 +38,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     order,
     vendors,
     rfqs,
+    activity,
+    trackingLink,
     freightDraft: {
       subject: useSavedDraft && !staleDraft ? order.vendor_freight_email_subject || draft.subject : draft.subject,
       text: useSavedDraft && !staleDraft ? savedBody || draft.text : draft.text,

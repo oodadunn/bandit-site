@@ -80,10 +80,26 @@ export async function notifyAdminOfDraftPurchaseOrder(po: PurchaseOrderRecord): 
   });
 }
 
+async function vendorTrackingLinkForPurchaseOrder(po: PurchaseOrderRecord): Promise<string | null> {
+  if (!po.order_id) return null;
+  try {
+    const { getOpsOrder } = await import("@/lib/order-to-cash");
+    const { ensureVendorTrackingToken, vendorTrackingUrl } = await import("@/lib/vendor-tracking-link");
+    const order = await getOpsOrder(po.order_id);
+    if (!order) return null;
+    const withToken = await ensureVendorTrackingToken(order.id);
+    return withToken.vendor_tracking_token ? vendorTrackingUrl(withToken.vendor_tracking_token) : null;
+  } catch (error) {
+    console.error("vendor tracking link for PO failed", error);
+    return null;
+  }
+}
+
 export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promise<{
   ok: boolean;
   emailId?: string;
   error?: string;
+  trackingUrl?: string | null;
 }> {
   if (!po.vendor_email) {
     return { ok: false, error: "Vendor email is missing. Add a vendor email before sending." };
@@ -92,6 +108,7 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
   await archivePurchaseOrderPdf(po, pdfBytes).catch((error) => {
     console.error("PO Drive archive hook failed", error);
   });
+  const trackingUrl = await vendorTrackingLinkForPurchaseOrder(po);
 
   const text = [
     `Please find Bandit Wire LLC purchase order ${po.po_number} attached.`,
@@ -100,9 +117,12 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
     "",
     "Ship to the drop-ship customer listed on the PO.",
     "Please confirm receipt and the expected ship date.",
+    trackingUrl ? `Submit tracking in one click (no login): ${trackingUrl}` : null,
     "",
     "Bandit Wire LLC",
+    "Nationwide delivery",
     "orders@banditwire.com",
+    "857-422-6348",
   ]
     .filter(Boolean)
     .join("\n");
@@ -114,7 +134,12 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
     html: wrapEmailHtml(
       `Purchase Order ${po.po_number}`,
       `<p>Please find Bandit Wire LLC purchase order <strong>${po.po_number}</strong> attached.</p>
-       <p>Ship to the drop-ship customer listed on the PO and confirm receipt and the expected ship date.</p>`,
+       <p>Ship to the drop-ship customer listed on the PO and confirm receipt and the expected ship date.</p>
+       ${
+         trackingUrl
+           ? `<p>When the order ships, submit carrier and PRO / tracking in one click. No login is required.</p>`
+           : ""
+       }`,
       {
         items: po.line_items.map((item) => ({ sku: item.sku, name: item.description })),
         cards: [
@@ -127,6 +152,7 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
             ],
           },
         ],
+        cta: trackingUrl ? { href: trackingUrl, label: "Submit tracking" } : null,
       }
     ),
     tags: ["purchase-order-vendor"],
@@ -136,5 +162,5 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
   });
 
   if (!result.ok) return { ok: false, error: result.error || "Unable to send vendor email." };
-  return { ok: true, emailId: result.id };
+  return { ok: true, emailId: result.id, trackingUrl };
 }

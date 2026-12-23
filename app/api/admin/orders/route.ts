@@ -12,9 +12,11 @@ export async function GET(request: NextRequest) {
   }
   try {
     const status = request.nextUrl.searchParams.get("status");
+    const archivedParam = request.nextUrl.searchParams.get("archived");
+    const archived = archivedParam === "1" || archivedParam === "only" ? "only" : "exclude";
     const [orders, allOrders, vendors] = await Promise.all([
-      listOpsOrders(status),
-      listOpsOrders(),
+      listOpsOrders(status, { archived }),
+      listOpsOrders(null, { archived: "include" }),
       listVendors(),
     ]);
     return NextResponse.json({

@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
             lead_id: leadRow?.id,
             account_id: convert?.account_id,
             deal_id: convert?.deal_id,
-            source: "banditrecycling.com",
+            source: "banditwire.com",
             site: "banditwire.com",
             timestamp: new Date().toISOString(),
           }),

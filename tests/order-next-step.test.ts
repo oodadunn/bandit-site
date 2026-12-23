@@ -15,7 +15,7 @@ describe("order next step", () => {
     assert.equal(orderNextStep("vendor_quoted").tab, "customer");
     assert.match(orderNextStep("vendor_quoted").message, /email Quote & Sales Order/);
     assert.equal(orderNextStep("customer_quoted").tab, "customer");
-    assert.match(orderNextStep("customer_quoted").message, /e-signature/);
+    assert.match(orderNextStep("customer_quoted").message, /acceptance and payment/);
     assert.equal(orderNextStep("sales_order_signed").tab, "billing");
     assert.equal(orderNextStep("paid").tab, "shipping");
     assert.equal(orderNextStep("in_transit").tab, "shipping");
