@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
+  Check,
   CheckCircle2,
-  Download,
   Mail,
   Plus,
   RefreshCw,
@@ -47,7 +47,26 @@ type PurchaseOrder = {
   notes: string | null;
 };
 
-type Vendor = { id: string; name: string; email: string | null; payment_terms: string };
+type Vendor = {
+  id: string;
+  name: string;
+  email: string | null;
+  payment_terms: string;
+  onboarding_status?: "pending" | "approved" | "rejected";
+  w9_received_at?: string | null;
+  mercury_remittance_verified_at?: string | null;
+};
+
+function vendorGate(vendor: Vendor | undefined) {
+  if (!vendor) {
+    return { approved: false, missing: ["Vendor record"] };
+  }
+  const missing: string[] = [];
+  if (!vendor.w9_received_at) missing.push("Missing W-9");
+  if (!vendor.mercury_remittance_verified_at) missing.push("Missing Mercury remittance");
+  if (vendor.onboarding_status !== "approved") missing.push("Vendor not approved");
+  return { approved: missing.length === 0, missing };
+}
 type Summary = {
   draftCount: number;
   openApCount: number;
@@ -358,6 +377,14 @@ export default function PurchaseOrdersClient() {
                     <td className="px-4 py-3">
                       {order.vendor_name}
                       <div className="text-xs text-gray-500">{order.vendor_email || "No vendor email"}</div>
+                      {(() => {
+                        const gate = vendorGate(vendors.find((item) => item.id === order.vendor_id) ?? vendors.find((item) => item.name === order.vendor_name));
+                        return gate.approved ? (
+                          <div className="mt-1 text-[11px] font-semibold text-[#39FF14]">Approved vendor</div>
+                        ) : (
+                          <div className="mt-1 text-[11px] font-semibold text-amber-300">{gate.missing.join(" · ")}</div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3">
                       {order.ship_to.company || order.ship_to.name || "—"}
@@ -376,57 +403,90 @@ export default function PurchaseOrdersClient() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <a
-                          href={`/api/admin/purchase-orders/${order.id}/pdf`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white"
-                        >
-                          <Download size={12} /> PDF
-                        </a>
-                        <button
-                          type="button"
-                          disabled={busyId === order.id || order.status === "void"}
-                          onClick={() => void sendOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Mail size={12} /> Email vendor
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === order.id || order.status === "paid" || order.status === "void"}
-                          onClick={() => void markScheduled(order)}
-                          className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Mark scheduled
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === order.id || order.status === "paid" || order.status === "void"}
-                          onClick={() => void markPaid(order)}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#39FF14] px-2 py-1 text-xs font-semibold text-black disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <CheckCircle2 size={12} /> Mark paid
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void archiveLink(order)}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white"
-                        >
-                          <Archive size={12} /> Archive link
-                        </button>
-                        {order.drive_web_view_link && (
-                          <a
-                            href={order.drive_web_view_link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-md px-2 py-1 text-xs font-semibold text-[#39FF14] underline"
-                          >
-                            Open Drive
-                          </a>
-                        )}
-                      </div>
+                      {(() => {
+                        const vendor = vendors.find((item) => item.id === order.vendor_id) ?? vendors.find((item) => item.name === order.vendor_name);
+                        const gate = vendorGate(vendor);
+                        const emailDone = order.status !== "draft" && order.status !== "void";
+                        const scheduledDone = order.status === "scheduled_mercury" || order.status === "paid";
+                        const paidDone = order.status === "paid";
+                        const next =
+                          order.status === "draft"
+                            ? "email"
+                            : order.status === "sent"
+                              ? "schedule"
+                              : order.status === "scheduled_mercury"
+                                ? "paid"
+                                : null;
+                        const stepClass = (kind: "preview" | "email" | "schedule" | "paid", done: boolean) => {
+                          if (order.status === "void") return "border-white/10 text-gray-500";
+                          if (next === kind) return "bg-[#39FF14] text-black border-[#39FF14]";
+                          if (done) return "border-white/15 text-gray-300";
+                          return "border-white/10 text-gray-500";
+                        };
+                        return (
+                          <div className="space-y-2">
+                            {!gate.approved && order.status === "draft" ? (
+                              <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200">
+                                {gate.missing.join(" · ")}.{" "}
+                                <a href="/admin/vendors" className="font-semibold underline">Open Vendors</a>
+                              </p>
+                            ) : null}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <a
+                                href={`/api/admin/purchase-orders/${order.id}/pdf`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${stepClass("preview", false)}`}
+                              >
+                                Preview PDF
+                              </a>
+                              <button
+                                type="button"
+                                disabled={busyId === order.id || order.status === "void" || (order.status === "draft" && !gate.approved)}
+                                onClick={() => void sendOrder(order)}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${stepClass("email", emailDone)}`}
+                              >
+                                {emailDone ? <Check size={12} /> : <Mail size={12} />} Email Vendor PO
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === order.id || order.status === "draft" || order.status === "paid" || order.status === "void"}
+                                onClick={() => void markScheduled(order)}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${stepClass("schedule", scheduledDone)}`}
+                              >
+                                {scheduledDone ? <Check size={12} /> : null} Mark Scheduled (Mercury)
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === order.id || order.status !== "scheduled_mercury"}
+                                onClick={() => void markPaid(order)}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${stepClass("paid", paidDone)}`}
+                              >
+                                {paidDone ? <Check size={12} /> : <CheckCircle2 size={12} />} Mark Paid
+                              </button>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => void archiveLink(order)}
+                                className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs font-semibold text-white"
+                              >
+                                <Archive size={12} /> Archive link
+                              </button>
+                              {order.drive_web_view_link && (
+                                <a
+                                  href={order.drive_web_view_link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="rounded-md px-2 py-1 text-xs font-semibold text-[#39FF14] underline"
+                                >
+                                  Open Drive
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))
@@ -465,10 +525,25 @@ export default function PurchaseOrdersClient() {
                   {vendorOptions.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
+                      {item.onboarding_status && item.onboarding_status !== "approved" ? ` · ${item.onboarding_status}` : ""}
                     </option>
                   ))}
                 </select>
               </label>
+              {form.vendor_id ? (
+                (() => {
+                  const selected = vendorOptions.find((item) => item.id === form.vendor_id);
+                  const gate = vendorGate(selected);
+                  return gate.approved ? (
+                    <p className="text-xs text-[#39FF14] sm:col-span-2">This vendor is approved. Draft POs can be emailed after review.</p>
+                  ) : (
+                    <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-2 text-xs text-amber-200 sm:col-span-2">
+                      Draft PO creation is allowed, but Email Vendor PO stays blocked: {gate.missing.join(" · ")}.{" "}
+                      <a href="/admin/vendors" className="font-semibold underline">Open Vendors</a>
+                    </p>
+                  );
+                })()
+              ) : null}
               <label className="text-sm">
                 Vendor email
                 <input

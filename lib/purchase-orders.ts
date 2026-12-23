@@ -79,6 +79,9 @@ export type PurchaseOrderRecord = {
   updated_at: string;
 };
 
+export const VENDOR_ONBOARDING_STATUSES = ["pending", "approved", "rejected"] as const;
+export type VendorOnboardingStatus = (typeof VENDOR_ONBOARDING_STATUSES)[number];
+
 export type VendorRecord = {
   id: string;
   name: string;
@@ -87,7 +90,86 @@ export type VendorRecord = {
   payment_terms: string;
   active: boolean;
   notes: string | null;
+  dba_name: string | null;
+  phone: string | null;
+  remit_email: string | null;
+  remittance_method: string;
+  lead_time_days: number | null;
+  warehouse_zips: string[];
+  product_lines: string[];
+  onboarding_status: VendorOnboardingStatus;
+  w9_received_at: string | null;
+  w9_storage_path: string | null;
+  mercury_remittance_verified_at: string | null;
+  onboarding_submitted_at: string | null;
+  approved_at: string | null;
+  onboarding_token: string | null;
+  onboarding_reminder_sent_at: string | null;
 };
+
+export function isVendorOnboardingStatus(value: unknown): value is VendorOnboardingStatus {
+  return typeof value === "string" && (VENDOR_ONBOARDING_STATUSES as readonly string[]).includes(value);
+}
+
+export function approvedVendorDefaults(
+  partial: Partial<VendorRecord> & Pick<VendorRecord, "id" | "name">
+): VendorRecord {
+  return {
+    email: null,
+    contact_name: null,
+    payment_terms: DEFAULT_PAYMENT_TERMS,
+    active: true,
+    notes: null,
+    dba_name: null,
+    phone: null,
+    remit_email: null,
+    remittance_method: "ACH via Mercury",
+    lead_time_days: null,
+    warehouse_zips: [],
+    product_lines: [],
+    onboarding_status: "approved",
+    w9_received_at: null,
+    w9_storage_path: null,
+    mercury_remittance_verified_at: null,
+    onboarding_submitted_at: null,
+    approved_at: null,
+    onboarding_token: null,
+    onboarding_reminder_sent_at: null,
+    ...partial,
+  };
+}
+
+export function mapVendor(row: Record<string, unknown> | VendorRecord): VendorRecord {
+  const rawStatus = row.onboarding_status;
+  const migrated = isVendorOnboardingStatus(rawStatus);
+  const status: VendorOnboardingStatus = migrated ? rawStatus : "approved";
+  const legacyReady = !migrated;
+  return approvedVendorDefaults({
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    email: (row.email as string) ?? null,
+    contact_name: (row.contact_name as string) ?? null,
+    payment_terms: String(row.payment_terms ?? DEFAULT_PAYMENT_TERMS),
+    active: row.active !== false,
+    notes: (row.notes as string) ?? null,
+    dba_name: (row.dba_name as string) ?? null,
+    phone: (row.phone as string) ?? null,
+    remit_email: (row.remit_email as string) ?? null,
+    remittance_method: String(row.remittance_method ?? "ACH via Mercury"),
+    lead_time_days: row.lead_time_days == null ? null : Number(row.lead_time_days),
+    warehouse_zips: Array.isArray(row.warehouse_zips) ? row.warehouse_zips.map(String) : [],
+    product_lines: Array.isArray(row.product_lines) ? row.product_lines.map(String) : [],
+    onboarding_status: status,
+    w9_received_at: (row.w9_received_at as string) ?? (legacyReady ? new Date(0).toISOString() : null),
+    w9_storage_path: (row.w9_storage_path as string) ?? null,
+    mercury_remittance_verified_at:
+      (row.mercury_remittance_verified_at as string) ?? (legacyReady ? new Date(0).toISOString() : null),
+    onboarding_submitted_at: (row.onboarding_submitted_at as string) ?? null,
+    approved_at: (row.approved_at as string) ?? null,
+    onboarding_token: (row.onboarding_token as string) ?? null,
+    onboarding_reminder_sent_at: (row.onboarding_reminder_sent_at as string) ?? null,
+  });
+}
 
 export type VendorCostSnapshot = {
   fullPalletPerLb: number | null;
@@ -140,15 +222,14 @@ function memoryDb(): MemoryDb {
   if (!globalStore.__banditPurchaseOrders) {
     globalStore.__banditPurchaseOrders = {
       vendors: [
-        {
+        approvedVendorDefaults({
           id: "vendor-american-baling-products",
           name: DEFAULT_VENDOR_NAME,
-          email: null,
-          contact_name: null,
-          payment_terms: DEFAULT_PAYMENT_TERMS,
-          active: true,
           notes: "Default active wire vendor for automated purchase orders.",
-        },
+          w9_received_at: new Date().toISOString(),
+          mercury_remittance_verified_at: new Date().toISOString(),
+          approved_at: new Date().toISOString(),
+        }),
       ],
       orders: [],
       sequences: {},
@@ -397,36 +478,56 @@ function mapOrder(row: Record<string, unknown>): PurchaseOrderRecord {
   };
 }
 
+export function purchaseOrderDb(): SupabaseClient | null {
+  return db();
+}
+
+export function memoryPurchaseOrderVendors(): VendorRecord[] {
+  return memoryDb().vendors;
+}
+
+export async function listAllVendors(): Promise<VendorRecord[]> {
+  const client = db();
+  if (!client) return memoryDb().vendors.map((vendor) => mapVendor(vendor));
+  const { data, error } = await client.from("vendors").select("*").order("name");
+  if (error) throw error;
+  return (data ?? []).map((row) => mapVendor(row as Record<string, unknown>));
+}
+
+export async function getVendor(id: string): Promise<VendorRecord | null> {
+  const client = db();
+  if (!client) return memoryDb().vendors.find((vendor) => vendor.id === id) ?? null;
+  const { data, error } = await client.from("vendors").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? mapVendor(data as Record<string, unknown>) : null;
+}
+
 export async function listVendors(): Promise<VendorRecord[]> {
   const client = db();
-  if (!client) return memoryDb().vendors.filter((vendor) => vendor.active);
+  if (!client) return memoryDb().vendors.filter((vendor) => vendor.active).map((vendor) => mapVendor(vendor));
   const { data, error } = await client.from("vendors").select("*").eq("active", true).order("name");
   if (error) {
     const profiles = await listVendorProfiles().catch(() => []);
     if (profiles.length) {
-      return profiles.map((profile) => ({
-        id: profile.id,
-        name: profile.vendor_name,
-        email: profile.allowed_emails[0] ?? null,
-        contact_name: profile.contact_name,
-        payment_terms: DEFAULT_PAYMENT_TERMS,
-        active: profile.active,
-        notes: profile.notes,
-      }));
+      return profiles.map((profile) =>
+        approvedVendorDefaults({
+          id: profile.id,
+          name: profile.vendor_name,
+          email: profile.allowed_emails[0] ?? null,
+          contact_name: profile.contact_name,
+          active: profile.active,
+          notes: profile.notes,
+        })
+      );
     }
     throw error;
   }
-  if (data?.length) return data as VendorRecord[];
+  if (data?.length) return data.map((row) => mapVendor(row as Record<string, unknown>));
   return [
-    {
+    approvedVendorDefaults({
       id: "vendor-american-baling-products",
       name: DEFAULT_VENDOR_NAME,
-      email: null,
-      contact_name: null,
-      payment_terms: DEFAULT_PAYMENT_TERMS,
-      active: true,
-      notes: null,
-    },
+    }),
   ];
 }
 
@@ -435,16 +536,16 @@ export async function resolveDefaultVendor(vendorId?: string | null): Promise<Ve
   if (vendorId) {
     const match = vendors.find((vendor) => vendor.id === vendorId);
     if (match) return match;
+    const stored = await getVendor(vendorId);
+    if (stored) return stored;
   }
-  return vendors[0] ?? {
-    id: "vendor-american-baling-products",
-    name: DEFAULT_VENDOR_NAME,
-    email: null,
-    contact_name: null,
-    payment_terms: DEFAULT_PAYMENT_TERMS,
-    active: true,
-    notes: null,
-  };
+  return (
+    vendors[0] ??
+    approvedVendorDefaults({
+      id: "vendor-american-baling-products",
+      name: DEFAULT_VENDOR_NAME,
+    })
+  );
 }
 
 async function allocatePoNumber(year: number): Promise<string> {

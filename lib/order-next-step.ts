@@ -23,7 +23,17 @@ export function defaultTabForOpsStatus(status: string): WorkspaceTab {
   return "rfqs";
 }
 
-export function orderNextStep(status: string): OrderNextStep {
+export function orderNextStep(
+  status: string,
+  extras?: { vendor_purchase_order_id?: string | null }
+): OrderNextStep {
+  if (status === "paid" && !extras?.vendor_purchase_order_id) {
+    return {
+      message: "Next step: Create Vendor PO",
+      tab: "billing",
+      actionLabel: "Create Vendor PO",
+    };
+  }
   switch (status) {
     case "quote_requested":
       return {

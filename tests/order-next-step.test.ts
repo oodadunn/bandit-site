@@ -17,7 +17,9 @@ describe("order next step", () => {
     assert.equal(orderNextStep("customer_quoted").tab, "customer");
     assert.match(orderNextStep("customer_quoted").message, /acceptance and payment/);
     assert.equal(orderNextStep("sales_order_signed").tab, "billing");
-    assert.equal(orderNextStep("paid").tab, "shipping");
+    assert.equal(orderNextStep("paid").tab, "billing");
+    assert.match(orderNextStep("paid").message, /Create Vendor PO/);
+    assert.equal(orderNextStep("paid", { vendor_purchase_order_id: "po-1" }).tab, "shipping");
     assert.equal(orderNextStep("in_transit").tab, "shipping");
     assert.equal(orderNextStep("delivered").tab, "billing");
   });

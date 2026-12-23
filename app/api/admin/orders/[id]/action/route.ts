@@ -217,7 +217,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         freight_cents: order.vendor_freight_cost_cents ?? 0,
         order_id: order.id,
         stripe_invoice_id: order.stripe_invoice_id,
-        notes: `Draft PO from Sales Order ${order.sales_order_number || order.id}. Review vendor cost before sending.`,
+        notes: order.sales_order_number ? `Sales Order ${order.sales_order_number}` : null,
         ship_to: {
           name: order.customer_name,
           company: order.company,
