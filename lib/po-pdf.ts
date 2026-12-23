@@ -3,11 +3,9 @@
  * Uses pdf-lib only — no headless Chrome — so it runs on Vercel serverless.
  * Vendor costs appear on this document because it is an internal/vendor artifact.
  */
-import { readFile } from "fs/promises";
-import path from "path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { BRAND } from "@/lib/brand";
-import { SALES_ORDER_LOGO_FILE } from "@/lib/sales-order-brand";
+import { drawBanditPdfLogo, embedBanditPdfLogo } from "@/lib/pdf-logo";
 import { formatUsdFromCents } from "@/lib/pricing";
 import type { PurchaseOrderRecord, PurchaseOrderLineItem, PurchaseOrderShipTo } from "@/lib/purchase-orders";
 
@@ -134,12 +132,7 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
 
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  let logo: PDFImage | null = null;
-  try {
-    logo = await pdfDoc.embedPng(await readFile(path.join(process.cwd(), SALES_ORDER_LOGO_FILE)));
-  } catch (error) {
-    console.error("Purchase order PDF logo embed failed", error);
-  }
+  const logo: PDFImage = await embedBanditPdfLogo(pdfDoc);
 
   let page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = PAGE_HEIGHT - 36;
@@ -147,10 +140,8 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   const drawHeader = (target: PDFPage, continued = false) => {
     target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 82, width: PAGE_WIDTH, height: 82, color: CHARCOAL });
     target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 86, width: PAGE_WIDTH, height: 4, color: ACCENT });
-    const textX = logo ? MARGIN + 54 : MARGIN;
-    if (logo) {
-      target.drawImage(logo, { x: MARGIN, y: PAGE_HEIGHT - 68, width: 46, height: 46 });
-    }
+    const textX = MARGIN + 54;
+    drawBanditPdfLogo(target, logo, { x: MARGIN, y: PAGE_HEIGHT - 68, size: 46 });
     target.drawText("BANDIT WIRE LLC", {
       x: textX,
       y: PAGE_HEIGHT - 36,

@@ -66,7 +66,8 @@ describe("Sales Order checkout page", () => {
   });
 
   it("embeds the raccoon logo in the Sales Order PDF and keeps brand-safe contact copy", async () => {
-    assert.match(SALES_ORDER_PDF, /bandit-circle\.png|SALES_ORDER_LOGO_FILE/);
+    assert.match(SALES_ORDER_PDF, /embedBanditPdfLogo/);
+    assert.doesNotMatch(SALES_ORDER_PDF, /readFile|SALES_ORDER_LOGO_FILE|process\.cwd/);
     const order = await seedQuotedOrder();
     const pdf = Buffer.from(await generateSalesOrderPdf(order)).toString("latin1");
     assert.match(pdf, /\/Image|\/XObject/);

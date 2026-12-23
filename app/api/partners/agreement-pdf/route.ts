@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { drawBanditPdfLogo, embedBanditPdfLogo } from "@/lib/pdf-logo";
 
 const GREEN = rgb(0.24, 0.42, 0.21); // #3D6B35
 const BLACK = rgb(0, 0, 0);
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
   const pdfDoc = await PDFDocument.create();
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const logo = await embedBanditPdfLogo(pdfDoc);
   const pageWidth = 612; // letter
   const pageHeight = 792;
   const margin = 72;
@@ -86,7 +88,13 @@ export async function GET(request: NextRequest) {
 
   // ===================== COVER PAGE =====================
   let page = pdfDoc.addPage([pageWidth, pageHeight]);
-  let y = pageHeight - 120;
+  const logoSize = 64;
+  drawBanditPdfLogo(page, logo, {
+    x: (pageWidth - logoSize) / 2,
+    y: pageHeight - 108,
+    size: logoSize,
+  });
+  let y = pageHeight - 132;
 
   // Title
   const titleText = "BANDIT WIRE";
