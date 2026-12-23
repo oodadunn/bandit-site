@@ -26,7 +26,7 @@ describe("approved Bandit Wire photography", () => {
     assert.equal(BANDIT_PHOTOS.horizontalAutotie.height, 720);
     assert.equal(BANDIT_PHOTOS.horizontalAutotie.aspect, "16/9");
     assert.equal(IMAGE_SLOTS["horizontal-autotie-stump"].src, BANDIT_PHOTOS.horizontalAutotie.src);
-    assert.equal(IMAGE_SLOTS["horizontal-autotie-stump"].aspect, "16/9");
+    assert.equal(IMAGE_SLOTS["horizontal-autotie-stump"].aspect, "4/3");
     assert.equal(existsSync(publicFile(BANDIT_PHOTOS.horizontalAutotie.src)), true);
   });
 

@@ -114,7 +114,7 @@ export const IMAGE_SLOTS: Record<
     id: "horizontal-autotie-stump",
     src: BANDIT_PHOTOS.horizontalAutotie.src,
     alt: BANDIT_PHOTOS.horizontalAutotie.alt,
-    aspect: "16/9",
+    aspect: "4/3",
   },
   "single-loop-anatomy": {
     id: "single-loop-anatomy",
