@@ -94,6 +94,7 @@ export type VendorRecord = {
   phone: string | null;
   remit_email: string | null;
   remittance_method: string;
+  remit_mailing_address: string | null;
   lead_time_days: number | null;
   warehouse_zips: string[];
   product_lines: string[];
@@ -123,7 +124,8 @@ export function approvedVendorDefaults(
     dba_name: null,
     phone: null,
     remit_email: null,
-    remittance_method: "ACH via Mercury",
+    remittance_method: "ACH",
+    remit_mailing_address: null,
     lead_time_days: null,
     warehouse_zips: [],
     product_lines: [],
@@ -155,7 +157,8 @@ export function mapVendor(row: Record<string, unknown> | VendorRecord): VendorRe
     dba_name: (row.dba_name as string) ?? null,
     phone: (row.phone as string) ?? null,
     remit_email: (row.remit_email as string) ?? null,
-    remittance_method: String(row.remittance_method ?? "ACH via Mercury"),
+    remittance_method: String(row.remittance_method ?? "ACH"),
+    remit_mailing_address: (row.remit_mailing_address as string) ?? null,
     lead_time_days: row.lead_time_days == null ? null : Number(row.lead_time_days),
     warehouse_zips: Array.isArray(row.warehouse_zips) ? row.warehouse_zips.map(String) : [],
     product_lines: Array.isArray(row.product_lines) ? row.product_lines.map(String) : [],

@@ -17,20 +17,30 @@ import {
   type VendorRecord,
 } from "@/lib/purchase-orders";
 import {
+  VENDOR_DEFAULT_PAYMENT_TERMS,
+  VENDOR_LEGACY_ACH_REMITTANCE,
+  VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHODS,
   W9_MAX_BYTES,
+  formatRemitMailingAddress,
+  isCheckRemittanceMethod,
+  normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
 
 export const VENDOR_DOCUMENTS_BUCKET = "vendor-documents";
 export {
   VENDOR_APPLY_PATH,
   VENDOR_APPLY_URL,
+  VENDOR_DEFAULT_PAYMENT_TERMS,
+  VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHODS,
   W9_MAX_BYTES,
+  isExceptionVendorPaymentTerms,
   vendorApplyUrl,
+  vendorRemittanceMethodLabel,
 } from "@/lib/vendor-onboarding-shared";
 
 export type VendorApplyInput = {
@@ -43,6 +53,11 @@ export type VendorApplyInput = {
   remit_email: string;
   payment_terms: string;
   remittance_method: string;
+  remit_mailing_address?: string | null;
+  remit_street?: string | null;
+  remit_city?: string | null;
+  remit_state?: string | null;
+  remit_zip?: string | null;
   warehouse_zips: string[];
   lead_time_days: number;
   product_lines: string[];
@@ -134,6 +149,23 @@ export function parseWarehouseZips(value: unknown): string[] {
   );
 }
 
+export function resolveRemitMailingAddress(input: VendorApplyInput): string {
+  const combined = cleanText(input.remit_mailing_address, 400);
+  if (combined) return combined;
+  return formatRemitMailingAddress({
+    street: input.remit_street,
+    city: input.remit_city,
+    state: input.remit_state,
+    zip: input.remit_zip,
+  });
+}
+
+function isAcceptedRemittanceMethod(value: string): boolean {
+  return (
+    (VENDOR_REMITTANCE_METHODS as readonly string[]).includes(value) || value === VENDOR_LEGACY_ACH_REMITTANCE
+  );
+}
+
 export function parseProductLines(value: unknown): string[] {
   const list = Array.isArray(value) ? value : String(value ?? "").split(",");
   return Array.from(
@@ -151,9 +183,33 @@ export function validateVendorApplyInput(input: VendorApplyInput): string | null
   if (!isEmail(cleanEmail(input.email))) return "A valid primary contact email is required.";
   if (!cleanText(input.phone, 40)) return "Primary contact phone is required.";
   if (!isEmail(cleanEmail(input.remit_email))) return "A valid accounts receivable / remittance email is required.";
-  if (!cleanText(input.payment_terms, 40)) return "Payment terms are required.";
-  if (!(VENDOR_REMITTANCE_METHODS as readonly string[]).includes(input.remittance_method)) {
-    return "Choose ACH via Mercury or Check as the remittance method.";
+  const paymentTerms = cleanText(input.payment_terms, 80);
+  if (!paymentTerms) return "Payment terms are required.";
+  if (paymentTerms === VENDOR_OTHER_PAYMENT_TERMS) {
+    return "Enter the requested payment terms. Non-standard terms require approval before onboarding is finalized.";
+  }
+  const remittanceMethod = String(input.remittance_method ?? "").trim();
+  if (!isAcceptedRemittanceMethod(remittanceMethod)) {
+    return "Choose ACH (Direct Deposit) or Check as the remittance method.";
+  }
+  if (isCheckRemittanceMethod(remittanceMethod)) {
+    const mailingAddress = resolveRemitMailingAddress(input);
+    if (!mailingAddress) return "A remittance mailing address is required when Check is selected.";
+    const zip = cleanText(input.remit_zip, 10);
+    if (zip && !/^\d{5}(?:-\d{4})?$/.test(zip)) return "Enter a valid remittance ZIP code.";
+    if (!zip && !/\b\d{5}(?:-\d{4})?\b/.test(mailingAddress)) {
+      return "A remittance mailing address with street, city, state, and ZIP is required when Check is selected.";
+    }
+    if (input.remit_street || input.remit_city || input.remit_state || input.remit_zip) {
+      if (!cleanText(input.remit_street, 180)) return "Remittance street address is required when Check is selected.";
+      if (!cleanText(input.remit_city, 80)) return "Remittance city is required when Check is selected.";
+      if (!/^[A-Za-z]{2}$/.test(cleanText(input.remit_state, 2))) {
+        return "Enter a 2-letter remittance state when Check is selected.";
+      }
+      if (!/^\d{5}(?:-\d{4})?$/.test(cleanText(input.remit_zip, 10))) {
+        return "Enter a valid remittance ZIP code.";
+      }
+    }
   }
   if (!parseWarehouseZips(input.warehouse_zips).length) return "Add at least one ship-from warehouse ZIP code.";
   if (!Number.isFinite(input.lead_time_days) || input.lead_time_days < 0 || input.lead_time_days > 90) {
@@ -161,7 +217,7 @@ export function validateVendorApplyInput(input: VendorApplyInput): string | null
   }
   if (!parseProductLines(input.product_lines).length) return "Select at least one wire product line.";
   if (!input.w9_via_mercury && !input.w9_file) {
-    return "Upload a W-9 PDF or confirm you will upload it directly via Mercury.";
+    return "Upload a W-9 PDF or confirm you will upload it later through our banking partner.";
   }
   if (input.w9_file) {
     if (input.w9_file.bytes.byteLength > W9_MAX_BYTES) return "W-9 PDF must be 10MB or smaller.";
@@ -201,6 +257,7 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
     phone: record.phone,
     remit_email: record.remit_email,
     remittance_method: record.remittance_method,
+    remit_mailing_address: record.remit_mailing_address,
     lead_time_days: record.lead_time_days,
     warehouse_zips: record.warehouse_zips,
     product_lines: record.product_lines,
@@ -297,13 +354,21 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     contact_name: cleanText(input.contact_name, 120),
     phone: cleanText(input.phone, 40),
     remit_email: cleanEmail(input.remit_email),
-    payment_terms: cleanText(input.payment_terms, 40),
-    remittance_method: input.remittance_method,
+    payment_terms: cleanText(input.payment_terms, 80),
+    remittance_method: normalizeRemittanceMethod(input.remittance_method),
+    remit_mailing_address: isCheckRemittanceMethod(input.remittance_method)
+      ? resolveRemitMailingAddress(input)
+      : null,
     warehouse_zips: parseWarehouseZips(input.warehouse_zips),
     lead_time_days: Math.round(input.lead_time_days),
     product_lines: parseProductLines(input.product_lines),
     active: true,
-    notes: input.w9_via_mercury && !input.w9_file ? "Vendor will upload W-9 directly via Mercury." : invite?.notes ?? null,
+    notes:
+      input.w9_via_mercury && !input.w9_file
+        ? isCheckRemittanceMethod(input.remittance_method)
+          ? "Vendor will send W-9 later by email."
+          : "Vendor will upload W-9 later through our banking partner."
+        : invite?.notes ?? null,
     onboarding_status: "pending",
     w9_received_at: w9ReceivedAt,
     w9_storage_path: w9Path,
@@ -330,6 +395,8 @@ export async function createVendorInvite(input: {
     name: cleanText(input.name, 180) || email,
     email,
     contact_name: cleanText(input.contact_name, 120) || null,
+    payment_terms: VENDOR_DEFAULT_PAYMENT_TERMS,
+    remittance_method: "ACH",
     active: true,
     onboarding_status: "pending",
     onboarding_token: token,
@@ -352,6 +419,7 @@ export async function updateVendorOnboarding(
     payment_terms?: string;
     remit_email?: string | null;
     remittance_method?: string;
+    remit_mailing_address?: string | null;
     notes?: string | null;
     active?: boolean;
   }
@@ -366,7 +434,11 @@ export async function updateVendorOnboarding(
     contact_name: patch.contact_name === undefined ? existing.contact_name : patch.contact_name,
     payment_terms: patch.payment_terms?.trim() || existing.payment_terms,
     remit_email: patch.remit_email === undefined ? existing.remit_email : patch.remit_email,
-    remittance_method: patch.remittance_method?.trim() || existing.remittance_method,
+    remittance_method: patch.remittance_method?.trim()
+      ? normalizeRemittanceMethod(patch.remittance_method)
+      : existing.remittance_method,
+    remit_mailing_address:
+      patch.remit_mailing_address === undefined ? existing.remit_mailing_address : patch.remit_mailing_address,
     notes: patch.notes === undefined ? existing.notes : patch.notes,
     active: patch.active ?? existing.active,
     w9_received_at:

@@ -46,6 +46,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     payment_terms?: string;
     remit_email?: string | null;
     remittance_method?: string;
+    remit_mailing_address?: string | null;
     notes?: string | null;
     active?: boolean;
   };
