@@ -150,6 +150,26 @@ describe("purchase order PDF", () => {
     assert.ok(pdf.byteLength > 500);
     assert.equal(BANDIT_PO_ADDRESS, "Ships Nationwide from Regional Warehouses");
     assert.doesNotMatch(BANDIT_PO_ADDRESS, /Hattiesburg|Woodland Hills|39402/i);
+    const { inflateSync } = await import("node:zlib");
+    const latin1 = Buffer.from(pdf).toString("latin1");
+    const chunks = [latin1];
+    const streamPattern = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+    let match: RegExpExecArray | null;
+    while ((match = streamPattern.exec(latin1))) {
+      try {
+        chunks.push(inflateSync(Buffer.from(match[1], "latin1")).toString("latin1"));
+      } catch {
+        // Uncompressed streams stay in the raw PDF text.
+      }
+    }
+    const text = chunks.join("\n").replace(/<([0-9A-Fa-f]+)>/g, (all, hex: string) => {
+      if (hex.length % 2 !== 0) return all;
+      return Buffer.from(hex, "hex").toString("latin1");
+    });
+    assert.match(text, /BANDIT WIRE LLC/);
+    assert.match(text, /UNIT COST/);
+    assert.match(text, /TOTAL/);
+    assert.doesNotMatch(text, /Draft PO|review before emailing|Hattiesburg|jason@oodaloli\.com/i);
   });
 });
 

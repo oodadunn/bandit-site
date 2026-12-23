@@ -13,17 +13,27 @@ import type { PurchaseOrderRecord, PurchaseOrderLineItem, PurchaseOrderShipTo } 
 
 export const BANDIT_PO_ADDRESS = BRAND.fulfillment;
 
-const GREEN = rgb(0.086, 0.639, 0.290);
-const GREEN_DARK = rgb(0.067, 0.369, 0.176);
+const CHARCOAL = rgb(0.039, 0.039, 0.039);
+const SLATE = rgb(0.102, 0.102, 0.102);
+const ACCENT = rgb(0.224, 1, 0.078);
 const BLACK = rgb(0.08, 0.08, 0.08);
 const GRAY = rgb(0.35, 0.38, 0.40);
-const LINE = rgb(0.82, 0.86, 0.84);
-const ROW_ALT = rgb(0.96, 0.98, 0.96);
+const LINE = rgb(0.82, 0.84, 0.86);
+const ROW_ALT = rgb(0.96, 0.97, 0.98);
 const WHITE = rgb(1, 1, 1);
+const DRAFT_BG = rgb(0.22, 0.22, 0.24);
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
 const MARGIN = 40;
+const TABLE_WIDTH = PAGE_WIDTH - MARGIN * 2;
+
+const INTERNAL_NOTE_PATTERNS = [
+  /draft po\b[^.]*\.?/gi,
+  /review before emailing vendor[^.]*\.?/gi,
+  /review vendor cost before sending\.?/gi,
+  /manual\s*\/\s*phone\s*\/\s*quote order\.?/gi,
+];
 
 function money(cents: number, tbd = false): string {
   if (tbd || cents === 0) return tbd ? "$0.00 / TBD" : formatUsdFromCents(cents);
@@ -35,6 +45,16 @@ function formatDate(value: string | null | undefined): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+export function vendorFacingPoNotes(notes: string | null | undefined): string | null {
+  if (!notes?.trim()) return null;
+  let cleaned = notes;
+  for (const pattern of INTERNAL_NOTE_PATTERNS) {
+    cleaned = cleaned.replace(pattern, " ");
+  }
+  cleaned = cleaned.replace(/\s+/g, " ").trim();
+  return cleaned || null;
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -93,6 +113,18 @@ function wireSpec(item: PurchaseOrderLineItem): string {
   return parts.join(" · ") || item.sku;
 }
 
+function drawRightText(
+  page: PDFPage,
+  text: string,
+  right: number,
+  y: number,
+  font: PDFFont,
+  size: number,
+  color = BLACK
+) {
+  page.drawText(text, { x: right - font.widthOfTextAtSize(text, size), y, size, font, color });
+}
+
 export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(`${po.po_number} · Bandit Wire LLC Purchase Order`);
@@ -113,10 +145,11 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   let y = PAGE_HEIGHT - 36;
 
   const drawHeader = (target: PDFPage, continued = false) => {
-    target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 78, width: PAGE_WIDTH, height: 78, color: GREEN_DARK });
-    const textX = logo ? MARGIN + 52 : MARGIN;
+    target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 82, width: PAGE_WIDTH, height: 82, color: CHARCOAL });
+    target.drawRectangle({ x: 0, y: PAGE_HEIGHT - 86, width: PAGE_WIDTH, height: 4, color: ACCENT });
+    const textX = logo ? MARGIN + 54 : MARGIN;
     if (logo) {
-      target.drawImage(logo, { x: MARGIN, y: PAGE_HEIGHT - 66, width: 44, height: 44 });
+      target.drawImage(logo, { x: MARGIN, y: PAGE_HEIGHT - 68, width: 46, height: 46 });
     }
     target.drawText("BANDIT WIRE LLC", {
       x: textX,
@@ -132,7 +165,7 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
       font,
       color: WHITE,
     });
-    target.drawText(`${BRAND.email}  ·  ${BRAND.phoneDisplay}  ·  ${BRAND.domain}`, {
+    target.drawText(`${BRAND.email}  ·  ${BRAND.phoneDisplay}  ·  ${BRAND.siteUrl.replace("https://", "")}`, {
       x: textX,
       y: PAGE_HEIGHT - 64,
       size: 8,
@@ -143,32 +176,50 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     const poWidth = fontBold.widthOfTextAtSize(poLabel, 12);
     target.drawText("PURCHASE ORDER", {
       x: PAGE_WIDTH - MARGIN - fontBold.widthOfTextAtSize("PURCHASE ORDER", 9),
-      y: PAGE_HEIGHT - 32,
+      y: PAGE_HEIGHT - 30,
       size: 9,
       font: fontBold,
-      color: WHITE,
+      color: ACCENT,
     });
     target.drawText(poLabel, {
       x: PAGE_WIDTH - MARGIN - poWidth,
-      y: PAGE_HEIGHT - 50,
+      y: PAGE_HEIGHT - 48,
       size: 12,
       font: fontBold,
       color: WHITE,
     });
+    if (po.status === "draft") {
+      const pill = "DRAFT";
+      const pillWidth = fontBold.widthOfTextAtSize(pill, 8) + 12;
+      target.drawRectangle({
+        x: PAGE_WIDTH - MARGIN - pillWidth,
+        y: PAGE_HEIGHT - 70,
+        width: pillWidth,
+        height: 14,
+        color: DRAFT_BG,
+      });
+      target.drawText(pill, {
+        x: PAGE_WIDTH - MARGIN - pillWidth + 6,
+        y: PAGE_HEIGHT - 66,
+        size: 8,
+        font: fontBold,
+        color: WHITE,
+      });
+    }
   };
 
   drawHeader(page);
-  y = PAGE_HEIGHT - 100;
+  y = PAGE_HEIGHT - 108;
 
   const meta = [
     ["Issue date", formatDate(po.created_at)],
     ["Payment terms", po.payment_terms || "Net 15"],
     ["Due date", formatDate(po.due_date)],
-    ["Status", po.status.replace("_", " ")],
+    ["Status", po.status === "draft" ? "Draft" : po.status.replace("_", " ")],
   ];
   meta.forEach((row, index) => {
     const x = MARGIN + index * 133;
-    page.drawText(row[0].toUpperCase(), { x, y, size: 7, font: fontBold, color: GREEN });
+    page.drawText(row[0].toUpperCase(), { x, y, size: 7, font: fontBold, color: GRAY });
     page.drawText(row[1], { x, y: y - 14, size: 10, font: fontBold, color: BLACK });
   });
   y -= 40;
@@ -177,8 +228,8 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   y -= 22;
 
   const colWidth = (PAGE_WIDTH - MARGIN * 2 - 16) / 2;
-  page.drawText("VENDOR", { x: MARGIN, y, size: 8, font: fontBold, color: GREEN });
-  page.drawText("SHIP TO  ·  DROP-SHIP CUSTOMER", { x: MARGIN + colWidth + 16, y, size: 8, font: fontBold, color: GREEN });
+  page.drawText("VENDOR", { x: MARGIN, y, size: 8, font: fontBold, color: SLATE });
+  page.drawText("SHIP TO  ·  DROP-SHIP CUSTOMER", { x: MARGIN + colWidth + 16, y, size: 8, font: fontBold, color: SLATE });
   y -= 16;
   let vendorY = y;
   vendorY = drawWrapped(page, po.vendor_name, MARGIN, vendorY, colWidth, fontBold, 11);
@@ -195,22 +246,28 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     }
   }
   y = Math.min(vendorY, shipY) - 18;
+  page.drawText("LINE ITEMS", { x: MARGIN, y, size: 8, font: fontBold, color: SLATE });
+  y -= 16;
 
   const columns = [
-    { key: "sku", label: "SKU", x: MARGIN, width: 78 },
-    { key: "spec", label: "WIRE SPEC", x: MARGIN + 78, width: 168 },
-    { key: "qty", label: "QTY", x: MARGIN + 246, width: 36 },
-    { key: "unit", label: "UNIT", x: MARGIN + 282, width: 52 },
-    { key: "cost", label: "UNIT COST", x: MARGIN + 334, width: 78 },
-    { key: "total", label: "EXTENDED", x: MARGIN + 412, width: 80 },
+    { key: "sku", label: "SKU", x: MARGIN, width: 78, align: "left" as const },
+    { key: "spec", label: "WIRE SPEC", x: MARGIN + 78, width: 176, align: "left" as const },
+    { key: "qty", label: "QTY", x: MARGIN + 254, width: 40, align: "right" as const },
+    { key: "unit", label: "UNIT", x: MARGIN + 294, width: 54, align: "left" as const },
+    { key: "cost", label: "UNIT COST", x: MARGIN + 348, width: 92, align: "right" as const },
+    { key: "total", label: "TOTAL", x: MARGIN + 440, width: 92, align: "right" as const },
   ];
 
   const drawTableHeader = (target: PDFPage, top: number) => {
-    target.drawRectangle({ x: MARGIN, y: top - 16, width: PAGE_WIDTH - MARGIN * 2, height: 20, color: GREEN });
+    target.drawRectangle({ x: MARGIN, y: top - 18, width: TABLE_WIDTH, height: 22, color: CHARCOAL });
     for (const col of columns) {
-      target.drawText(col.label, { x: col.x + 4, y: top - 10, size: 7, font: fontBold, color: WHITE });
+      if (col.align === "right") {
+        drawRightText(target, col.label, col.x + col.width - 6, top - 11, fontBold, 7, WHITE);
+      } else {
+        target.drawText(col.label, { x: col.x + 4, y: top - 11, size: 7, font: fontBold, color: WHITE });
+      }
     }
-    return top - 22;
+    return top - 24;
   };
 
   y = drawTableHeader(page, y);
@@ -219,7 +276,7 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     if (y - needed > 70) return;
     page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
     drawHeader(page, true);
-    y = PAGE_HEIGHT - 100;
+    y = PAGE_HEIGHT - 108;
     y = drawTableHeader(page, y);
   };
 
@@ -232,7 +289,7 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
       page.drawRectangle({
         x: MARGIN,
         y: y - rowHeight + 12,
-        width: PAGE_WIDTH - MARGIN * 2,
+        width: TABLE_WIDTH,
         height: rowHeight,
         color: ROW_ALT,
       });
@@ -242,22 +299,17 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     specLines.forEach((line, lineIndex) => {
       page.drawText(line, { x: columns[1].x + 4, y: textY - lineIndex * 11, size: 8, font, color: BLACK });
     });
-    page.drawText(String(item.qty ?? 0), { x: columns[2].x + 4, y: textY, size: 8, font, color: BLACK });
+    drawRightText(page, String(item.qty ?? 0), columns[2].x + columns[2].width - 6, textY, font, 8);
     page.drawText(item.unit_type || "bundle", { x: columns[3].x + 4, y: textY, size: 8, font, color: BLACK });
-    page.drawText(money(item.vendor_unit_cost_cents, item.cost_tbd), {
-      x: columns[4].x + 4,
-      y: textY,
-      size: 8,
-      font,
-      color: BLACK,
-    });
-    page.drawText(money(item.line_total_cents, item.cost_tbd), {
-      x: columns[5].x + 4,
-      y: textY,
-      size: 8,
-      font: fontBold,
-      color: BLACK,
-    });
+    drawRightText(page, money(item.vendor_unit_cost_cents, item.cost_tbd), columns[4].x + columns[4].width - 6, textY, font, 8);
+    drawRightText(
+      page,
+      money(item.line_total_cents, item.cost_tbd),
+      columns[5].x + columns[5].width - 6,
+      textY,
+      fontBold,
+      8
+    );
     y -= rowHeight;
   });
 
@@ -283,11 +335,12 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   drawTotal("Freight", po.freight_cents ? formatUsdFromCents(po.freight_cents) : "$0.00 / TBD");
   drawTotal("Total", formatUsdFromCents(po.total_cents), true);
 
+  const notes = vendorFacingPoNotes(po.notes);
   y -= 10;
-  if (po.notes) {
-    page.drawText("NOTES", { x: MARGIN, y, size: 8, font: fontBold, color: GREEN });
+  if (notes) {
+    page.drawText("NOTES", { x: MARGIN, y, size: 8, font: fontBold, color: SLATE });
     y -= 14;
-    y = drawWrapped(page, po.notes, MARGIN, y, PAGE_WIDTH - MARGIN * 2, font, 9, BLACK);
+    y = drawWrapped(page, notes, MARGIN, y, PAGE_WIDTH - MARGIN * 2, font, 9, BLACK);
     y -= 8;
   }
 
@@ -297,9 +350,9 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
     y: 36,
     width: PAGE_WIDTH - MARGIN * 2,
     height: 52,
-    color: rgb(0.94, 0.98, 0.95),
+    color: rgb(0.96, 0.97, 0.98),
   });
-  page.drawText("REMITTANCE", { x: MARGIN + 10, y: 72, size: 8, font: fontBold, color: GREEN_DARK });
+  page.drawText("REMITTANCE", { x: MARGIN + 10, y: 72, size: 8, font: fontBold, color: CHARCOAL });
   page.drawText("Pay via Mercury ACH. Include this PO number on the remittance.", {
     x: MARGIN + 10,
     y: 58,

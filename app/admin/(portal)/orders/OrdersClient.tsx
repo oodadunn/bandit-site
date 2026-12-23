@@ -51,6 +51,8 @@ type Order = {
   sales_order_token: string | null;
   sales_order_signed_at: string | null;
   stripe_invoice_url: string | null;
+  stripe_invoice_id?: string | null;
+  stripe_payment_intent_id?: string | null;
   stripe_payment_status: string | null;
   stripe_payment_method_type?: string | null;
   paid_at?: string | null;
@@ -75,7 +77,15 @@ type Activity = {
   detail: string | null;
 };
 
-type Vendor = { id: string; name: string; email: string | null; contact_name?: string | null };
+type Vendor = {
+  id: string;
+  name: string;
+  email: string | null;
+  contact_name?: string | null;
+  onboarding_status?: "pending" | "approved" | "rejected";
+  w9_received_at?: string | null;
+  mercury_remittance_verified_at?: string | null;
+};
 
 type VendorRfq = {
   id: string;
@@ -394,7 +404,20 @@ export default function OrdersClient() {
         vendorNotes !== (selected.vendor_quote_notes || ""))
   );
   const quoteReadyToSend = Boolean(selected?.customer_delivered_total_cents || selected?.vendor_delivered_cost_cents);
-  const nextStep = selected ? orderNextStep(selected.ops_status) : null;
+  const nextStep = selected
+    ? orderNextStep(selected.ops_status, { vendor_purchase_order_id: selected.vendor_purchase_order_id })
+    : null;
+  const orderPaid = Boolean(
+    selected && (selected.paid_at || selected.ops_status === "paid" || selected.ops_status === "in_transit" || selected.ops_status === "delivered" || selected.ops_status === "vendor_paid" || selected.stripe_payment_status === "paid")
+  );
+  const selectedVendor = vendors.find((vendor) => vendor.id === (selected?.vendor_id || vendorId)) ?? vendors[0] ?? null;
+  const vendorMissing = selectedVendor
+    ? [
+        selectedVendor.w9_received_at ? null : "Missing W-9",
+        selectedVendor.mercury_remittance_verified_at ? null : "Missing Mercury remittance",
+        selectedVendor.onboarding_status && selectedVendor.onboarding_status !== "approved" ? "Vendor not approved" : null,
+      ].filter(Boolean)
+    : [];
 
   async function savePricingChanges(): Promise<boolean> {
     return runAction("record_vendor_quote", {
@@ -622,6 +645,9 @@ export default function OrdersClient() {
                               <span className="font-semibold text-white">{vendor.name}</span>
                               <span className="block text-xs text-gray-400">
                                 {[vendor.contact_name, vendor.email].filter(Boolean).join(" · ") || "No email on file"}
+                              </span>
+                              <span className={`block text-[11px] font-semibold ${vendor.onboarding_status === "approved" ? "text-[#39FF14]" : "text-amber-300"}`}>
+                                {vendor.onboarding_status === "approved" ? "Approved for POs" : vendor.onboarding_status || "Approval unknown"}
                               </span>
                             </span>
                           </label>
@@ -961,6 +987,16 @@ export default function OrdersClient() {
                   <p className="text-sm text-gray-400">{salesOrderEsignCopy(selected)}</p>
                   <p className="text-sm text-gray-400">Payment: {paymentStatusLabel(selected)}</p>
                   <p className="text-sm text-gray-400">Vendor PO: {selected.vendor_purchase_order_id || "Not created"}</p>
+                  {selectedVendor ? (
+                    vendorMissing.length ? (
+                      <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                        {selectedVendor.name}: {vendorMissing.join(" · ")}. Draft POs can still be created for quoting, but Email Vendor PO stays blocked until approval.{" "}
+                        <a href="/admin/vendors" className="font-semibold underline">Open Vendors</a>
+                      </p>
+                    ) : (
+                      <p className="text-sm font-semibold text-[#39FF14]">{selectedVendor.name} is approved for vendor POs.</p>
+                    )
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -988,24 +1024,47 @@ export default function OrdersClient() {
                   </div>
                   {selected.stripe_invoice_url && <a className="text-sm font-semibold text-[#39FF14] underline" href={selected.stripe_invoice_url} target="_blank" rel="noreferrer">Open Stripe invoice</a>}
                   <div className="flex flex-wrap gap-2">
+                    {orderPaid ? (
+                      <div className="rounded-lg border border-[#39FF14]/30 bg-[#39FF14]/10 px-3 py-2 text-sm">
+                        <p className="font-semibold text-[#39FF14]">Paid</p>
+                        <p className="text-xs text-gray-300">
+                          {money(selected.customer_delivered_total_cents)} · {paymentStatusLabel(selected)}
+                          {selected.stripe_payment_intent_id || selected.stripe_invoice_id
+                            ? ` · ${selected.stripe_payment_intent_id || selected.stripe_invoice_id}`
+                            : ""}
+                        </p>
+                      </div>
+                    ) : (
+                      <button
+                        disabled={busy}
+                        type="button"
+                        onClick={() => {
+                          void (async () => {
+                            if (!(await confirmOutbound({
+                              title: "Send Stripe invoice",
+                              description: `Create and send the Stripe invoice to ${selected.email || "the customer"}?`,
+                              confirmLabel: "Send invoice",
+                            }))) return;
+                            void runAction("create_invoice");
+                          })();
+                        }}
+                        className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                      >
+                        Create & Send Stripe Invoice (Card / ACH)
+                      </button>
+                    )}
                     <button
                       disabled={busy}
                       type="button"
-                      onClick={() => {
-                        void (async () => {
-                          if (!(await confirmOutbound({
-                            title: "Send Stripe invoice",
-                            description: `Create and send the Stripe invoice to ${selected.email || "the customer"}?`,
-                            confirmLabel: "Send invoice",
-                          }))) return;
-                          void runAction("create_invoice");
-                        })();
-                      }}
-                      className="rounded-lg bg-[#39FF14] px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+                      onClick={() => void runAction("create_draft_po")}
+                      className={`rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 ${
+                        orderPaid && !selected.vendor_purchase_order_id
+                          ? "bg-[#39FF14] text-black"
+                          : "border border-white/15 text-white"
+                      }`}
                     >
-                      Create & Send Stripe Invoice (Card / ACH)
+                      Create Draft Vendor PO
                     </button>
-                    <button disabled={busy} type="button" onClick={() => void runAction("create_draft_po")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Create Draft Vendor PO</button>
                     <button disabled={busy} type="button" onClick={() => void runAction("mark_vendor_paid")} className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">Mark vendor paid</button>
                   </div>
                 </section>

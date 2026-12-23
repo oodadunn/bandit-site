@@ -8,6 +8,7 @@ import { getSiteBaseUrl } from "@/lib/stripe";
 import { generatePurchaseOrderPdf } from "@/lib/po-pdf";
 import { archivePurchaseOrderPdf } from "@/lib/po-drive";
 import type { PurchaseOrderRecord } from "@/lib/purchase-orders";
+import { vendorApprovalGateForPurchaseOrder } from "@/lib/vendor-onboarding";
 
 export function adminAlertEmail(): string {
   return (
@@ -101,6 +102,10 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
   error?: string;
   trackingUrl?: string | null;
 }> {
+  const gate = await vendorApprovalGateForPurchaseOrder({ vendor_id: po.vendor_id });
+  if (!gate.approved) {
+    return { ok: false, error: gate.message || "Vendor is not approved for purchase orders." };
+  }
   if (!po.vendor_email) {
     return { ok: false, error: "Vendor email is missing. Add a vendor email before sending." };
   }
