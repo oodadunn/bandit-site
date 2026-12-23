@@ -71,6 +71,8 @@ describe("vendor setup packet", () => {
     assert.match(APPLY_PAGE, /Requested payment terms/);
     assert.match(APPLY_PAGE, /Remittance mailing address/);
     assert.match(APPLY_PAGE, /you will not receive an ACH bank-details email|You will not receive an ACH bank-details email/);
+    assert.match(APPLY_PAGE, /I will send my W-9 later by email/);
+    assert.match(APPLY_PAGE, /I will upload my W-9 later through our banking partner/);
     assert.match(FOOTER, /\/vendors\/apply/);
     assert.doesNotMatch(APPLY_PAGE, /jason@oodaloli\.com|Hattiesburg/);
     assert.match(APPLY_ROUTE, /"ACH"/);

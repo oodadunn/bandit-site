@@ -47,7 +47,9 @@ function packetRows(vendor: VendorLike, audience: "vendor" | "admin") {
       value: vendor.w9_storage_path
         ? "PDF uploaded"
         : audience === "vendor"
-          ? "Vendor will upload later through our banking partner"
+          ? isCheckRemittanceMethod(vendor.remittance_method)
+            ? "Vendor will send later by email"
+            : "Vendor will upload later through our banking partner"
           : "Vendor will upload via Mercury",
     },
   ];
@@ -119,7 +121,9 @@ export async function confirmVendorPacketReceipt(vendor: VendorLike): Promise<vo
     followUp,
     vendor.w9_storage_path
       ? "Your W-9 PDF is on file."
-      : "If you still need to upload a W-9, you can send it through our banking partner or reply to this email.",
+      : isCheckRemittanceMethod(vendor.remittance_method)
+        ? "If you still need to send a W-9, reply to this email with the PDF."
+        : "If you still need to upload a W-9, you can send it through our banking partner or reply to this email.",
     "",
     BRAND.legalName,
     BRAND.fulfillment,

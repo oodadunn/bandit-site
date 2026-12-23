@@ -371,7 +371,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                     if (e.target.checked) setFile(null);
                   }}
                 />
-                I will upload my W-9 later through our banking partner
+                {selectedCheck
+                  ? "I will send my W-9 later by email"
+                  : "I will upload my W-9 later through our banking partner"}
               </label>
             </section>
 

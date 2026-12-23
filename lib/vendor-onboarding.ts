@@ -363,7 +363,12 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     lead_time_days: Math.round(input.lead_time_days),
     product_lines: parseProductLines(input.product_lines),
     active: true,
-    notes: input.w9_via_mercury && !input.w9_file ? "Vendor will upload W-9 later through our banking partner." : invite?.notes ?? null,
+    notes:
+      input.w9_via_mercury && !input.w9_file
+        ? isCheckRemittanceMethod(input.remittance_method)
+          ? "Vendor will send W-9 later by email."
+          : "Vendor will upload W-9 later through our banking partner."
+        : invite?.notes ?? null,
     onboarding_status: "pending",
     w9_received_at: w9ReceivedAt,
     w9_storage_path: w9Path,
