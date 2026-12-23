@@ -240,7 +240,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
             </section>
 
             <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
-              <p className="text-sm font-semibold">Wire product lines supplied *</p>
+              <p className="text-sm font-semibold">Products & services supplied *</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {VENDOR_PRODUCT_LINES.map((line) => (
                   <label key={line} className="flex items-center gap-2 text-sm">

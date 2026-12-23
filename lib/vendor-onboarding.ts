@@ -175,7 +175,7 @@ export function validateVendorApplyInput(input: VendorApplyInput): string | null
   if (!Number.isFinite(input.lead_time_days) || input.lead_time_days < 0 || input.lead_time_days > 90) {
     return "Lead time must be a number of business days between 0 and 90.";
   }
-  if (!parseProductLines(input.product_lines).length) return "Select at least one wire product line.";
+  if (!parseProductLines(input.product_lines).length) return "Select at least one product or service.";
   return null;
 }
 

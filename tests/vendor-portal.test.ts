@@ -43,6 +43,8 @@ describe("vendor portal accounts", () => {
     assert.match(PORTAL_PAGE, /Approved Vendor/);
     assert.match(PORTAL_PAGE, /Download PO PDF/);
     assert.match(PORTAL_PAGE, /Add \/ Update Tracking \(Carrier, PRO\/Tracking #, BOL\)/);
+    assert.match(PORTAL_PAGE, /Products & services supplied/);
+    assert.doesNotMatch(PORTAL_PAGE, /Wire lines/);
     assert.match(TRACKING_PAGE, /Submit tracking/);
   });
 
