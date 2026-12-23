@@ -61,15 +61,16 @@ function useIsActive() {
   };
 }
 
-function NavCountBadge({ count, active }: { count: number; active: boolean }) {
+function NavCountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span
-      className={`
-        shrink-0 min-w-[1.15rem] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums
-        inline-flex items-center justify-center leading-none
-        ${active ? "bg-[#39FF14]/20 text-[#39FF14]" : "bg-white/10 text-gray-200"}
-      `}
+      className="shrink-0 min-w-[1.15rem] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums inline-flex items-center justify-center leading-none"
+      style={{
+        backgroundColor: "var(--green-bg)",
+        color: "var(--green-accent)",
+        border: "1px solid var(--green-border)",
+      }}
       aria-label={`${count} needing attention`}
     >
       {count > 99 ? "99+" : count}
@@ -175,7 +176,7 @@ export default function AdminSidebar() {
                       >
                         <Icon size={15} className="shrink-0" />
                         <span className="flex-1 truncate">{item.label}</span>
-                        <NavCountBadge count={badgeCount} active={active} />
+                        <NavCountBadge count={badgeCount} />
                         {active && <ChevronRight size={13} className="shrink-0" />}
                       </Link>
                     </li>
