@@ -3,9 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import {
+  VENDOR_ACH_FOLLOW_UP_NOTICE,
+  VENDOR_CHECK_REMITTANCE_NOTICE,
+  VENDOR_DEFAULT_PAYMENT_TERMS,
+  VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
+  VENDOR_REMITTANCE_METHOD_LABELS,
   VENDOR_REMITTANCE_METHODS,
+  isAchRemittanceMethod,
+  isCheckRemittanceMethod,
+  isStandardVendorPaymentTerms,
+  normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
 
 const emptyForm = {
@@ -15,13 +24,22 @@ const emptyForm = {
   email: "",
   phone: "",
   remit_email: "",
-  payment_terms: "Net 15",
-  remittance_method: "ACH via Mercury",
+  payment_terms: VENDOR_DEFAULT_PAYMENT_TERMS,
+  requested_payment_terms: "",
+  remittance_method: "ACH",
+  remit_street: "",
+  remit_city: "",
+  remit_state: "",
+  remit_zip: "",
   warehouse_zips: "",
   lead_time_days: "",
   product_lines: [] as string[],
   w9_via_mercury: false,
 };
+
+function paymentTermsChoice(value: string): string {
+  return isStandardVendorPaymentTerms(value) ? value : VENDOR_OTHER_PAYMENT_TERMS;
+}
 
 export default function VendorApplyClient({ token }: { token: string | null }) {
   const [form, setForm] = useState(emptyForm);
@@ -30,6 +48,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [submittedMethod, setSubmittedMethod] = useState("ACH");
 
   useEffect(() => {
     if (!token) return;
@@ -37,6 +56,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
       .then((res) => res.json())
       .then((data) => {
         if (!data.ok || !data.invite) return;
+        const invitedTerms = String(data.invite.payment_terms || VENDOR_DEFAULT_PAYMENT_TERMS);
         setForm((prev) => ({
           ...prev,
           legal_name: data.invite.legal_name || prev.legal_name,
@@ -45,8 +65,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
           email: data.invite.email || "",
           phone: data.invite.phone || "",
           remit_email: data.invite.remit_email || "",
-          payment_terms: data.invite.payment_terms || prev.payment_terms,
-          remittance_method: data.invite.remittance_method || prev.remittance_method,
+          payment_terms: paymentTermsChoice(invitedTerms),
+          requested_payment_terms: isStandardVendorPaymentTerms(invitedTerms) ? "" : invitedTerms,
+          remittance_method: normalizeRemittanceMethod(data.invite.remittance_method) || prev.remittance_method,
           warehouse_zips: Array.isArray(data.invite.warehouse_zips) ? data.invite.warehouse_zips.join(", ") : "",
           lead_time_days: data.invite.lead_time_days != null ? String(data.invite.lead_time_days) : prev.lead_time_days,
           product_lines: Array.isArray(data.invite.product_lines) ? data.invite.product_lines : [],
@@ -55,7 +76,15 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
       .catch(() => undefined);
   }, [token]);
 
+  const selectedCheck = isCheckRemittanceMethod(form.remittance_method);
+  const selectedOtherTerms = form.payment_terms === VENDOR_OTHER_PAYMENT_TERMS;
+  const remittanceNotice = selectedCheck ? VENDOR_CHECK_REMITTANCE_NOTICE : VENDOR_ACH_FOLLOW_UP_NOTICE;
+
   const canSubmit = useMemo(() => {
+    const otherTermsReady = !selectedOtherTerms || Boolean(form.requested_payment_terms.trim());
+    const checkAddressReady =
+      !selectedCheck ||
+      Boolean(form.remit_street.trim() && form.remit_city.trim() && form.remit_state.trim() && form.remit_zip.trim());
     return Boolean(
       form.legal_name.trim() &&
         form.contact_name.trim() &&
@@ -65,9 +94,11 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
         form.warehouse_zips.trim() &&
         form.lead_time_days.trim() &&
         form.product_lines.length &&
+        otherTermsReady &&
+        checkAddressReady &&
         (file || form.w9_via_mercury)
     );
-  }, [file, form]);
+  }, [file, form, selectedCheck, selectedOtherTerms]);
 
   function toggleLine(line: string) {
     setForm((prev) => ({
@@ -97,6 +128,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    const paymentTerms = selectedOtherTerms ? form.requested_payment_terms.trim() : form.payment_terms;
     const body = new FormData();
     if (token) body.set("token", token);
     body.set("legal_name", form.legal_name);
@@ -105,8 +137,12 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
     body.set("email", form.email);
     body.set("phone", form.phone);
     body.set("remit_email", form.remit_email);
-    body.set("payment_terms", form.payment_terms);
+    body.set("payment_terms", paymentTerms);
     body.set("remittance_method", form.remittance_method);
+    body.set("remit_street", form.remit_street);
+    body.set("remit_city", form.remit_city);
+    body.set("remit_state", form.remit_state);
+    body.set("remit_zip", form.remit_zip);
     body.set("warehouse_zips", form.warehouse_zips);
     body.set("lead_time_days", form.lead_time_days);
     for (const line of form.product_lines) body.append("product_lines", line);
@@ -119,6 +155,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
       setError(data.error || "Unable to submit this setup packet.");
       return;
     }
+    setSubmittedMethod(form.remittance_method);
     setDone(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -145,8 +182,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
           <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5">
             <h2 className="text-2xl font-black">Packet received</h2>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">
-              Thank you. Bandit Wire will send a secure Mercury link for ACH payment details. You do not need to enter
-              bank account numbers here.
+              {isAchRemittanceMethod(submittedMethod)
+                ? "Thank you. A separate follow-up email from our banking partner will arrive shortly with a secure link to enter your routing and account numbers. You do not need to enter bank account numbers on this page, and you should watch for that second email."
+                : "Thank you. We will mail checks to the remittance address you provided. You will not receive an ACH bank-details email."}
             </p>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">
               Questions? {BRAND.email} · {BRAND.phoneDisplay}
@@ -159,7 +197,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                 A short packet for industrial baling wire suppliers. No login required. Takes a few minutes.
               </p>
               <p className="rounded-lg border border-[var(--green-border)] bg-[var(--green-bg)] px-3 py-2 text-sm">
-                Once you submit this packet, Bandit Wire will send a secure Mercury link for your ACH payment details. You do not need to enter bank account numbers here.
+                {remittanceNotice}
               </p>
             </section>
 
@@ -190,23 +228,95 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
               </label>
               <label className="text-sm">
                 Standard payment terms
-                <select className="input-field mt-1 text-sm" value={form.payment_terms} onChange={(e) => setForm((prev) => ({ ...prev, payment_terms: e.target.value }))}>
+                <select
+                  className="input-field mt-1 text-sm"
+                  value={form.payment_terms}
+                  onChange={(e) => setForm((prev) => ({ ...prev, payment_terms: e.target.value }))}
+                >
                   {VENDOR_PAYMENT_TERMS.map((term) => (
-                    <option key={term}>{term}</option>
+                    <option key={term} value={term}>
+                      {term === VENDOR_DEFAULT_PAYMENT_TERMS ? "Net 45 (Standard — default)" : term}
+                    </option>
                   ))}
                 </select>
               </label>
+              {selectedOtherTerms ? (
+                <label className="text-sm sm:col-span-2">
+                  Requested payment terms *
+                  <input
+                    className="input-field mt-1 text-sm"
+                    value={form.requested_payment_terms}
+                    onChange={(e) => setForm((prev) => ({ ...prev, requested_payment_terms: e.target.value }))}
+                    placeholder="e.g., Net 15, Prepay"
+                    required
+                  />
+                  <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                    Non-standard payment terms require approval before onboarding is finalized.
+                  </span>
+                </label>
+              ) : null}
               <label className="text-sm">
                 Preferred remittance method
-                <select className="input-field mt-1 text-sm" value={form.remittance_method} onChange={(e) => setForm((prev) => ({ ...prev, remittance_method: e.target.value }))}>
+                <select
+                  className="input-field mt-1 text-sm"
+                  value={form.remittance_method}
+                  onChange={(e) => setForm((prev) => ({ ...prev, remittance_method: e.target.value }))}
+                >
                   {VENDOR_REMITTANCE_METHODS.map((method) => (
-                    <option key={method}>{method}</option>
+                    <option key={method} value={method}>
+                      {VENDOR_REMITTANCE_METHOD_LABELS[method]}
+                    </option>
                   ))}
                 </select>
               </label>
+              <p className="text-xs text-[var(--text-secondary)] sm:col-span-2">{remittanceNotice}</p>
+              {selectedCheck ? (
+                <>
+                  <label className="text-sm sm:col-span-2">
+                    Remittance mailing address *
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={form.remit_street}
+                      onChange={(e) => setForm((prev) => ({ ...prev, remit_street: e.target.value }))}
+                      placeholder="Street address"
+                      required
+                    />
+                  </label>
+                  <label className="text-sm">
+                    City *
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={form.remit_city}
+                      onChange={(e) => setForm((prev) => ({ ...prev, remit_city: e.target.value }))}
+                      required
+                    />
+                  </label>
+                  <label className="text-sm">
+                    State *
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={form.remit_state}
+                      onChange={(e) => setForm((prev) => ({ ...prev, remit_state: e.target.value }))}
+                      placeholder="IL"
+                      maxLength={2}
+                      required
+                    />
+                  </label>
+                  <label className="text-sm">
+                    ZIP *
+                    <input
+                      className="input-field mt-1 text-sm"
+                      value={form.remit_zip}
+                      onChange={(e) => setForm((prev) => ({ ...prev, remit_zip: e.target.value }))}
+                      placeholder="60601"
+                      required
+                    />
+                  </label>
+                </>
+              ) : null}
               <label className="text-sm sm:col-span-2">
                 Ship-from warehouse ZIP codes *
-                <input className="input-field mt-1 text-sm" value={form.warehouse_zips} onChange={(e) => setForm((prev) => ({ ...prev, warehouse_zips: e.target.value }))} placeholder="39401, 30303" required />
+                <input className="input-field mt-1 text-sm" value={form.warehouse_zips} onChange={(e) => setForm((prev) => ({ ...prev, warehouse_zips: e.target.value }))} placeholder="60601, 30303, 75201" required />
               </label>
               <label className="text-sm">
                 Typical order-to-ship lead time (business days) *
@@ -261,14 +371,16 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                     if (e.target.checked) setFile(null);
                   }}
                 />
-                I will upload my W-9 directly via Mercury
+                I will upload my W-9 later through our banking partner
               </label>
             </section>
 
             {error ? <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p> : null}
 
             {!canSubmit ? (
-              <p className="text-sm text-[var(--text-secondary)]">Complete the required fields and attach a W-9 or confirm Mercury upload to submit.</p>
+              <p className="text-sm text-[var(--text-secondary)]">
+                Complete the required fields and attach a W-9 or confirm you will upload it later to submit.
+              </p>
             ) : null}
             <button type="submit" disabled={busy || !canSubmit} className="btn-primary w-full justify-center disabled:opacity-50">
               {busy ? "Submitting…" : "Submit vendor setup packet"}

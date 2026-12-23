@@ -9,12 +9,26 @@ import {
   updateVendorOnboarding,
   vendorApprovalGate,
 } from "../lib/vendor-onboarding";
+import {
+  isExceptionVendorPaymentTerms,
+  normalizeRemittanceMethod,
+  vendorRemittanceMethodLabel,
+} from "../lib/vendor-onboarding-shared";
 import { vendorFacingPoNotes } from "../lib/po-pdf";
 import { sendPurchaseOrderToVendor } from "../lib/po-notify";
 import { createPurchaseOrder } from "../lib/purchase-orders";
 
 const MIGRATION = readFileSync(new URL("../supabase/migrations/20261223_vendor_onboarding.sql", import.meta.url), "utf8");
+const POLISH_MIGRATION = readFileSync(
+  new URL("../supabase/migrations/20261223_vendor_onboarding_polish.sql", import.meta.url),
+  "utf8"
+);
 const APPLY_PAGE = readFileSync(new URL("../app/vendors/apply/VendorApplyClient.tsx", import.meta.url), "utf8");
+const APPLY_SHARED = readFileSync(new URL("../lib/vendor-onboarding-shared.ts", import.meta.url), "utf8");
+const APPLY_SURFACE = `${APPLY_PAGE}\n${APPLY_SHARED}`;
+const APPLY_ROUTE = readFileSync(new URL("../app/api/vendors/apply/route.ts", import.meta.url), "utf8");
+const ADMIN_PAGE = readFileSync(new URL("../app/admin/(portal)/vendors/VendorsAdminClient.tsx", import.meta.url), "utf8");
+const EMAILS = readFileSync(new URL("../lib/vendor-onboarding-emails.ts", import.meta.url), "utf8");
 const FOOTER = readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
 const SEND_ROUTE = readFileSync(new URL("../app/api/admin/purchase-orders/[id]/send/route.ts", import.meta.url), "utf8");
 const PO_NOTIFY = readFileSync(new URL("../lib/po-notify.ts", import.meta.url), "utf8");
@@ -32,15 +46,55 @@ describe("vendor onboarding migration", () => {
     assert.match(MIGRATION, /vendor-documents/);
     assert.doesNotMatch(MIGRATION, /routing_number|account_number|DROP COLUMN|DROP TABLE/i);
   });
+
+  it("adds remittance mailing address and accepts ACH, Check, and legacy ACH via Mercury", () => {
+    assert.match(POLISH_MIGRATION, /ADD COLUMN IF NOT EXISTS remit_mailing_address/);
+    assert.match(POLISH_MIGRATION, /SET DEFAULT 'ACH'/);
+    assert.match(POLISH_MIGRATION, /'ACH', 'Check', 'ACH via Mercury'/);
+    assert.doesNotMatch(POLISH_MIGRATION, /onboarding_status\s*=/);
+    assert.doesNotMatch(POLISH_MIGRATION, /routing_number|account_number|DROP COLUMN|DROP TABLE/i);
+  });
 });
 
 describe("vendor setup packet", () => {
-  it("keeps bank account collection off the public packet", () => {
-    assert.match(APPLY_PAGE, /You do not need to enter bank account numbers here/);
-    assert.doesNotMatch(APPLY_PAGE, /routing number/i);
-    assert.match(APPLY_PAGE, /do not need to enter bank account numbers here/);
+  it("keeps bank account collection off the public packet and hides Mercury branding", () => {
+    assert.match(APPLY_SURFACE, /follow-up email from our banking partner/);
+    assert.match(APPLY_SURFACE, /ACH \(Direct Deposit\)/);
+    assert.match(APPLY_SURFACE, /You do not enter bank account numbers on this page|You do not need to enter bank account numbers/);
+    assert.match(APPLY_PAGE, /watch for that second email/);
+    assert.doesNotMatch(APPLY_SURFACE, /routing number/i);
+    assert.doesNotMatch(APPLY_PAGE, /Mercury/);
+    assert.match(APPLY_PAGE, /60601, 30303, 75201/);
+    assert.doesNotMatch(APPLY_PAGE, /39401|Hattiesburg/);
+    assert.match(APPLY_PAGE, /Net 45 \(Standard — default\)/);
+    assert.match(APPLY_SURFACE, /Other \(requires approval\)/);
+    assert.match(APPLY_PAGE, /Requested payment terms/);
+    assert.match(APPLY_PAGE, /Remittance mailing address/);
+    assert.match(APPLY_PAGE, /you will not receive an ACH bank-details email|You will not receive an ACH bank-details email/);
     assert.match(FOOTER, /\/vendors\/apply/);
     assert.doesNotMatch(APPLY_PAGE, /jason@oodaloli\.com|Hattiesburg/);
+    assert.match(APPLY_ROUTE, /"ACH"/);
+    assert.match(APPLY_ROUTE, /"Net 45"/);
+  });
+
+  it("keeps Mercury remittance wording on the private admin screen and flags exception terms", () => {
+    assert.match(ADMIN_PAGE, /Mercury remittance ready/);
+    assert.match(ADMIN_PAGE, /Exception terms — approval required/);
+    assert.match(ADMIN_PAGE, /Remittance mailing address/);
+  });
+
+  it("strips Mercury from vendor confirmation copy and keeps it on the internal notice", () => {
+    const confirmationStart = EMAILS.indexOf("export async function confirmVendorPacketReceipt");
+    const inviteStart = EMAILS.indexOf("export async function emailVendorSetupInvite");
+    const reminderStart = EMAILS.indexOf("export async function remindAdminOfPendingVendors");
+    const confirmation = EMAILS.slice(confirmationStart, inviteStart);
+    const invite = EMAILS.slice(inviteStart, reminderStart);
+    const adminNotice = EMAILS.slice(0, confirmationStart);
+    assert.doesNotMatch(confirmation, /Mercury/);
+    assert.doesNotMatch(invite, /Mercury/);
+    assert.match(confirmation, /banking partner/);
+    assert.match(adminNotice, /Exception terms — approval required/);
+    assert.match(adminNotice, /Mercury/);
   });
 
   it("creates a pending vendor from a submitted packet and token invite", async () => {
@@ -55,15 +109,60 @@ describe("vendor setup packet", () => {
       remit_email: "ap@wireco.example",
       payment_terms: "Net 30",
       remittance_method: "ACH via Mercury",
-      warehouse_zips: ["39401"],
+      warehouse_zips: ["60601"],
       lead_time_days: 4,
       product_lines: ["Single-Loop Bale Ties"],
       w9_via_mercury: true,
     });
     assert.equal(vendor.id, invite.id);
     assert.equal(vendor.onboarding_status, "pending");
+    assert.equal(vendor.remittance_method, "ACH");
     assert.ok(vendor.onboarding_submitted_at);
     assert.equal(vendorApprovalGate(vendor).approved, false);
+  });
+
+  it("stores a check mailing address and exception payment terms", async () => {
+    const vendor = await submitVendorSetupPacket({
+      legal_name: "Check Wire LLC",
+      contact_name: "Casey Check",
+      email: "casey@checkwire.example",
+      phone: "312-555-0100",
+      remit_email: "ap@checkwire.example",
+      payment_terms: "Net 15",
+      remittance_method: "Check",
+      remit_street: "233 S Wacker Dr",
+      remit_city: "Chicago",
+      remit_state: "IL",
+      remit_zip: "60601",
+      warehouse_zips: ["75201"],
+      lead_time_days: 3,
+      product_lines: ["Auto-Tie Box Wire"],
+      w9_via_mercury: true,
+    });
+    assert.equal(vendor.remittance_method, "Check");
+    assert.match(vendor.remit_mailing_address || "", /233 S Wacker Dr/);
+    assert.match(vendor.remit_mailing_address || "", /Chicago, IL 60601/);
+    assert.equal(isExceptionVendorPaymentTerms(vendor.payment_terms), true);
+  });
+
+  it("rejects Check packets without a mailing address", async () => {
+    await assert.rejects(
+      () =>
+        submitVendorSetupPacket({
+          legal_name: "Missing Address LLC",
+          contact_name: "No Address",
+          email: "none@example.com",
+          phone: "312-555-0199",
+          remit_email: "ap@example.com",
+          payment_terms: "Net 45",
+          remittance_method: "Check",
+          warehouse_zips: ["30303"],
+          lead_time_days: 2,
+          product_lines: ["Other"],
+          w9_via_mercury: true,
+        }),
+      /mailing address/i
+    );
   });
 
   it("locks approval until W-9 and Mercury remittance are both verified", async () => {
@@ -73,8 +172,8 @@ describe("vendor setup packet", () => {
       email: "alex@southwire.example",
       phone: "601-555-0100",
       remit_email: "ar@southwire.example",
-      payment_terms: "Net 15",
-      remittance_method: "ACH via Mercury",
+      payment_terms: "Net 45",
+      remittance_method: "ACH",
       warehouse_zips: ["30303"],
       lead_time_days: 5,
       product_lines: ["Double-Loop Ties"],
@@ -94,6 +193,17 @@ describe("vendor setup packet", () => {
   });
 });
 
+describe("vendor remittance helpers", () => {
+  it("normalizes legacy ACH labels for vendor-facing copy", () => {
+    assert.equal(normalizeRemittanceMethod("ACH via Mercury"), "ACH");
+    assert.equal(vendorRemittanceMethodLabel("ACH"), "ACH (Direct Deposit)");
+    assert.equal(vendorRemittanceMethodLabel("ACH via Mercury"), "ACH (Direct Deposit)");
+    assert.equal(isExceptionVendorPaymentTerms("Net 45"), false);
+    assert.equal(isExceptionVendorPaymentTerms("Net 30"), false);
+    assert.equal(isExceptionVendorPaymentTerms("Net 15"), true);
+  });
+});
+
 describe("vendor PO approval gate", () => {
   it("blocks emailing a PO until the vendor is approved", async () => {
     assert.match(SEND_ROUTE, /sendPurchaseOrderToVendor/);
@@ -104,8 +214,8 @@ describe("vendor PO approval gate", () => {
       email: "sam@pendingwire.example",
       phone: "601-555-0111",
       remit_email: "ar@pendingwire.example",
-      payment_terms: "Net 15",
-      remittance_method: "ACH via Mercury",
+      payment_terms: "Net 45",
+      remittance_method: "ACH",
       warehouse_zips: ["70112"],
       lead_time_days: 2,
       product_lines: ["Stand / Stump Wire"],

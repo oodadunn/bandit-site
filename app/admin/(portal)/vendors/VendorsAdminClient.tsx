@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Copy, Mail, RefreshCw } from "lucide-react";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
-import { VENDOR_APPLY_URL } from "@/lib/vendor-onboarding-shared";
+import {
+  VENDOR_APPLY_URL,
+  isCheckRemittanceMethod,
+  isExceptionVendorPaymentTerms,
+  vendorRemittanceMethodLabel,
+} from "@/lib/vendor-onboarding-shared";
 
 type Vendor = {
   id: string;
@@ -15,6 +20,7 @@ type Vendor = {
   payment_terms: string;
   remit_email: string | null;
   remittance_method: string;
+  remit_mailing_address: string | null;
   lead_time_days: number | null;
   warehouse_zips: string[];
   product_lines: string[];
@@ -142,13 +148,26 @@ export default function VendorsAdminClient() {
                 .join(" · ")}
             </p>
           </div>
-          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>
-            {vendor.onboarding_status}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {isExceptionVendorPaymentTerms(vendor.payment_terms) ? (
+              <span className="rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-300">
+                Exception terms — approval required: {vendor.payment_terms}
+              </span>
+            ) : null}
+            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>
+              {vendor.onboarding_status}
+            </span>
+          </div>
         </div>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Remittance email</dt><dd>{vendor.remit_email || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wide text-gray-500">Terms / method</dt><dd>{vendor.payment_terms} · {vendor.remittance_method}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wide text-gray-500">Terms / method</dt><dd>{vendor.payment_terms} · {vendorRemittanceMethodLabel(vendor.remittance_method)}</dd></div>
+          {isCheckRemittanceMethod(vendor.remittance_method) ? (
+            <div className="sm:col-span-2">
+              <dt className="text-xs uppercase tracking-wide text-gray-500">Remittance mailing address</dt>
+              <dd className="whitespace-pre-line">{vendor.remit_mailing_address || "—"}</dd>
+            </div>
+          ) : null}
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Warehouse ZIPs</dt><dd>{vendor.warehouse_zips.join(", ") || "—"}</dd></div>
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Lead time</dt><dd>{vendor.lead_time_days != null ? `${vendor.lead_time_days} business days` : "—"}</dd></div>
           <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Product lines</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
@@ -307,7 +326,15 @@ export default function VendorsAdminClient() {
                       </td>
                       <td className="px-4 py-3">
                         {vendor.payment_terms}
-                        <div className="text-xs text-gray-500">{vendor.remittance_method}</div>
+                        {isExceptionVendorPaymentTerms(vendor.payment_terms) ? (
+                          <div className="mt-1 inline-flex rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                            Exception terms — approval required: {vendor.payment_terms}
+                          </div>
+                        ) : null}
+                        <div className="text-xs text-gray-500">{vendorRemittanceMethodLabel(vendor.remittance_method)}</div>
+                        {isCheckRemittanceMethod(vendor.remittance_method) && vendor.remit_mailing_address ? (
+                          <div className="mt-1 whitespace-pre-line text-xs text-gray-500">{vendor.remit_mailing_address}</div>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>
