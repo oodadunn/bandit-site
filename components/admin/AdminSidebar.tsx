@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
@@ -11,7 +11,6 @@ import {
   Building2,
   BarChart3,
   Network,
-  BookOpen,
   Image as ImageIcon,
   Map,
   ClipboardList,
@@ -23,63 +22,29 @@ import {
   X,
   ChevronRight,
 } from "lucide-react";
+import {
+  ADMIN_NAV_GROUPS,
+  EMPTY_ADMIN_NAV_COUNTS,
+  normalizeAdminNavCounts,
+  type AdminNavCounts,
+  type AdminNavItem,
+} from "@/lib/admin-nav";
 
-// ─── Navigation structure ────────────────────────────────────────────────
-// Each nav item either links to its own route, or links to /admin/dashboard
-// with a ?tab= query param that the dashboard page reads to set its active
-// tab. Grouped for visual scanability as the portal grows.
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  matchTab?: string; // if set, considered active when dashboard is on this tab
-}
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
-
-const NAV: NavGroup[] = [
-  {
-    label: "Overview",
-    items: [
-      { label: "Dashboard", href: "/admin/dashboard?tab=overview", icon: LayoutDashboard, matchTab: "overview" },
-    ],
-  },
-  {
-    label: "Operations",
-    items: [
-      { label: "Leads", href: "/admin/dashboard?tab=leads", icon: Users, matchTab: "leads" },
-      { label: "Calls", href: "/admin/dashboard?tab=calls", icon: Phone, matchTab: "calls" },
-      { label: "Site Surveys", href: "/admin/dashboard?tab=surveys", icon: FileSearch, matchTab: "surveys" },
-      { label: "Accounts", href: "/admin/dashboard?tab=accounts", icon: Building2, matchTab: "accounts" },
-      { label: "Orders", href: "/admin/orders", icon: Package },
-      { label: "Purchase Orders", href: "/admin/purchase-orders", icon: ClipboardList },
-      { label: "Vendors", href: "/admin/vendors", icon: Factory },
-      { label: "Pricing", href: "/admin/pricing", icon: BadgeDollarSign },
-    ],
-  },
-  {
-    label: "Growth",
-    items: [
-      { label: "Traffic & Analytics", href: "/admin/dashboard?tab=traffic", icon: BarChart3, matchTab: "traffic" },
-      { label: "Partner Network", href: "/admin/dashboard?tab=partners", icon: Network, matchTab: "partners" },
-    ],
-  },
-  {
-    label: "Content",
-    items: [
-      { label: "Blog & Images", href: "/admin/blog", icon: ImageIcon },
-    ],
-  },
-  {
-    label: "Planning",
-    items: [
-      { label: "GTM Roadmap", href: "/admin/roadmap", icon: Map },
-    ],
-  },
-];
+const NAV_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  Dashboard: LayoutDashboard,
+  Orders: Package,
+  "Purchase Orders": ClipboardList,
+  Vendors: Factory,
+  Pricing: BadgeDollarSign,
+  Accounts: Building2,
+  Leads: Users,
+  Calls: Phone,
+  "Site Surveys": FileSearch,
+  "Partner Network": Network,
+  "Traffic & Analytics": BarChart3,
+  "Blog & Images": ImageIcon,
+  "GTM Roadmap": Map,
+};
 
 // Determine if an item is the current page. Works with both path-based and
 // tab-based routes since dashboard tabs live at /admin/dashboard?tab=X.
@@ -87,7 +52,7 @@ function useIsActive() {
   const pathname = usePathname();
   const params = useSearchParams();
   const currentTab = params.get("tab") ?? "overview";
-  return (item: NavItem) => {
+  return (item: AdminNavItem) => {
     const [itemPath] = item.href.split("?");
     if (pathname !== itemPath) return false;
     // If item is a dashboard tab link, match on the tab
@@ -96,10 +61,44 @@ function useIsActive() {
   };
 }
 
+function NavCountBadge({ count, active }: { count: number; active: boolean }) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={`
+        shrink-0 min-w-[1.15rem] h-[18px] px-1.5 rounded-full text-[10px] font-bold tabular-nums
+        inline-flex items-center justify-center leading-none
+        ${active ? "bg-[#39FF14]/20 text-[#39FF14]" : "bg-white/10 text-gray-200"}
+      `}
+      aria-label={`${count} needing attention`}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 export default function AdminSidebar() {
   const router = useRouter();
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [counts, setCounts] = useState<AdminNavCounts>(EMPTY_ADMIN_NAV_COUNTS);
   const isActive = useIsActive();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin/nav-counts", { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.ok) return;
+        setCounts(normalizeAdminNavCounts(data.counts));
+      })
+      .catch(() => {
+        if (!cancelled) setCounts(EMPTY_ADMIN_NAV_COUNTS);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   const logout = async () => {
     try {
@@ -140,7 +139,6 @@ export default function AdminSidebar() {
         {/* Brand */}
         <div className="px-5 py-5 border-b border-white/8">
           <Link href="/admin/dashboard" className="flex items-center gap-2.5 group">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/bandit-circle.png" alt="" className="w-8 h-8 rounded-full" />
             <div className="flex flex-col leading-tight">
               <span className="text-sm font-black text-white tracking-tight">BANDIT</span>
@@ -153,7 +151,7 @@ export default function AdminSidebar() {
             a CSS rule that hides all <nav> elements to suppress the public
             site nav). */}
         <div className="flex-1 overflow-y-auto py-4 px-3">
-          {NAV.map((group) => (
+          {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.label} className="mb-5">
               <p className="px-3 text-[10px] font-bold text-gray-600 uppercase tracking-widest mb-2">
                 {group.label}
@@ -161,7 +159,8 @@ export default function AdminSidebar() {
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const active = isActive(item);
-                  const Icon = item.icon;
+                  const Icon = NAV_ICONS[item.label] ?? LayoutDashboard;
+                  const badgeCount = item.badge ? counts[item.badge] : 0;
                   return (
                     <li key={item.href}>
                       <Link
@@ -176,7 +175,8 @@ export default function AdminSidebar() {
                       >
                         <Icon size={15} className="shrink-0" />
                         <span className="flex-1 truncate">{item.label}</span>
-                        {active && <ChevronRight size={13} />}
+                        <NavCountBadge count={badgeCount} active={active} />
+                        {active && <ChevronRight size={13} className="shrink-0" />}
                       </Link>
                     </li>
                   );

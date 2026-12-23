@@ -1007,6 +1007,31 @@ export async function reviseSalesOrder(id: string, reason?: string | null): Prom
   return revised;
 }
 
+export type OpsOrderNavRow = {
+  ops_status: string | null;
+  archived_at: string | null;
+  status: string | null;
+};
+
+/** Lightweight order rows for admin nav badges — skips line-item loading. */
+export async function listOpsOrderNavRows(): Promise<OpsOrderNavRow[]> {
+  const client = db();
+  if (!client) {
+    return memoryDb().orders.map((order) => ({
+      ops_status: order.ops_status,
+      archived_at: order.archived_at,
+      status: order.status,
+    }));
+  }
+  const { data, error } = await client.from("wire_orders").select("ops_status, archived_at, status");
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    ops_status: row.ops_status == null ? null : String(row.ops_status),
+    archived_at: row.archived_at ? String(row.archived_at) : null,
+    status: row.status == null ? null : String(row.status),
+  }));
+}
+
 export async function setOpsOrderArchived(id: string, archived: boolean): Promise<WireOpsOrder> {
   const order = await getOpsOrder(id);
   if (!order) throw new Error("Order not found.");

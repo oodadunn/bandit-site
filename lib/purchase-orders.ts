@@ -1119,3 +1119,30 @@ export function summarizePurchaseOrders(orders: PurchaseOrderRecord[], now = new
     paidMtdCents,
   };
 }
+
+export type PurchaseOrderNavRow = {
+  status: string | null;
+};
+
+/** Lightweight PO rows for admin nav badges. */
+export async function listPurchaseOrderNavRows(): Promise<PurchaseOrderNavRow[]> {
+  const client = db();
+  if (!client) {
+    return memoryDb().orders.map((order) => ({ status: order.status }));
+  }
+  const { data, error } = await client.from("vendor_purchase_orders").select("status");
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    status: row.status == null ? null : String(row.status),
+  }));
+}
+
+export type VendorNavRow = {
+  onboarding_status: string | null;
+};
+
+/** Lightweight vendor rows for admin nav badges. */
+export async function listVendorNavRows(): Promise<VendorNavRow[]> {
+  const vendors = await listAllVendors();
+  return vendors.map((vendor) => ({ onboarding_status: vendor.onboarding_status }));
+}
