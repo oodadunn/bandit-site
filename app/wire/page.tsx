@@ -55,7 +55,7 @@ export default function WirePage() {
         <div className="container-site grid md:grid-cols-3 gap-6">
           {CARDS.map((card) => (
             <Link key={card.href} href={card.href} className="min-w-0 overflow-hidden">
-              <CoverImage src={card.photo.src} alt={card.photo.alt} sizes="(min-width: 768px) 30vw, 90vw" className="rounded-xl" />
+              <CoverImage src={card.photo.src} alt={card.photo.alt} aspect={card.photo.aspect} sizes="(min-width: 768px) 30vw, 90vw" className="rounded-xl" />
               <h2 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h2>
               <p className="text-sm text-[var(--text-secondary)] mt-2">{card.desc}</p>
             </Link>

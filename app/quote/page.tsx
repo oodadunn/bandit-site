@@ -54,7 +54,7 @@ export default async function QuotePage({
   const directCheckout = isDirectCheckoutEnabled();
   const family = quoteFamilyFromParams({ service: params.service, sku: params.sku });
   const photo =
-    family === "single-loop" ? BANDIT_PHOTOS.singleLoopBundle : BANDIT_PHOTOS.palletShipping;
+    family === "single-loop" ? BANDIT_PHOTOS.singleLoopBundle : BANDIT_PHOTOS.horizontalAutotie;
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">
@@ -70,16 +70,28 @@ export default async function QuotePage({
             <CoverImage
               src={photo.src}
               alt={photo.alt}
+              aspect={photo.aspect}
               sizes="(min-width: 1024px) 46vw, 90vw"
               className="rounded-xl"
               priority
             />
-            <CoverImage
-              src={BANDIT_PHOTOS.horizontalAutotie.src}
-              alt={BANDIT_PHOTOS.horizontalAutotie.alt}
-              sizes="(min-width: 1024px) 46vw, 90vw"
-              className="rounded-xl"
-            />
+            {family === "single-loop" ? (
+              <CoverImage
+                src={BANDIT_PHOTOS.horizontalAutotie.src}
+                alt={BANDIT_PHOTOS.horizontalAutotie.alt}
+                aspect={BANDIT_PHOTOS.horizontalAutotie.aspect}
+                sizes="(min-width: 1024px) 46vw, 90vw"
+                className="rounded-xl"
+              />
+            ) : (
+              <CoverImage
+                src={BANDIT_PHOTOS.palletShipping.src}
+                alt={BANDIT_PHOTOS.palletShipping.alt}
+                aspect={BANDIT_PHOTOS.palletShipping.aspect}
+                sizes="(min-width: 1024px) 46vw, 90vw"
+                className="rounded-xl"
+              />
+            )}
             <div className="grid sm:grid-cols-3 gap-3">
               {TRUST_SIGNALS.map((signal) => (
                 <div key={signal.label} className="card-dark">

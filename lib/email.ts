@@ -93,7 +93,7 @@ export const EMAIL_IMAGE_STUMP_OR_BOX: EmailProductImage = {
 
 export const EMAIL_IMAGE_FALLBACK: EmailProductImage = {
   src: "https://www.banditwire.com/images/bandit/hero-baler-wire-editorial.jpg",
-  alt: "Bandit Wire bale ties and a wire-tied cardboard bale",
+  alt: "Dark forest-green vertical downstroke baler with two pallet-free five-wire OCC cardboard bales",
 };
 
 function fromAddress(): string {
