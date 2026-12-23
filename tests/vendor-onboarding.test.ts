@@ -23,6 +23,10 @@ const POLISH_MIGRATION = readFileSync(
   new URL("../supabase/migrations/20261223_vendor_onboarding_polish.sql", import.meta.url),
   "utf8"
 );
+const PORTAL_MIGRATION = readFileSync(
+  new URL("../supabase/migrations/20261223_vendor_portal_account.sql", import.meta.url),
+  "utf8"
+);
 const APPLY_PAGE = readFileSync(new URL("../app/vendors/apply/VendorApplyClient.tsx", import.meta.url), "utf8");
 const APPLY_SHARED = readFileSync(new URL("../lib/vendor-onboarding-shared.ts", import.meta.url), "utf8");
 const APPLY_SURFACE = `${APPLY_PAGE}\n${APPLY_SHARED}`;
@@ -54,35 +58,46 @@ describe("vendor onboarding migration", () => {
     assert.doesNotMatch(POLISH_MIGRATION, /onboarding_status\s*=/);
     assert.doesNotMatch(POLISH_MIGRATION, /routing_number|account_number|DROP COLUMN|DROP TABLE/i);
   });
+
+  it("adds vendor portal auth_user_id additively without changing onboarding_status", () => {
+    assert.match(PORTAL_MIGRATION, /ADD COLUMN IF NOT EXISTS auth_user_id UUID/);
+    assert.match(PORTAL_MIGRATION, /idx_vendors_auth_user_id/);
+    assert.doesNotMatch(PORTAL_MIGRATION, /onboarding_status\s*=/);
+    assert.doesNotMatch(PORTAL_MIGRATION, /DROP COLUMN|DROP TABLE/i);
+  });
 });
 
 describe("vendor setup packet", () => {
   it("keeps bank account collection off the public packet and hides Mercury branding", () => {
-    assert.match(APPLY_SURFACE, /follow-up email from our banking partner/);
+    assert.match(APPLY_SURFACE, /Once you submit this packet, our banking partner will send one secure follow-up email to your AR address/);
     assert.match(APPLY_SURFACE, /ACH \(Direct Deposit\)/);
-    assert.match(APPLY_SURFACE, /You do not enter bank account numbers on this page|You do not need to enter bank account numbers/);
-    assert.match(APPLY_PAGE, /watch for that second email/);
-    assert.doesNotMatch(APPLY_SURFACE, /routing number/i);
+    assert.match(APPLY_SURFACE, /You do not need to upload a W-9 or enter bank details on this page/);
+    assert.match(APPLY_SURFACE, /ACH routing\/account info or check mailing address/);
+    assert.doesNotMatch(APPLY_PAGE, /W-9 PDF|Drag and drop a W-9|Remittance mailing address|remit_street|w9_via_mercury/);
+    assert.doesNotMatch(APPLY_ROUTE, /w9|remit_mailing_address|remit_street/);
     assert.doesNotMatch(APPLY_PAGE, /Mercury/);
     assert.match(APPLY_PAGE, /60601, 30303, 75201/);
     assert.doesNotMatch(APPLY_PAGE, /39401|Hattiesburg/);
     assert.match(APPLY_PAGE, /Net 45 \(Standard — default\)/);
     assert.match(APPLY_SURFACE, /Other \(requires approval\)/);
     assert.match(APPLY_PAGE, /Requested payment terms/);
-    assert.match(APPLY_PAGE, /Remittance mailing address/);
-    assert.match(APPLY_PAGE, /you will not receive an ACH bank-details email|You will not receive an ACH bank-details email/);
-    assert.match(APPLY_PAGE, /I will send my W-9 later by email/);
-    assert.match(APPLY_PAGE, /I will upload my W-9 later through our banking partner/);
     assert.match(FOOTER, /\/vendors\/apply/);
     assert.doesNotMatch(APPLY_PAGE, /jason@oodaloli\.com|Hattiesburg/);
     assert.match(APPLY_ROUTE, /"ACH"/);
     assert.match(APPLY_ROUTE, /"Net 45"/);
+    assert.doesNotMatch(APPLY_PAGE, /password/i);
+    assert.match(APPLY_PAGE, /Open Your Vendor Portal/);
   });
 
   it("keeps Mercury remittance wording on the private admin screen and flags exception terms", () => {
+    assert.match(ADMIN_PAGE, /W-9 on file \(Mercury\)/);
     assert.match(ADMIN_PAGE, /Mercury remittance ready/);
     assert.match(ADMIN_PAGE, /Exception terms — approval required/);
     assert.match(ADMIN_PAGE, /Remittance mailing address/);
+    assert.match(
+      ADMIN_PAGE,
+      /Send Mercury Invite Recipient \(with W-9 request checked\) to \{vendor\.remit_email \|\| "the AR email"\}, then check both boxes once Mercury confirms\./
+    );
   });
 
   it("strips Mercury from vendor confirmation copy and keeps it on the internal notice", () => {
@@ -94,7 +109,10 @@ describe("vendor setup packet", () => {
     const adminNotice = EMAILS.slice(0, confirmationStart);
     assert.doesNotMatch(confirmation, /Mercury/);
     assert.doesNotMatch(invite, /Mercury/);
-    assert.match(confirmation, /banking partner/);
+    assert.match(confirmation, /VENDOR_BANKING_FOLLOW_UP_NOTICE/);
+    assert.match(confirmation, /Open Your Vendor Portal/);
+    assert.match(invite, /VENDOR_BANKING_FOLLOW_UP_NOTICE/);
+    assert.match(APPLY_SHARED, /Once you submit this packet, our banking partner will send one secure follow-up email to your AR address/);
     assert.match(adminNotice, /Exception terms — approval required/);
     assert.match(adminNotice, /Mercury/);
   });
@@ -114,16 +132,17 @@ describe("vendor setup packet", () => {
       warehouse_zips: ["60601"],
       lead_time_days: 4,
       product_lines: ["Single-Loop Bale Ties"],
-      w9_via_mercury: true,
     });
     assert.equal(vendor.id, invite.id);
     assert.equal(vendor.onboarding_status, "pending");
     assert.equal(vendor.remittance_method, "ACH");
+    assert.equal(vendor.w9_received_at, null);
+    assert.equal(vendor.w9_storage_path, null);
     assert.ok(vendor.onboarding_submitted_at);
     assert.equal(vendorApprovalGate(vendor).approved, false);
   });
 
-  it("stores a check mailing address and exception payment terms", async () => {
+  it("accepts Check packets without a mailing address and flags exception payment terms", async () => {
     const vendor = await submitVendorSetupPacket({
       legal_name: "Check Wire LLC",
       contact_name: "Casey Check",
@@ -132,39 +151,13 @@ describe("vendor setup packet", () => {
       remit_email: "ap@checkwire.example",
       payment_terms: "Net 15",
       remittance_method: "Check",
-      remit_street: "233 S Wacker Dr",
-      remit_city: "Chicago",
-      remit_state: "IL",
-      remit_zip: "60601",
       warehouse_zips: ["75201"],
       lead_time_days: 3,
       product_lines: ["Auto-Tie Box Wire"],
-      w9_via_mercury: true,
     });
     assert.equal(vendor.remittance_method, "Check");
-    assert.match(vendor.remit_mailing_address || "", /233 S Wacker Dr/);
-    assert.match(vendor.remit_mailing_address || "", /Chicago, IL 60601/);
+    assert.equal(vendor.remit_mailing_address, null);
     assert.equal(isExceptionVendorPaymentTerms(vendor.payment_terms), true);
-  });
-
-  it("rejects Check packets without a mailing address", async () => {
-    await assert.rejects(
-      () =>
-        submitVendorSetupPacket({
-          legal_name: "Missing Address LLC",
-          contact_name: "No Address",
-          email: "none@example.com",
-          phone: "312-555-0199",
-          remit_email: "ap@example.com",
-          payment_terms: "Net 45",
-          remittance_method: "Check",
-          warehouse_zips: ["30303"],
-          lead_time_days: 2,
-          product_lines: ["Other"],
-          w9_via_mercury: true,
-        }),
-      /mailing address/i
-    );
   });
 
   it("locks approval until W-9 and Mercury remittance are both verified", async () => {
@@ -179,14 +172,10 @@ describe("vendor setup packet", () => {
       warehouse_zips: ["30303"],
       lead_time_days: 5,
       product_lines: ["Double-Loop Ties"],
-      w9_via_mercury: false,
-      w9_file: {
-        filename: "w9.pdf",
-        bytes: Buffer.from("%PDF-1.4 test"),
-        contentType: "application/pdf",
-      },
     });
-    assert.ok(vendor.w9_received_at);
+    assert.equal(vendor.w9_received_at, null);
+    await assert.rejects(() => updateVendorOnboarding(vendor.id, { onboarding_status: "approved" }), /Approve Vendor stays locked/);
+    await updateVendorOnboarding(vendor.id, { w9_on_file: true });
     await assert.rejects(() => updateVendorOnboarding(vendor.id, { onboarding_status: "approved" }), /Approve Vendor stays locked/);
     await updateVendorOnboarding(vendor.id, { mercury_ready: true });
     const approved = await updateVendorOnboarding(vendor.id, { onboarding_status: "approved" });
@@ -221,7 +210,6 @@ describe("vendor PO approval gate", () => {
       warehouse_zips: ["70112"],
       lead_time_days: 2,
       product_lines: ["Stand / Stump Wire"],
-      w9_via_mercury: true,
     });
     const created = await createPurchaseOrder({
       vendor_id: pending.id,

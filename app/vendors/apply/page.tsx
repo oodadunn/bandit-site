@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Vendor Setup Packet",
-  description: "Submit company, remittance, warehouse, and W-9 details for Bandit Wire purchasing.",
+  description: "Submit company, remittance, warehouse, and logistics details for Bandit Wire purchasing.",
   alternates: { canonical: "/vendors/apply" },
   robots: { index: false, follow: false },
 };

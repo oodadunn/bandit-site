@@ -106,6 +106,7 @@ export type VendorRecord = {
   approved_at: string | null;
   onboarding_token: string | null;
   onboarding_reminder_sent_at: string | null;
+  auth_user_id: string | null;
 };
 
 export function isVendorOnboardingStatus(value: unknown): value is VendorOnboardingStatus {
@@ -137,6 +138,7 @@ export function approvedVendorDefaults(
     approved_at: null,
     onboarding_token: null,
     onboarding_reminder_sent_at: null,
+    auth_user_id: null,
     ...partial,
   };
 }
@@ -171,6 +173,7 @@ export function mapVendor(row: Record<string, unknown> | VendorRecord): VendorRe
     approved_at: (row.approved_at as string) ?? null,
     onboarding_token: (row.onboarding_token as string) ?? null,
     onboarding_reminder_sent_at: (row.onboarding_reminder_sent_at as string) ?? null,
+    auth_user_id: (row.auth_user_id as string) ?? null,
   });
 }
 
@@ -654,6 +657,30 @@ export async function listPurchaseOrders(filters?: {
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []).map((row) => mapOrder(row as Record<string, unknown>));
+}
+
+export function isVendorVisiblePurchaseOrder(order: PurchaseOrderRecord): boolean {
+  return order.status !== "draft" && order.status !== "void";
+}
+
+export async function listPurchaseOrdersForVendor(vendorId: string): Promise<PurchaseOrderRecord[]> {
+  const trimmed = vendorId.trim();
+  if (!trimmed) return [];
+  const client = db();
+  if (!client) {
+    return memoryDb()
+      .orders.filter((order) => order.vendor_id === trimmed && isVendorVisiblePurchaseOrder(order))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  const { data, error } = await client
+    .from("vendor_purchase_orders")
+    .select("*")
+    .eq("vendor_id", trimmed)
+    .neq("status", "draft")
+    .neq("status", "void")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => mapOrder(row as Record<string, unknown>)).filter(isVendorVisiblePurchaseOrder);
 }
 
 async function insertPurchaseOrder(record: PurchaseOrderRecord): Promise<PurchaseOrderRecord> {
