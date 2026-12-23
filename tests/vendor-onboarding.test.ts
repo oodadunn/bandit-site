@@ -23,6 +23,10 @@ const POLISH_MIGRATION = readFileSync(
   new URL("../supabase/migrations/20261223_vendor_onboarding_polish.sql", import.meta.url),
   "utf8"
 );
+const PORTAL_MIGRATION = readFileSync(
+  new URL("../supabase/migrations/20261223_vendor_portal_account.sql", import.meta.url),
+  "utf8"
+);
 const APPLY_PAGE = readFileSync(new URL("../app/vendors/apply/VendorApplyClient.tsx", import.meta.url), "utf8");
 const APPLY_SHARED = readFileSync(new URL("../lib/vendor-onboarding-shared.ts", import.meta.url), "utf8");
 const APPLY_SURFACE = `${APPLY_PAGE}\n${APPLY_SHARED}`;
@@ -54,6 +58,13 @@ describe("vendor onboarding migration", () => {
     assert.doesNotMatch(POLISH_MIGRATION, /onboarding_status\s*=/);
     assert.doesNotMatch(POLISH_MIGRATION, /routing_number|account_number|DROP COLUMN|DROP TABLE/i);
   });
+
+  it("adds vendor portal auth_user_id additively without changing onboarding_status", () => {
+    assert.match(PORTAL_MIGRATION, /ADD COLUMN IF NOT EXISTS auth_user_id UUID/);
+    assert.match(PORTAL_MIGRATION, /idx_vendors_auth_user_id/);
+    assert.doesNotMatch(PORTAL_MIGRATION, /onboarding_status\s*=/);
+    assert.doesNotMatch(PORTAL_MIGRATION, /DROP COLUMN|DROP TABLE/i);
+  });
 });
 
 describe("vendor setup packet", () => {
@@ -74,6 +85,8 @@ describe("vendor setup packet", () => {
     assert.doesNotMatch(APPLY_PAGE, /jason@oodaloli\.com|Hattiesburg/);
     assert.match(APPLY_ROUTE, /"ACH"/);
     assert.match(APPLY_ROUTE, /"Net 45"/);
+    assert.doesNotMatch(APPLY_PAGE, /password/i);
+    assert.match(APPLY_PAGE, /Open Your Vendor Portal/);
   });
 
   it("keeps Mercury remittance wording on the private admin screen and flags exception terms", () => {
@@ -97,6 +110,7 @@ describe("vendor setup packet", () => {
     assert.doesNotMatch(confirmation, /Mercury/);
     assert.doesNotMatch(invite, /Mercury/);
     assert.match(confirmation, /VENDOR_BANKING_FOLLOW_UP_NOTICE/);
+    assert.match(confirmation, /Open Your Vendor Portal/);
     assert.match(invite, /VENDOR_BANKING_FOLLOW_UP_NOTICE/);
     assert.match(APPLY_SHARED, /Once you submit this packet, our banking partner will send one secure follow-up email to your AR address/);
     assert.match(adminNotice, /Exception terms — approval required/);

@@ -20,7 +20,7 @@ const SECONDARY = [
   { label: "Get a Quote", href: "/quote" },
   { label: "Contact", href: "/contact" },
   { label: "About", href: "/about" },
-  { label: "Vendor Portal", href: "/vendors" },
+  { label: "Vendor Portal", href: "/vendor" },
   { label: "Vendor Setup Packet", href: "/vendors/apply" },
   { label: "Facts for AI assistants", href: "/llm-info" },
 ];

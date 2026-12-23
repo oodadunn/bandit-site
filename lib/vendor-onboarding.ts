@@ -196,6 +196,10 @@ export async function loadVendorInvite(token: string | null | undefined): Promis
   return findVendorByToken(token);
 }
 
+export async function saveVendorAuthUserId(vendor: VendorRecord, authUserId: string): Promise<VendorRecord> {
+  return persistVendor({ ...vendor, auth_user_id: authUserId }, vendor.id);
+}
+
 async function persistVendor(record: VendorRecord, existingId?: string | null): Promise<VendorRecord> {
   const client = purchaseOrderDb();
   const payload = {
@@ -221,6 +225,7 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
     approved_at: record.approved_at,
     onboarding_token: record.onboarding_token,
     onboarding_reminder_sent_at: record.onboarding_reminder_sent_at,
+    auth_user_id: record.auth_user_id,
     updated_at: new Date().toISOString(),
   };
   if (!client) {
@@ -301,9 +306,17 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     approved_at: null,
     onboarding_token: invite?.onboarding_token ?? input.token ?? randomBytes(18).toString("hex"),
     onboarding_reminder_sent_at: invite?.onboarding_reminder_sent_at ?? null,
+    auth_user_id: invite?.auth_user_id ?? null,
   });
 
-  return persistVendor(record, invite?.id ?? null);
+  const saved = await persistVendor(record, invite?.id ?? null);
+  try {
+    const { ensureVendorPortalAccount } = await import("@/lib/vendor-portal-auth");
+    return await ensureVendorPortalAccount(saved);
+  } catch (error) {
+    console.error("vendor portal account create failed", error);
+    return saved;
+  }
 }
 
 export async function createVendorInvite(input: {

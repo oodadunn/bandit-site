@@ -143,6 +143,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
             <h2 className="text-2xl font-black">Packet received</h2>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">Thank you. We received your company details.</p>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">{VENDOR_BANKING_FOLLOW_UP_NOTICE}</p>
+            <a href="/vendor" className="btn-primary mt-4 inline-flex">
+              Open Your Vendor Portal
+            </a>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">
               Questions? {BRAND.email} · {BRAND.phoneDisplay}
             </p>

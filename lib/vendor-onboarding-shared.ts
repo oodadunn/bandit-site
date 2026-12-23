@@ -1,5 +1,8 @@
 export const VENDOR_APPLY_PATH = "/vendors/apply";
 export const VENDOR_APPLY_URL = "https://www.banditwire.com/vendors/apply";
+export const VENDOR_PORTAL_PATH = "/vendor";
+export const VENDOR_PORTAL_LOGIN_PATH = "/vendor/login";
+export const VENDOR_PORTAL_URL = "https://www.banditwire.com/vendor";
 export const W9_MAX_BYTES = 10 * 1024 * 1024;
 
 export const VENDOR_PRODUCT_LINES = [

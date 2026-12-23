@@ -3,6 +3,7 @@ import { BANDIT_REPLY_TO, sendEmail, wrapEmailHtml } from "@/lib/email";
 import { getSiteBaseUrl } from "@/lib/stripe";
 import {
   VENDOR_BANKING_FOLLOW_UP_NOTICE,
+  VENDOR_PORTAL_PATH,
   isCheckRemittanceMethod,
   isExceptionVendorPaymentTerms,
   vendorApplyUrl,
@@ -107,11 +108,14 @@ export async function notifyAdminOfVendorPacket(vendor: VendorLike): Promise<voi
 
 export async function confirmVendorPacketReceipt(vendor: VendorLike): Promise<void> {
   if (!vendor.email) return;
+  const portalUrl = `${getSiteBaseUrl()}${VENDOR_PORTAL_PATH}`;
   const text = [
     `Thank you for submitting the Bandit Wire vendor setup packet for ${vendor.name}.`,
     "",
     "We received your company details.",
     VENDOR_BANKING_FOLLOW_UP_NOTICE,
+    "",
+    `Open Your Vendor Portal: ${portalUrl}`,
     "",
     BRAND.legalName,
     BRAND.fulfillment,
@@ -129,9 +133,11 @@ export async function confirmVendorPacketReceipt(vendor: VendorLike): Promise<vo
     html: wrapEmailHtml(
       "Vendor setup packet received",
       `<p>Thank you for submitting the Bandit Wire vendor setup packet for <strong>${escapeHtml(vendor.name)}</strong>.</p>
-       <p>${escapeHtml(VENDOR_BANKING_FOLLOW_UP_NOTICE)}</p>`,
+       <p>${escapeHtml(VENDOR_BANKING_FOLLOW_UP_NOTICE)}</p>
+       <p>Your Vendor Portal account is ready. Use the button below for a password-free sign-in.</p>`,
       {
         cards: [{ title: "What we received", rows: packetRows(vendor, "vendor") }],
+        cta: { href: portalUrl, label: "Open Your Vendor Portal" },
         footerNote: "Questions? Reply to this email or call 857-422-6348.",
       }
     ),
