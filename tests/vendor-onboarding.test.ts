@@ -4,12 +4,14 @@ import { beforeEach, describe, it } from "node:test";
 import { resetPurchaseOrderStoreForTests, getVendor, listAllVendors } from "../lib/purchase-orders";
 import {
   createVendorInvite,
+  parseProductLines,
   resetVendorOnboardingStoreForTests,
   submitVendorSetupPacket,
   updateVendorOnboarding,
   vendorApprovalGate,
 } from "../lib/vendor-onboarding";
 import {
+  VENDOR_PRODUCT_LINES,
   isExceptionVendorPaymentTerms,
   normalizeRemittanceMethod,
   vendorRemittanceMethodLabel,
@@ -71,7 +73,8 @@ describe("vendor setup packet", () => {
   it("keeps bank account collection off the public packet and hides Mercury branding", () => {
     assert.match(APPLY_SURFACE, /Once you submit this packet, our banking partner will send one secure follow-up email to your AR address/);
     assert.match(APPLY_SURFACE, /ACH \(Direct Deposit\)/);
-    assert.match(APPLY_SURFACE, /You do not need to upload a W-9 or enter bank details on this page/);
+    assert.doesNotMatch(APPLY_SURFACE, /You do not need to upload a W-9 or enter bank details on this page/);
+    assert.doesNotMatch(APPLY_SURFACE, /do not need to upload|don't need to upload|do not need to enter/i);
     assert.match(APPLY_SURFACE, /ACH routing\/account info or check mailing address/);
     assert.doesNotMatch(APPLY_PAGE, /W-9 PDF|Drag and drop a W-9|Remittance mailing address|remit_street|w9_via_mercury/);
     assert.doesNotMatch(APPLY_ROUTE, /w9|remit_mailing_address|remit_street/);
@@ -87,6 +90,13 @@ describe("vendor setup packet", () => {
     assert.match(APPLY_ROUTE, /"Net 45"/);
     assert.doesNotMatch(APPLY_PAGE, /password/i);
     assert.match(APPLY_PAGE, /Open Your Vendor Portal/);
+    assert.match(APPLY_PAGE, /Products & services supplied/);
+    assert.doesNotMatch(APPLY_PAGE, /Wire product lines supplied/);
+    for (const line of VENDOR_PRODUCT_LINES) {
+      assert.match(APPLY_SHARED, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    }
+    assert.match(ADMIN_PAGE, /Products & services supplied/);
+    assert.match(EMAILS, /Products & services supplied/);
   });
 
   it("keeps Mercury remittance wording on the private admin screen and flags exception terms", () => {
@@ -181,6 +191,30 @@ describe("vendor setup packet", () => {
     const approved = await updateVendorOnboarding(vendor.id, { onboarding_status: "approved" });
     assert.equal(approved.onboarding_status, "approved");
     assert.equal(vendorApprovalGate(approved).approved, true);
+  });
+
+  it("accepts equipment sales, leasing, and service options on the existing product_lines list", async () => {
+    assert.deepEqual(parseProductLines(["Baler Sales / Leasing", "not-a-real-line", "Equipment Repair & Service"]), [
+      "Baler Sales / Leasing",
+      "Equipment Repair & Service",
+    ]);
+    const vendor = await submitVendorSetupPacket({
+      legal_name: "Service Wire LLC",
+      contact_name: "Morgan Service",
+      email: "morgan@servicewire.example",
+      phone: "312-555-0188",
+      remit_email: "ar@servicewire.example",
+      payment_terms: "Net 45",
+      remittance_method: "ACH",
+      warehouse_zips: ["60601"],
+      lead_time_days: 2,
+      product_lines: ["Baler Sales / Leasing", "Compactor Sales / Leasing", "Equipment Repair & Service"],
+    });
+    assert.deepEqual(vendor.product_lines, [
+      "Baler Sales / Leasing",
+      "Compactor Sales / Leasing",
+      "Equipment Repair & Service",
+    ]);
   });
 });
 

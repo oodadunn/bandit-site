@@ -239,7 +239,7 @@ export default function VendorPortalClient() {
                 <div><dt className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Remittance method</dt><dd>{portal.vendor.remittance_method}</dd></div>
                 <div><dt className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Warehouse ZIPs</dt><dd>{portal.vendor.warehouse_zips.join(", ") || "—"}</dd></div>
                 <div><dt className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Lead time</dt><dd>{portal.vendor.lead_time_days != null ? `${portal.vendor.lead_time_days} business days` : "—"}</dd></div>
-                <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Wire lines</dt><dd>{portal.vendor.product_lines.join(", ") || "—"}</dd></div>
+                <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">Products & services supplied</dt><dd>{portal.vendor.product_lines.join(", ") || "—"}</dd></div>
               </dl>
             </section>
           </>

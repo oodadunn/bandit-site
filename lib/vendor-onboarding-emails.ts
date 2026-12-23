@@ -43,7 +43,7 @@ function packetRows(vendor: VendorLike, audience: "vendor" | "admin") {
     },
     { label: "Warehouse ZIPs", value: vendor.warehouse_zips.join(", ") || null },
     { label: "Lead time", value: vendor.lead_time_days != null ? `${vendor.lead_time_days} business days` : null },
-    { label: "Product lines", value: vendor.product_lines.join(", ") || null },
+    { label: "Products & services supplied", value: vendor.product_lines.join(", ") || null },
     {
       label: "W-9",
       value:

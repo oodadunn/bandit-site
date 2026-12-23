@@ -10,6 +10,9 @@ export const VENDOR_PRODUCT_LINES = [
   "Auto-Tie Box Wire",
   "Stand / Stump Wire",
   "Double-Loop Ties",
+  "Baler Sales / Leasing",
+  "Compactor Sales / Leasing",
+  "Equipment Repair & Service",
   "Other",
 ] as const;
 
@@ -26,7 +29,7 @@ export const VENDOR_REMITTANCE_METHOD_LABELS: Record<(typeof VENDOR_REMITTANCE_M
 };
 
 export const VENDOR_BANKING_FOLLOW_UP_NOTICE =
-  "Once you submit this packet, our banking partner will send one secure follow-up email to your AR address to collect your W-9 and payment details (ACH routing/account info or check mailing address). You do not need to upload a W-9 or enter bank details on this page.";
+  "Once you submit this packet, our banking partner will send one secure follow-up email to your AR address to collect your W-9 and payment details (ACH routing/account info or check mailing address).";
 
 export function vendorApplyUrl(token?: string | null): string {
   if (!token) return VENDOR_APPLY_URL;

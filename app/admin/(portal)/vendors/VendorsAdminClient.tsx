@@ -170,7 +170,7 @@ export default function VendorsAdminClient() {
           ) : null}
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Warehouse ZIPs</dt><dd>{vendor.warehouse_zips.join(", ") || "—"}</dd></div>
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Lead time</dt><dd>{vendor.lead_time_days != null ? `${vendor.lead_time_days} business days` : "—"}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Product lines</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Products & services supplied</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
         </dl>
         {vendor.onboarding_status === "pending" ? (
           <p className="text-xs text-amber-300">
