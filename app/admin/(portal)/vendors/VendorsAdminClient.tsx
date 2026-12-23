@@ -172,12 +172,17 @@ export default function VendorsAdminClient() {
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Lead time</dt><dd>{vendor.lead_time_days != null ? `${vendor.lead_time_days} business days` : "—"}</dd></div>
           <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Product lines</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
         </dl>
+        {vendor.onboarding_status === "pending" ? (
+          <p className="text-xs text-amber-300">
+            Send Mercury Invite Recipient (with W-9 request checked) to {vendor.remit_email || "the AR email"}, then check both boxes once Mercury confirms.
+          </p>
+        ) : null}
         {w9Href ? (
           <a href={w9Href} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#39FF14] underline">
             View uploaded W-9 PDF
           </a>
         ) : (
-          <p className="text-sm text-amber-300">No W-9 PDF uploaded. Vendor may send it through Mercury.</p>
+          <p className="text-sm text-amber-300">W-9 and remittance details arrive through Mercury after Invite Recipient.</p>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-center gap-2 text-sm">
@@ -187,7 +192,7 @@ export default function VendorsAdminClient() {
               disabled={busyId === vendor.id}
               onChange={(e) => void patchVendor(vendor.id, { w9_on_file: e.target.checked })}
             />
-            W-9 on file
+            W-9 on file (Mercury)
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -229,7 +234,7 @@ export default function VendorsAdminClient() {
           )}
         </div>
         {!canApprove ? (
-          <p className="text-xs text-amber-300">Approve Vendor stays locked until both W-9 on file and Mercury remittance ready are checked.</p>
+          <p className="text-xs text-amber-300">Approve Vendor stays locked until both W-9 on file (Mercury) and Mercury remittance ready are checked.</p>
         ) : null}
       </article>
     );
@@ -243,7 +248,7 @@ export default function VendorsAdminClient() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#39FF14]">Purchasing</p>
             <h1 className="mt-1 text-3xl font-black text-white">Vendors</h1>
             <p className="mt-2 max-w-2xl text-sm text-gray-400">
-              Share the setup packet, verify W-9 and Mercury remittance, then approve vendors before emailing a purchase order.
+              Share the setup packet, send Mercury Invite Recipient, verify W-9 and remittance, then approve vendors before emailing a purchase order.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -22,11 +22,8 @@ export const VENDOR_REMITTANCE_METHOD_LABELS: Record<(typeof VENDOR_REMITTANCE_M
   Check: "Check",
 };
 
-export const VENDOR_ACH_FOLLOW_UP_NOTICE =
-  "If you select ACH (Direct Deposit), a separate follow-up email from our banking partner will arrive shortly after submission with a secure link to enter your routing and account numbers. You do not enter bank account numbers on this page.";
-
-export const VENDOR_CHECK_REMITTANCE_NOTICE =
-  "If you select Check, enter the remittance mailing address on this page. We will mail checks to that address, and you will not receive an ACH bank-details email.";
+export const VENDOR_BANKING_FOLLOW_UP_NOTICE =
+  "Once you submit this packet, our banking partner will send one secure follow-up email to your AR address to collect your W-9 and payment details (ACH routing/account info or check mailing address). You do not need to upload a W-9 or enter bank details on this page.";
 
 export function vendorApplyUrl(token?: string | null): string {
   if (!token) return VENDOR_APPLY_URL;

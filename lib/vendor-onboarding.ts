@@ -22,9 +22,6 @@ import {
   VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHODS,
-  W9_MAX_BYTES,
-  formatRemitMailingAddress,
-  isCheckRemittanceMethod,
   normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
 
@@ -53,16 +50,9 @@ export type VendorApplyInput = {
   remit_email: string;
   payment_terms: string;
   remittance_method: string;
-  remit_mailing_address?: string | null;
-  remit_street?: string | null;
-  remit_city?: string | null;
-  remit_state?: string | null;
-  remit_zip?: string | null;
   warehouse_zips: string[];
   lead_time_days: number;
   product_lines: string[];
-  w9_via_mercury: boolean;
-  w9_file?: { filename: string; bytes: Buffer; contentType: string } | null;
 };
 
 export type VendorApprovalGate = {
@@ -149,17 +139,6 @@ export function parseWarehouseZips(value: unknown): string[] {
   );
 }
 
-export function resolveRemitMailingAddress(input: VendorApplyInput): string {
-  const combined = cleanText(input.remit_mailing_address, 400);
-  if (combined) return combined;
-  return formatRemitMailingAddress({
-    street: input.remit_street,
-    city: input.remit_city,
-    state: input.remit_state,
-    zip: input.remit_zip,
-  });
-}
-
 function isAcceptedRemittanceMethod(value: string): boolean {
   return (
     (VENDOR_REMITTANCE_METHODS as readonly string[]).includes(value) || value === VENDOR_LEGACY_ACH_REMITTANCE
@@ -192,38 +171,11 @@ export function validateVendorApplyInput(input: VendorApplyInput): string | null
   if (!isAcceptedRemittanceMethod(remittanceMethod)) {
     return "Choose ACH (Direct Deposit) or Check as the remittance method.";
   }
-  if (isCheckRemittanceMethod(remittanceMethod)) {
-    const mailingAddress = resolveRemitMailingAddress(input);
-    if (!mailingAddress) return "A remittance mailing address is required when Check is selected.";
-    const zip = cleanText(input.remit_zip, 10);
-    if (zip && !/^\d{5}(?:-\d{4})?$/.test(zip)) return "Enter a valid remittance ZIP code.";
-    if (!zip && !/\b\d{5}(?:-\d{4})?\b/.test(mailingAddress)) {
-      return "A remittance mailing address with street, city, state, and ZIP is required when Check is selected.";
-    }
-    if (input.remit_street || input.remit_city || input.remit_state || input.remit_zip) {
-      if (!cleanText(input.remit_street, 180)) return "Remittance street address is required when Check is selected.";
-      if (!cleanText(input.remit_city, 80)) return "Remittance city is required when Check is selected.";
-      if (!/^[A-Za-z]{2}$/.test(cleanText(input.remit_state, 2))) {
-        return "Enter a 2-letter remittance state when Check is selected.";
-      }
-      if (!/^\d{5}(?:-\d{4})?$/.test(cleanText(input.remit_zip, 10))) {
-        return "Enter a valid remittance ZIP code.";
-      }
-    }
-  }
   if (!parseWarehouseZips(input.warehouse_zips).length) return "Add at least one ship-from warehouse ZIP code.";
   if (!Number.isFinite(input.lead_time_days) || input.lead_time_days < 0 || input.lead_time_days > 90) {
     return "Lead time must be a number of business days between 0 and 90.";
   }
   if (!parseProductLines(input.product_lines).length) return "Select at least one wire product line.";
-  if (!input.w9_via_mercury && !input.w9_file) {
-    return "Upload a W-9 PDF or confirm you will upload it later through our banking partner.";
-  }
-  if (input.w9_file) {
-    if (input.w9_file.bytes.byteLength > W9_MAX_BYTES) return "W-9 PDF must be 10MB or smaller.";
-    const pdf = input.w9_file.contentType === "application/pdf" || input.w9_file.filename.toLowerCase().endsWith(".pdf");
-    if (!pdf) return "W-9 upload must be a PDF.";
-  }
   return null;
 }
 
@@ -292,21 +244,6 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
   return mapVendor(data as Record<string, unknown>);
 }
 
-async function storeW9Pdf(vendorId: string, file: { filename: string; bytes: Buffer }): Promise<string> {
-  const path = `${vendorId}/w9-${Date.now()}.pdf`;
-  if (!isPurchaseOrderDbConfigured()) {
-    w9Memory().set(path, file.bytes);
-    return path;
-  }
-  const sb = getSupabaseAdmin();
-  const { error } = await sb.storage.from(VENDOR_DOCUMENTS_BUCKET).upload(path, file.bytes, {
-    contentType: "application/pdf",
-    upsert: true,
-  });
-  if (error) throw new Error(error.message || "Unable to store the W-9 PDF.");
-  return path;
-}
-
 export async function downloadVendorW9(vendor: VendorRecord): Promise<{ bytes: Buffer; filename: string } | null> {
   if (!vendor.w9_storage_path) return null;
   if (!isPurchaseOrderDbConfigured()) {
@@ -339,12 +276,6 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
   const invite = input.token ? await findVendorByToken(input.token) : null;
   const now = new Date().toISOString();
   const id = invite?.id ?? randomUUID();
-  let w9Path = invite?.w9_storage_path ?? null;
-  let w9ReceivedAt = invite?.w9_received_at ?? null;
-  if (input.w9_file) {
-    w9Path = await storeW9Pdf(id, input.w9_file);
-    w9ReceivedAt = now;
-  }
 
   const record = approvedVendorDefaults({
     id,
@@ -356,22 +287,15 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     remit_email: cleanEmail(input.remit_email),
     payment_terms: cleanText(input.payment_terms, 80),
     remittance_method: normalizeRemittanceMethod(input.remittance_method),
-    remit_mailing_address: isCheckRemittanceMethod(input.remittance_method)
-      ? resolveRemitMailingAddress(input)
-      : null,
+    remit_mailing_address: invite?.remit_mailing_address ?? null,
     warehouse_zips: parseWarehouseZips(input.warehouse_zips),
     lead_time_days: Math.round(input.lead_time_days),
     product_lines: parseProductLines(input.product_lines),
     active: true,
-    notes:
-      input.w9_via_mercury && !input.w9_file
-        ? isCheckRemittanceMethod(input.remittance_method)
-          ? "Vendor will send W-9 later by email."
-          : "Vendor will upload W-9 later through our banking partner."
-        : invite?.notes ?? null,
+    notes: invite?.notes ?? "W-9 and remittance details pending Mercury Invite Recipient.",
     onboarding_status: "pending",
-    w9_received_at: w9ReceivedAt,
-    w9_storage_path: w9Path,
+    w9_received_at: invite?.w9_received_at ?? null,
+    w9_storage_path: invite?.w9_storage_path ?? null,
     mercury_remittance_verified_at: invite?.mercury_remittance_verified_at ?? null,
     onboarding_submitted_at: now,
     approved_at: null,

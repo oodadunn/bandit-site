@@ -3,16 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import {
-  VENDOR_ACH_FOLLOW_UP_NOTICE,
-  VENDOR_CHECK_REMITTANCE_NOTICE,
+  VENDOR_BANKING_FOLLOW_UP_NOTICE,
   VENDOR_DEFAULT_PAYMENT_TERMS,
   VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHOD_LABELS,
   VENDOR_REMITTANCE_METHODS,
-  isAchRemittanceMethod,
-  isCheckRemittanceMethod,
   isStandardVendorPaymentTerms,
   normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
@@ -27,14 +24,9 @@ const emptyForm = {
   payment_terms: VENDOR_DEFAULT_PAYMENT_TERMS,
   requested_payment_terms: "",
   remittance_method: "ACH",
-  remit_street: "",
-  remit_city: "",
-  remit_state: "",
-  remit_zip: "",
   warehouse_zips: "",
   lead_time_days: "",
   product_lines: [] as string[],
-  w9_via_mercury: false,
 };
 
 function paymentTermsChoice(value: string): string {
@@ -43,12 +35,9 @@ function paymentTermsChoice(value: string): string {
 
 export default function VendorApplyClient({ token }: { token: string | null }) {
   const [form, setForm] = useState(emptyForm);
-  const [file, setFile] = useState<File | null>(null);
-  const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const [submittedMethod, setSubmittedMethod] = useState("ACH");
 
   useEffect(() => {
     if (!token) return;
@@ -76,15 +65,10 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
       .catch(() => undefined);
   }, [token]);
 
-  const selectedCheck = isCheckRemittanceMethod(form.remittance_method);
   const selectedOtherTerms = form.payment_terms === VENDOR_OTHER_PAYMENT_TERMS;
-  const remittanceNotice = selectedCheck ? VENDOR_CHECK_REMITTANCE_NOTICE : VENDOR_ACH_FOLLOW_UP_NOTICE;
 
   const canSubmit = useMemo(() => {
     const otherTermsReady = !selectedOtherTerms || Boolean(form.requested_payment_terms.trim());
-    const checkAddressReady =
-      !selectedCheck ||
-      Boolean(form.remit_street.trim() && form.remit_city.trim() && form.remit_state.trim() && form.remit_zip.trim());
     return Boolean(
       form.legal_name.trim() &&
         form.contact_name.trim() &&
@@ -94,11 +78,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
         form.warehouse_zips.trim() &&
         form.lead_time_days.trim() &&
         form.product_lines.length &&
-        otherTermsReady &&
-        checkAddressReady &&
-        (file || form.w9_via_mercury)
+        otherTermsReady
     );
-  }, [file, form, selectedCheck, selectedOtherTerms]);
+  }, [form, selectedOtherTerms]);
 
   function toggleLine(line: string) {
     setForm((prev) => ({
@@ -107,21 +89,6 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
         ? prev.product_lines.filter((item) => item !== line)
         : [...prev.product_lines, line],
     }));
-  }
-
-  function takeFile(next: File | null) {
-    if (!next) return;
-    if (next.size > 10 * 1024 * 1024) {
-      setError("W-9 PDF must be 10MB or smaller.");
-      return;
-    }
-    if (next.type && next.type !== "application/pdf" && !next.name.toLowerCase().endsWith(".pdf")) {
-      setError("W-9 upload must be a PDF.");
-      return;
-    }
-    setError("");
-    setFile(next);
-    setForm((prev) => ({ ...prev, w9_via_mercury: false }));
   }
 
   async function onSubmit(event: React.FormEvent) {
@@ -139,15 +106,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
     body.set("remit_email", form.remit_email);
     body.set("payment_terms", paymentTerms);
     body.set("remittance_method", form.remittance_method);
-    body.set("remit_street", form.remit_street);
-    body.set("remit_city", form.remit_city);
-    body.set("remit_state", form.remit_state);
-    body.set("remit_zip", form.remit_zip);
     body.set("warehouse_zips", form.warehouse_zips);
     body.set("lead_time_days", form.lead_time_days);
     for (const line of form.product_lines) body.append("product_lines", line);
-    body.set("w9_via_mercury", form.w9_via_mercury ? "true" : "false");
-    if (file) body.set("w9", file);
     const res = await fetch("/api/vendors/apply", { method: "POST", body });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -155,7 +116,6 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
       setError(data.error || "Unable to submit this setup packet.");
       return;
     }
-    setSubmittedMethod(form.remittance_method);
     setDone(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -181,11 +141,8 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
         {done ? (
           <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5">
             <h2 className="text-2xl font-black">Packet received</h2>
-            <p className="mt-3 text-sm text-[var(--text-secondary)]">
-              {isAchRemittanceMethod(submittedMethod)
-                ? "Thank you. A separate follow-up email from our banking partner will arrive shortly with a secure link to enter your routing and account numbers. You do not need to enter bank account numbers on this page, and you should watch for that second email."
-                : "Thank you. We will mail checks to the remittance address you provided. You will not receive an ACH bank-details email."}
-            </p>
+            <p className="mt-3 text-sm text-[var(--text-secondary)]">Thank you. We received your company details.</p>
+            <p className="mt-3 text-sm text-[var(--text-secondary)]">{VENDOR_BANKING_FOLLOW_UP_NOTICE}</p>
             <p className="mt-3 text-sm text-[var(--text-secondary)]">
               Questions? {BRAND.email} · {BRAND.phoneDisplay}
             </p>
@@ -197,7 +154,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                 A short packet for industrial baling wire suppliers. No login required. Takes a few minutes.
               </p>
               <p className="rounded-lg border border-[var(--green-border)] bg-[var(--green-bg)] px-3 py-2 text-sm">
-                {remittanceNotice}
+                {VENDOR_BANKING_FOLLOW_UP_NOTICE}
               </p>
             </section>
 
@@ -269,51 +226,6 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                   ))}
                 </select>
               </label>
-              <p className="text-xs text-[var(--text-secondary)] sm:col-span-2">{remittanceNotice}</p>
-              {selectedCheck ? (
-                <>
-                  <label className="text-sm sm:col-span-2">
-                    Remittance mailing address *
-                    <input
-                      className="input-field mt-1 text-sm"
-                      value={form.remit_street}
-                      onChange={(e) => setForm((prev) => ({ ...prev, remit_street: e.target.value }))}
-                      placeholder="Street address"
-                      required
-                    />
-                  </label>
-                  <label className="text-sm">
-                    City *
-                    <input
-                      className="input-field mt-1 text-sm"
-                      value={form.remit_city}
-                      onChange={(e) => setForm((prev) => ({ ...prev, remit_city: e.target.value }))}
-                      required
-                    />
-                  </label>
-                  <label className="text-sm">
-                    State *
-                    <input
-                      className="input-field mt-1 text-sm"
-                      value={form.remit_state}
-                      onChange={(e) => setForm((prev) => ({ ...prev, remit_state: e.target.value }))}
-                      placeholder="IL"
-                      maxLength={2}
-                      required
-                    />
-                  </label>
-                  <label className="text-sm">
-                    ZIP *
-                    <input
-                      className="input-field mt-1 text-sm"
-                      value={form.remit_zip}
-                      onChange={(e) => setForm((prev) => ({ ...prev, remit_zip: e.target.value }))}
-                      placeholder="60601"
-                      required
-                    />
-                  </label>
-                </>
-              ) : null}
               <label className="text-sm sm:col-span-2">
                 Ship-from warehouse ZIP codes *
                 <input className="input-field mt-1 text-sm" value={form.warehouse_zips} onChange={(e) => setForm((prev) => ({ ...prev, warehouse_zips: e.target.value }))} placeholder="60601, 30303, 75201" required />
@@ -336,52 +248,11 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
-              <p className="text-sm font-semibold">W-9 PDF</p>
-              <label
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDragOver(false);
-                  takeFile(event.dataTransfer.files[0] ?? null);
-                }}
-                className={`block cursor-pointer rounded-xl border border-dashed px-4 py-8 text-center text-sm ${
-                  dragOver ? "border-[var(--green-accent)] bg-[var(--green-bg)]" : "border-white/20"
-                }`}
-              >
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="hidden"
-                  onChange={(event) => takeFile(event.target.files?.[0] ?? null)}
-                />
-                {file ? file.name : "Drag and drop a W-9 PDF, or click to choose a file (up to 10MB)."}
-              </label>
-              <label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={form.w9_via_mercury}
-                  onChange={(e) => {
-                    setForm((prev) => ({ ...prev, w9_via_mercury: e.target.checked }));
-                    if (e.target.checked) setFile(null);
-                  }}
-                />
-                {selectedCheck
-                  ? "I will send my W-9 later by email"
-                  : "I will upload my W-9 later through our banking partner"}
-              </label>
-            </section>
-
             {error ? <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p> : null}
 
             {!canSubmit ? (
               <p className="text-sm text-[var(--text-secondary)]">
-                Complete the required fields and attach a W-9 or confirm you will upload it later to submit.
+                Complete the required commercial and logistics fields to submit.
               </p>
             ) : null}
             <button type="submit" disabled={busy || !canSubmit} className="btn-primary w-full justify-center disabled:opacity-50">
