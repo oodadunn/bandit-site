@@ -31,22 +31,22 @@ const PRESET_CANDIDATES: Omit<BalerWirePreset, "sku" | "tiesPerBundle">[] = [
   {
     id: "60x30-standard",
     label: "60×30 Standard OCC",
-    detail: "13 ga · 14 ft",
-    gauge: 13,
+    detail: "14 ga · 14 ft",
+    gauge: 14,
     lengthFt: 14,
   },
   {
     id: "72x30-heavy",
     label: "72×30 / Heavy OCC",
-    detail: "12 ga · 14 ft",
-    gauge: 12,
+    detail: "13 ga · 14 ft",
+    gauge: 13,
     lengthFt: 14,
   },
   {
     id: "extra-heavy-plastics",
     label: "Extra-Heavy / Plastics",
-    detail: "11 ga · 14 ft",
-    gauge: 11,
+    detail: "12 ga · 14 ft",
+    gauge: 12,
     lengthFt: 14,
   },
 ];

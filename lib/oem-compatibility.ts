@@ -447,7 +447,7 @@ export const OEM_SKU_MAP = [
     wireType: "Galvanized single-loop bale ties",
     gauge: "14 ga or 13 ga (standard / heavy OCC); 13 ga or 12 ga on high-density models, plastics, or foam",
     format: "14 ft bundles or full pallet",
-    tiesPerBale: "Typically 4–5 ties on standard OCC verticals, wrapped in one direction only. Follow OEM slot counts when published.",
+    tiesPerBale: "Use every tie slot; typically 4–6 ties on 60 in OCC verticals, wrapped in one direction only. Follow OEM slot counts when published.",
   },
   {
     category: "72×30 vertical baler",
@@ -474,11 +474,19 @@ export const OEM_SKU_MAP = [
     tiesPerBale: "4–5 ties, wrapped in one direction only",
   },
   {
-    category: "Horizontal auto-tie and two-ram",
-    models: "Marathon Nexgen, Galaxy 2R, TR-12, Max-Pak Auto-Tie, Cram-A-Lot Auto-Tie",
-    wireType: "Black annealed or hi-tensile galvanized auto-tie wire",
-    gauge: "11 ga or 12 ga",
+    category: "Horizontal auto-tie",
+    models: "Max-Pak Auto-Tie, Cram-A-Lot Auto-Tie",
+    wireType: "Black annealed box wire or stump/stem/carrier wire",
+    gauge: "10–12 ga",
     format: "100 lb box wire or 1,000–1,800 lb stump/carrier spool, by fast quote",
+    tiesPerBale: "Continuous auto-tie",
+  },
+  {
+    category: "Two-ram auto-tie",
+    models: "Marathon Nexgen, Galaxy 2R, TR-12, Harris Two-Ram, Bollegraaf HBC Two-Ram",
+    wireType: "Stand / carrier / stump wire, not 100 lb box wire",
+    gauge: "11–12 ga hi-tensile galvanized or 10–11 ga black annealed",
+    format: "About 1,800 lb stand/carrier/stump spools, by fast quote",
     tiesPerBale: "Continuous auto-tie",
   },
 ] as const;

@@ -59,7 +59,7 @@ const SERVICES = [
     title: "Bale Wire Supply",
     short_desc: "All gauges, bulk pricing",
     href: "/wire",
-    full_desc: "High-quality bale wire in all gauges. Single & double loop. Competitive bulk pricing.",
+    full_desc: "Galvanized single-loop bale ties in 11–15 ga, plus auto-tie box and stump wire by quote. Published prices are per bundle and per pallet.",
   },
 ];
 

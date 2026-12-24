@@ -49,10 +49,11 @@ export function GET() {
 - [FAQ](${BRAND.siteUrl}/faq)
 
 ## Ordering
-- Single-loop wire, 11–14 ga galvanized, is sold by bundle (5-bundle minimum) or full pallet.
+- Single-loop wire, 11–15 ga galvanized including half gauges 12.5, 13.5, and 14.5, is sold by bundle (5-bundle minimum) or full pallet.
 - Published customer prices are per bundle and per full pallet, before freight.
 - Customers request a fast freight-included quote online at ${BRAND.siteUrl}/wire/order, or by email (${BRAND.email}) or phone (${BRAND.phoneDisplay}), before payment.
 - Wire ships via LTL freight. Quotes include delivered freight to a commercial dock or with liftgate as needed.
+- Standard LTL liftgates commonly max out around 2,500 lb. The median Bandit Wire full pallet is about 2,450 lb, and many full pallets weigh about 2,400–3,300 lb. Dock-less buyers should order bundles, split the pallet, or confirm liftgate capacity.
 - Horizontal baler box wire (100-lb boxes) and auto-tie stump/stem wire are available by fast quote.
 - Recurring cadences: Bi-Weekly, Monthly, Quarterly, or Custom every 1–12 weeks.
 - Tax-exempt buyers supported.
@@ -62,7 +63,7 @@ Bandit Wire publishes compatibility for Marathon, Max-Pak, BACE, Cram-A-Lot, and
 ${oemLines}
 - ${MAX_PAK_BALE_SIZE_NOTE}
 - ${BACE_V72HD_NOTE}
-- Standard 60×30×48 vertical bales typically use 14 ft single-loop ties, 4–5 ties per bale. Standard 72×30×48 wide bales typically use 14 ft ties. Extra-deep 72×42 chambers typically use 15–16 ft ties. Vertical ties wrap in one direction only. Max-Pak 48 in verticals typically use 13–14 ft ties. Extra-deep Max-Pak MP7242 chambers use 15–16 ft ties.
+- Standard 60×30×48 vertical bales typically use 14 ft single-loop ties. Use every tie slot; typically 4–6 ties per bale depending on the baler. Standard 72×30×48 wide bales typically use 14 ft ties and 5–6 ties per bale. Extra-deep 72×42 chambers typically use 15–16 ft ties. Vertical ties wrap in one direction only. Max-Pak 48 in verticals typically use 13–14 ft ties. Extra-deep Max-Pak MP7242 chambers use 15–16 ft ties.
 - BACE models: V63HD, V63XHD, V73HD. Cram-A-Lot models: VB-60 series, VB-72 series, HE-60. PTR models: 2300HD, 3400HD, 5000HD.
 - BACE, Cram-A-Lot, and PTR wire recommendations are general sizing guidance when they are not taken from an uploaded OEM brochure. Confirm with the baler manual or current bundle label.
 - Full HTML tables: ${BRAND.siteUrl}/wire/by-baler, ${BRAND.siteUrl}/wire/by-baler/48x30, ${BRAND.siteUrl}/wire/by-baler/60x30, ${BRAND.siteUrl}/wire/by-baler/72x30, ${BRAND.siteUrl}/wire/stump, ${BRAND.siteUrl}/resources/oem-baler-compatibility
@@ -74,11 +75,11 @@ ${maxPakLines}
 ${marathonLines}
 
 ## Key facts
-- Lower gauge number = thicker wire. Steel wire gauge diameters: 11 ga 0.1205", 12 ga 0.1055", 13 ga 0.0915", 14 ga 0.0800".
+- Lower gauge number = thicker wire. Steel wire gauge diameters: 11 ga 0.1205", 12 ga 0.1055", 12.5 ga 0.099", 13 ga 0.0915", 13.5 ga 0.086", 14 ga 0.0800", 14.5 ga 0.076", 15 ga 0.0720".
 - Tie length (vertical-tie baler) = 2×bale height + 2×bale depth + 12–18".
-- Standard vertical OCC bales normally use 4–5 wire strands per bale, always wrapped in one direction only.
-- 14 ga is typical for standard OCC; 13 ga or 12 ga is typical for heavy OCC, plastics, or foam.
-- Horizontal auto-tie wire is typically 10–12 ga. Two-ram wire is typically 11–12 ga galvanized hi-tensile.
+- Use every tie slot. Vertical OCC bales typically take 3–6 strands depending on the baler and material, often 4–6 on a 60 in vertical and 5–6 on a 72 in vertical, always wrapped in one direction only.
+- 14 ga is typical for standard OCC; 13 ga for heavy OCC; 13 ga or 12 ga for plastics, foam, or high-density loads.
+- Horizontal auto-tie wire is typically 10–12 ga. Two-ram machines use stand/carrier/stump wire: 11–12 ga hi-tensile galvanized or 10–11 ga black annealed.
 - Contact: ${BRAND.phoneDisplay}, ${BRAND.email}
 - banditrecycling.com redirects to banditwire.com.
 `;
