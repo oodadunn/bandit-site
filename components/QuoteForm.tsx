@@ -6,6 +6,8 @@ import UsAddressFields from "./UsAddressFields";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "./TaxExemptionFields";
 import { appendTaxExemptionToNotes, parseTaxExemption } from "@/lib/tax-exemption";
 import { formatDeliveryAddress } from "@/lib/quote-confirmation";
+import SmsOptInCheckbox from "./SmsOptInCheckbox";
+import { appendSmsOptInToNotes } from "@/lib/sms-compliance";
 
 const EQUIPMENT_TYPES = [
   "Vertical Baler",
@@ -46,6 +48,7 @@ export default function QuoteForm({
     equipment_type: "", issue_description: "", urgency: "standard",
   });
   const [taxExemption, setTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -73,9 +76,14 @@ export default function QuoteForm({
           deliveryZip: zip,
         }),
         form_type: formType,
-        issue_description: appendTaxExemptionToNotes(form.issue_description, tax) || form.issue_description,
+        issue_description: appendSmsOptInToNotes(
+          appendTaxExemptionToNotes(form.issue_description, tax) || form.issue_description,
+          smsOptIn
+        ),
+        sms_opt_in: smsOptIn,
       };
-      await submitLead(leadPayload);
+      const { sms_opt_in: _smsOptIn, ...leadInsert } = leadPayload;
+      await submitLead(leadInsert);
       setStatus("success");
       // Also ping n8n webhook for lead routing
       fetch("/api/lead-webhook", {
@@ -186,6 +194,8 @@ export default function QuoteForm({
         </div>
 
         <TaxExemptionFields idPrefix="lead-tax" value={taxExemption} onChange={setTaxExemption} />
+
+        <SmsOptInCheckbox id={`${formType}-sms-opt-in`} checked={smsOptIn} onChange={setSmsOptIn} />
 
         {showUrgency && (
           <div>

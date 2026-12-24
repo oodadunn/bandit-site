@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 const COMPANY = BRAND.legalName;
 const WEBSITE = BRAND.siteUrl;
 const EMAIL = BRAND.email;
-const PHONE = BRAND.phoneDisplay;
+const SUPPORT_EMAIL = BRAND.supportEmail;
+const PHONE = BRAND.phoneDisplayIntl;
 
 export default function TermsPage() {
   return (
@@ -182,17 +183,29 @@ export default function TermsPage() {
               </p>
             </Section>
 
-            <Section title="13. SMS / Text Message Communications">
+            <Section title="13. SMS / Mobile Messaging Program">
               <p>
-                If Buyer provides a mobile phone number and opts in to receive text messages from Bandit Wire,
-                Buyer consents to receive recurring automated and non-automated SMS text messages related to
-                quotes, Sales Orders, delivery updates, and account notices. Message frequency varies. Message
-                and data rates may apply.
+                <strong>Bandit Wire LLC</strong> operates an SMS / mobile messaging program for quote follow-ups,
+                order confirmations, shipping and delivery updates, vendor and logistics coordination, and
+                customer support. Message frequency varies. <strong>Msg &amp; data rates may apply.</strong>
               </p>
               <p>
-                Reply <strong>STOP</strong> to opt out, or <strong>HELP</strong> for help. Buyer may also email{" "}
-                <strong>{EMAIL}</strong> or call <strong>{PHONE}</strong>. Consent to SMS is not a condition of
-                purchase.
+                You opt in by checking the optional SMS consent box on a Bandit Wire form that collects a phone
+                number. Consent is not a condition of purchase, quote, vendor onboarding, or any other service.
+                Providing a phone number alone does not enroll you in SMS.
+              </p>
+              <p>
+                Reply <strong>STOP</strong> to opt out, or <strong>HELP</strong> for help. You may also email{" "}
+                <strong>{SUPPORT_EMAIL}</strong> or call <strong>{PHONE}</strong>. After you reply STOP, you will
+                receive a single confirmation message and will not receive further SMS messages unless you opt in
+                again.
+              </p>
+              <p>
+                Carriers are not liable for any delayed or undelivered messages. See our{" "}
+                <Link href="/privacy" className="text-[#39FF14] hover:underline">
+                  Privacy Policy
+                </Link>{" "}
+                for how mobile information and SMS opt-in consent data are handled.
               </p>
             </Section>
 
@@ -215,8 +228,20 @@ export default function TermsPage() {
                 </p>
                 <p>
                   Email:{" "}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#39FF14] hover:underline">
+                    {SUPPORT_EMAIL}
+                  </a>
+                </p>
+                <p>
+                  Orders:{" "}
                   <a href={`mailto:${EMAIL}`} className="text-[#39FF14] hover:underline">
                     {EMAIL}
+                  </a>
+                </p>
+                <p>
+                  Sales:{" "}
+                  <a href={`mailto:${BRAND.salesEmail}`} className="text-[#39FF14] hover:underline">
+                    {BRAND.salesEmail}
                   </a>
                 </p>
                 <p>

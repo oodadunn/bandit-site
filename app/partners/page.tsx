@@ -15,6 +15,7 @@ import {
   Phone,
 } from "lucide-react";
 import HeroMascot from "@/components/HeroMascot";
+import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
 
 interface PartnerFormState {
   company_name: string;
@@ -36,6 +37,7 @@ export default function PartnersPage() {
     years_experience: "",
     business_description: "",
   });
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -52,7 +54,7 @@ export default function PartnersPage() {
       const response = await fetch("/api/partner-application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, sms_opt_in: smsOptIn }),
       });
 
       if (!response.ok) throw new Error("Failed to submit");
@@ -66,6 +68,7 @@ export default function PartnersPage() {
         years_experience: "",
         business_description: "",
       });
+      setSmsOptIn(false);
     } catch {
       setStatus("error");
       setErrorMsg(
@@ -567,6 +570,8 @@ export default function PartnersPage() {
                     />
                   </div>
                 </div>
+
+                <SmsOptInCheckbox id="partner-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
 
                 {/* Service Area Row */}
                 <div className="grid sm:grid-cols-2 gap-4">

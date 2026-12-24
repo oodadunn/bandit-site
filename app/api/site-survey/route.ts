@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sb = getSupabaseAdmin();
+    const smsOptIn = parseSmsOptIn(body.sms_opt_in);
 
     // Build the insert row
     const row = {
@@ -66,7 +68,7 @@ export async function POST(request: NextRequest) {
       preferred_date: body.preferred_date || null,
       preferred_time_window: body.preferred_time_window || null,
 
-      special_instructions: body.special_instructions || null,
+      special_instructions: appendSmsOptInToNotes(body.special_instructions || null, smsOptIn),
       hazardous_materials: body.hazardous_materials ?? false,
       hazmat_details: body.hazmat_details || null,
 
@@ -114,6 +116,7 @@ export async function POST(request: NextRequest) {
         company: row.requestor_company,
         name: row.requestor_name,
         phone: row.requestor_phone,
+        sms_opt_in: smsOptIn,
         address: row.site_address,
         state: row.site_state,
       }),

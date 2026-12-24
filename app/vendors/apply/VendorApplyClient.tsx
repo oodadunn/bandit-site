@@ -13,6 +13,7 @@ import {
   isStandardVendorPaymentTerms,
   normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
+import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
 
 const emptyForm = {
   legal_name: "",
@@ -35,6 +36,7 @@ function paymentTermsChoice(value: string): string {
 
 export default function VendorApplyClient({ token }: { token: string | null }) {
   const [form, setForm] = useState(emptyForm);
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -103,6 +105,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
     body.set("contact_name", form.contact_name);
     body.set("email", form.email);
     body.set("phone", form.phone);
+    body.set("sms_opt_in", smsOptIn ? "true" : "false");
     body.set("remit_email", form.remit_email);
     body.set("payment_terms", paymentTerms);
     body.set("remittance_method", form.remittance_method);
@@ -182,6 +185,9 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                 Contact phone *
                 <input className="input-field mt-1 text-sm" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} required />
               </label>
+              <div className="sm:col-span-2">
+                <SmsOptInCheckbox id="vendor-apply-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
+              </div>
               <label className="text-sm">
                 Accounts receivable / remittance email *
                 <input type="email" className="input-field mt-1 text-sm" value={form.remit_email} onChange={(e) => setForm((prev) => ({ ...prev, remit_email: e.target.value }))} required />

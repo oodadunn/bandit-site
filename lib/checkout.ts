@@ -11,6 +11,7 @@ import { getSiteBaseUrl, getStripe } from "@/lib/stripe";
 import { parseTaxExemption, taxExemptionMetadata, type TaxExemptionInput } from "@/lib/tax-exemption";
 import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { parseSmsOptIn } from "@/lib/sms-compliance";
 
 export type CheckoutItemInput = {
   sku?: string;
@@ -25,6 +26,7 @@ export type CheckoutRequestBody = TaxExemptionInput & {
   customWeeks?: number | null;
   custom_weeks?: number | null;
   email?: string;
+  sms_opt_in?: boolean | string | null;
 };
 
 export type NormalizedCheckoutItem = {
@@ -121,6 +123,7 @@ export async function createCheckoutSession(body: CheckoutRequestBody): Promise<
     custom_weeks: mode === "subscription" && body.cadence === "custom" ? String(customWeeks ?? "") : "",
     cadence_label: mode === "subscription" ? cadenceLabel(body.cadence, customWeeks) : "One-time",
     ...taxExemptionMetadata(taxExemption),
+    sms_opt_in: parseSmsOptIn(body.sms_opt_in) ? "yes" : "no",
   };
 
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = parsed.items.map((item) => ({

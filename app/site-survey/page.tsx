@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import UsAddressFields from "@/components/UsAddressFields";
 import PhotoUpload from "@/components/PhotoUpload";
+import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
 
 /* ─── Types ─────────────────────────────────────────────── */
 
@@ -91,6 +92,7 @@ interface SurveyForm {
 
   // Acknowledgment
   accuracy_acknowledged: boolean;
+  sms_opt_in: boolean;
 }
 
 const INITIAL_FORM: SurveyForm = {
@@ -138,6 +140,7 @@ const INITIAL_FORM: SurveyForm = {
   photos_electrical: [],
   photos_facility: [],
   accuracy_acknowledged: false,
+  sms_opt_in: false,
 };
 
 const SERVICE_TYPES = [
@@ -468,6 +471,13 @@ export default function SiteSurveyPage() {
                       required
                       placeholder="(555) 000-0000"
                       className="input-field"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <SmsOptInCheckbox
+                      id="site-survey-sms-opt-in"
+                      checked={form.sms_opt_in}
+                      onChange={(next) => setForm((prev) => ({ ...prev, sms_opt_in: next }))}
                     />
                   </div>
                   <div>

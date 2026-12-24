@@ -6,14 +6,16 @@ import { syncLeadToAttio } from "@/lib/attio";
 import { orderNotifyEmail, sendEmail, wrapEmailHtml } from "@/lib/email";
 import { buildQuoteNotificationEmail } from "@/lib/order-emails";
 import { appendTaxExemptionToNotes, parseTaxExemption, type TaxExemptionInput } from "@/lib/tax-exemption";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 // This route receives a lead submission, auto-converts it into the CRM
 // (Account + Contact + Deal), and forwards to the n8n webhook for any
 // downstream automation (HubSpot, email, SMS, etc).
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<Lead> & TaxExemptionInput & { id?: string };
+    const body = (await req.json()) as Partial<Lead> & TaxExemptionInput & { id?: string; sms_opt_in?: unknown };
     const taxExemption = parseTaxExemption(body);
+    const smsOptIn = parseSmsOptIn(body.sms_opt_in);
 
     // ---------- 1. Make sure the lead exists in Supabase ----------
     const sb = getSupabaseAdmin();
@@ -36,7 +38,10 @@ export async function POST(req: NextRequest) {
         state: body.state,
         city: body.city,
         equipment_type: body.equipment_type,
-        issue_description: appendTaxExemptionToNotes(body.issue_description, taxExemption) || body.issue_description,
+        issue_description: appendSmsOptInToNotes(
+          appendTaxExemptionToNotes(body.issue_description, taxExemption) || body.issue_description,
+          smsOptIn
+        ),
         urgency: body.urgency,
         quantity: body.quantity,
         product_type: body.product_type,
@@ -72,6 +77,7 @@ export async function POST(req: NextRequest) {
         `Customer: ${body.name || leadRow?.name || ""} <${body.email || leadRow?.email || ""}>`,
         body.company || leadRow?.company ? `Company: ${body.company || leadRow?.company}` : null,
         body.phone || leadRow?.phone ? `Phone: ${body.phone || leadRow?.phone}` : null,
+        `SMS opt-in: ${smsOptIn ? "yes" : "no"}`,
         body.equipment_type || leadRow?.equipment_type
           ? `Baler / equipment: ${body.equipment_type || leadRow?.equipment_type}`
           : null,
