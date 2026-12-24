@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       warehouse_zips: parseWarehouseZips(String(form.get("warehouse_zips") || "")),
       lead_time_days: Number(form.get("lead_time_days") || 0),
       product_lines: parseProductLines(form.getAll("product_lines").map(String)),
+      sms_opt_in: String(form.get("sms_opt_in") || ""),
     });
 
     await Promise.all([

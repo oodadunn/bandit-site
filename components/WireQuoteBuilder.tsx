@@ -37,6 +37,7 @@ import QuantityStepper from "@/components/QuantityStepper";
 import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } from "@/components/TaxExemptionFields";
 import UsAddressFields from "@/components/UsAddressFields";
 import WireSkuSelector from "@/components/WireSkuSelector";
+import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
 
 type Line = { sku: string; quantity: number };
 type ReceivingAccess = "commercial_dock" | "liftgate";
@@ -114,6 +115,7 @@ export default function WireQuoteBuilder({
   const [form, setForm] = useState(EMPTY_FORM);
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
+  const [smsOptIn, setSmsOptIn] = useState(false);
 
   const selected = useMemo(
     () =>
@@ -293,6 +295,7 @@ export default function WireQuoteBuilder({
           taxExemptionId: checkoutTaxExemption.taxExempt ? checkoutTaxExemption.taxExemptionId : "",
           taxExemptionState: checkoutTaxExemption.taxExempt ? checkoutTaxExemption.taxExemptionState : "",
           companyName: form.company || undefined,
+          sms_opt_in: smsOptIn,
         }),
       });
       const data = await res.json();
@@ -342,6 +345,7 @@ export default function WireQuoteBuilder({
           tax_exempt: quoteTaxExemption.taxExempt,
           tax_exemption_id: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionId : "",
           tax_exemption_state: quoteTaxExemption.taxExempt ? quoteTaxExemption.taxExemptionState : "",
+          sms_opt_in: smsOptIn,
         }),
       });
       const data = await res.json();
@@ -558,6 +562,7 @@ export default function WireQuoteBuilder({
         <textarea className="input-field resize-none" rows={3} value={form.customer_notes} onChange={(e) => setForm((prev) => ({ ...prev, customer_notes: e.target.value }))} />
       </div>
       <TaxExemptionFields idPrefix="quote-tax" value={quoteTaxExemption} onChange={setQuoteTaxExemption} />
+      <SmsOptInCheckbox id="quote-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
     </>
   );
 
@@ -704,6 +709,7 @@ export default function WireQuoteBuilder({
           {canCheckout && (
             <>
               <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
+              <SmsOptInCheckbox id="checkout-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
               {status === "error" && <p className="text-sm text-red-400">{message}</p>}
               <button
                 type="button"

@@ -24,6 +24,7 @@ import {
   VENDOR_REMITTANCE_METHODS,
   normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 export const VENDOR_DOCUMENTS_BUCKET = "vendor-documents";
 export {
@@ -53,6 +54,7 @@ export type VendorApplyInput = {
   warehouse_zips: string[];
   lead_time_days: number;
   product_lines: string[];
+  sms_opt_in?: unknown;
 };
 
 export type VendorApprovalGate = {
@@ -297,7 +299,10 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     lead_time_days: Math.round(input.lead_time_days),
     product_lines: parseProductLines(input.product_lines),
     active: true,
-    notes: invite?.notes ?? "W-9 and remittance details pending Mercury Invite Recipient.",
+    notes: appendSmsOptInToNotes(
+      invite?.notes ?? "W-9 and remittance details pending Mercury Invite Recipient.",
+      parseSmsOptIn(input.sms_opt_in)
+    ),
     onboarding_status: "pending",
     w9_received_at: invite?.w9_received_at ?? null,
     w9_storage_path: invite?.w9_storage_path ?? null,

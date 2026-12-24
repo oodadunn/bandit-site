@@ -115,7 +115,7 @@ export default function Footer() {
           </p>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors">Terms &amp; Conditions</Link>
+            <Link href="/terms" className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors">Terms of Service</Link>
             <Link href="/sitemap.xml" className="text-xs text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] transition-colors">Sitemap</Link>
           </div>
         </div>

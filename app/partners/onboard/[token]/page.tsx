@@ -2111,8 +2111,8 @@ export default function PartnerOnboardPage() {
             partners@banditwire.com
           </a>
           {' '}or call{' '}
-          <a href="tel:+1234567890" style={{ color: '#39FF14', textDecoration: 'none' }}>
-            (123) 456-7890
+          <a href="tel:+18574226348" style={{ color: '#39FF14', textDecoration: 'none' }}>
+            +1 (857) 422-6348
           </a>
         </div>
 
