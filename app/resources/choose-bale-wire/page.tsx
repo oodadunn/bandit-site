@@ -7,14 +7,14 @@ import { CHOOSE_WIRE_HOWTO_STEPS, chooseWireHowToJsonLd } from "@/lib/jsonld";
 export const metadata: Metadata = {
   title: "How to Choose Bale Wire Gauge and Length",
   description:
-    "Choose baling wire gauge and length for a vertical baler, then tie standard OCC bales with 4–5 strands in one direction only.",
+    "Choose baling wire gauge and length for a vertical baler, then use every tie slot in one direction only.",
   alternates: { canonical: "/resources/choose-bale-wire" },
 };
 
 const FAQS = [
   {
     q: "How many wires does a standard vertical OCC bale use?",
-    a: "Standard vertical OCC bales normally use 4–5 wire strands per bale, always wrapped in one direction only.",
+    a: "Use every tie slot. Vertical OCC bales typically take 3–6 strands depending on the baler and material, often 4–6 on a 60 in vertical and 5–6 on a 72 in vertical, always wrapped in one direction only.",
   },
   {
     q: "What gauge should I use for cardboard?",
@@ -26,7 +26,7 @@ export default function ChooseBaleWirePage() {
   return (
     <GuideShell
       title="How to choose bale wire"
-      description="Match format, gauge, and length to the baler, then tie standard vertical OCC bales with 4–5 strands in one direction only."
+      description="Match format, gauge, and length to the baler, then use every tie slot in one direction only."
       path="/resources/choose-bale-wire"
       faqs={FAQS}
     >

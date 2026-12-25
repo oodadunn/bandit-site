@@ -96,7 +96,7 @@ export default async function WireOrderPage({
               All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH."
-                : "Wire ships via LTL freight. Request a delivered quote with your street address and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay."}
+                : "Wire ships via LTL freight. Request a delivered quote with your street address and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay. Standard LTL liftgates commonly max out around 2,500 lb; dock-less buyers should order bundles or split a full pallet if needed."}
             </p>
           </div>
         </div>

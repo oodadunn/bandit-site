@@ -125,7 +125,7 @@ export const CHOOSE_WIRE_HOWTO_STEPS = [
   "Measure finished bale height and depth. Vertical-tie length = 2 × bale height + 2 × bale depth + 12–18 inches.",
   "Match length to the chamber: standard 60×30 and 72×30 verticals typically use 14 ft ties; extra-deep 72×42 chambers typically need 15–16 ft ties.",
   "Choose gauge from the load: 14 ga for standard OCC, 13 ga for heavy OCC, and 13 ga or 12 ga for plastics, foam, or high-density loads.",
-  "Tie standard vertical OCC bales with 4–5 single-loop strands, wrapping every strand in one direction only.",
+  "Use every tie slot. Vertical OCC bales typically take 3–6 strands depending on the baler and material (often 4–6 on a 60 in vertical and 5–6 on a 72 in vertical), wrapping every strand in one direction only.",
   "Order single-loop wire by the bundle (5-bundle minimum) or full pallet. Horizontal box wire and auto-tie stump/stem wire are available by fast quote.",
 ];
 
@@ -133,7 +133,7 @@ export function chooseWireHowToJsonLd() {
   return howToJsonLd({
     name: "How to choose baling wire gauge and length",
     description:
-      "Match single-loop bale ties to a vertical baler by measuring the bale, choosing gauge, and tying 4–5 strands in one direction only.",
+      "Match single-loop bale ties to a vertical baler by measuring the bale, choosing gauge, and using every tie slot in one direction only.",
     steps: CHOOSE_WIRE_HOWTO_STEPS,
   });
 }

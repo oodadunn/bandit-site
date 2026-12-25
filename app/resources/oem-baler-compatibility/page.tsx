@@ -36,7 +36,7 @@ export default function OemCompatibilityGuidePage() {
   return (
     <GuideShell
       title="OEM baler compatibility"
-      description="Start with the published bale size, then match length and gauge. Standard vertical OCC bales normally use 4–5 strands wrapped in one direction only."
+      description="Start with the published bale size, then match length and gauge. Use every tie slot; typical vertical OCC wraps run 3–6 strands depending on the baler, in one direction only."
       path="/resources/oem-baler-compatibility"
       faqs={FAQS}
       wide

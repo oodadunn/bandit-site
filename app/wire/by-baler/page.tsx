@@ -37,7 +37,7 @@ export default function WireByBalerPage() {
           <p className="badge-green mb-4">Wire by Baler Size</p>
           <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4">Know the baler size? Start here.</h1>
           <p className="text-[var(--text-secondary)] max-w-2xl">
-            Max-Pak 48 in verticals typically use 13–14 ft single-loop ties. 60×30 and 72×30 vertical balers typically use 14 ft ties because length follows bale height and depth. Standard vertical OCC bales normally use 4–5 ties wrapped in one direction only. Extra-deep 72×42 chambers typically use 15–16 ft ties. Confirm gauge against the OEM table and your current bundle label.
+            Max-Pak 48 in verticals typically use 13–14 ft single-loop ties. 60×30 and 72×30 vertical balers typically use 14 ft ties because length follows bale height and depth. Use every tie slot; typical 60 in OCC verticals run 4–6 ties and typical 72 in verticals run 5–6, wrapped in one direction only. Extra-deep 72×42 chambers typically use 15–16 ft ties. Confirm gauge against the OEM table and your current bundle label.
           </p>
         </div>
         <div className="grid md:grid-cols-3 gap-6">

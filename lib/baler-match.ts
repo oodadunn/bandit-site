@@ -31,7 +31,7 @@ export const BALER_SIZES: BalerSizeGuide[] = [
     label: "60×30",
     title: "60×30 vertical baler",
     summary:
-      "Common retail and grocery mill-size vertical. For a standard 48 in high × 30 in deep bale, 14 ft single-loop ties are typical, usually 4–5 ties per bale wrapped in one direction only. Max-Pak 60 in models list the same bale as 30 × 48 × 60 in.",
+      "Common retail and grocery mill-size vertical. For a standard 48 in high × 30 in deep bale, 14 ft single-loop ties are typical. Use every tie slot; typically 4–6 ties per bale depending on the baler, wrapped in one direction only. Max-Pak 60 in models list the same bale as 30 × 48 × 60 in.",
     typicalLengthsFt: [14],
     typicalGauges: [12, 13, 13.5, 14, 14.5],
     notes:

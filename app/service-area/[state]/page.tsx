@@ -56,7 +56,7 @@ const SERVICES = [
   {
     icon: Package,
     title: "Bale Wire Supply",
-    desc: "Auto-tie box wire, single & double loop ties — delivered fast.",
+    desc: "Galvanized single-loop ties, auto-tie box wire, and stump wire — delivered fast.",
     href: "/wire",
   },
 ];
@@ -83,7 +83,7 @@ export default async function StatePage({ params }: { params: Promise<{ state: s
     },
     {
       q: `Can I get bale wire delivered in ${area.state}?`,
-      a: `Yes. We supply auto-tie box wire, single loop, and double loop bale ties with fast regional delivery across ${area.state}, and can bundle wire drops with preventive maintenance visits.`,
+      a: `Yes. We supply galvanized single-loop bale ties, auto-tie box wire, and stump / carrier wire with fast regional delivery across ${area.state}, and can bundle wire drops with preventive maintenance visits.`,
     },
   ];
 

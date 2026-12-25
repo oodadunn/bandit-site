@@ -52,7 +52,7 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
           ? "Max-Pak 48 in verticals make a 30 × 48 × 48 in bale. 13–14 ft single-loop ties are typical, usually 4 ties per bale (4–5 on MP4820-66-7), wrapped in one direction only. Confirm with the baler manual or current bundle label."
           : baler.id === "72x30"
             ? "For a standard 72 × 30 × 48 in bale, 14 ft single-loop ties are typical, usually 5–6 ties per bale wrapped in one direction only. Max-Pak MP7242 uses a 42 in chamber and 15–16 ft ties. Confirm with the baler manual or current bundle label."
-            : `For a standard ${baler.label.replace("×", " × ")} × 48 in bale, 14 ft single-loop ties are typical, usually 4–5 ties per bale wrapped in one direction only. Confirm with the baler manual or current bundle label.`,
+            : `For a standard ${baler.label.replace("×", " × ")} × 48 in bale, 14 ft single-loop ties are typical. Use every tie slot; typically 4–6 ties per bale depending on the baler, wrapped in one direction only. Confirm with the baler manual or current bundle label.`,
     },
   ];
 
@@ -106,7 +106,7 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
             ? `Typical single-loop tie length for a Max-Pak 48 in vertical is 13–14 ft for a 30 × 48 × 48 in bale, with 4 ties per bale wrapped in one direction only.`
             : baler.id === "72x30"
               ? `Typical single-loop tie length for a 72×30 vertical baler is 14 ft for a 48 in high × 30 in deep bale, with 5–6 ties per bale wrapped in one direction only. Max-Pak MP7242 extra-deep chambers use 15–16 ft ties.`
-              : `Typical single-loop tie length for a 60×30 vertical baler is 14 ft for a 48 in high × 30 in deep bale, with 4–5 ties per bale wrapped in one direction only.`}{" "}
+              : `Typical single-loop tie length for a 60×30 vertical baler is 14 ft for a 48 in high × 30 in deep bale. Use every tie slot; typically 4–6 ties per bale depending on the baler, wrapped in one direction only.`}{" "}
           {matches.length} likely matches are listed below.
         </p>
         <OemTablesForBaler size={baler.id} />
