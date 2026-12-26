@@ -17,26 +17,20 @@ export const metadata: Metadata = {
 
 const BALER_CARDS = [
   {
-    href: "/wire/by-baler/60x30",
-    title: "60×30 Vertical",
-    line: "Typical: 14 ft single-loop ties",
+    href: "/wire/by-baler",
+    title: "Vertical Balers",
+    line: "Single-loop bale ties for 48×30, 60×30, and 72×30",
     photo: BANDIT_PHOTOS.baler60x30,
   },
   {
-    href: "/wire/by-baler/72x30",
-    title: "72×30 Vertical",
-    line: "Typical: 14 ft ties, 5–6 strands per bale",
-    photo: BANDIT_PHOTOS.baler72x30,
-  },
-  {
     href: "/wire/stump",
-    title: "Horizontal Auto-Tie & Stump",
-    line: "11–12 ga box or carrier wire",
+    title: "Horizontal Balers",
+    line: "Box wire, stump wire & hi-tensile carrier wire",
     photo: BANDIT_PHOTOS.horizontalAutotie,
   },
   {
     href: "/wire/find-my-wire",
-    title: "Not sure? Find My Wire",
+    title: "Not sure? Find your wire",
     line: "Three guided steps to the right SKU",
     photo: BANDIT_PHOTOS.singleLoopBundle,
   },
@@ -127,13 +121,13 @@ export default function HomePage() {
         <div className="container-site">
           <p className="badge-green mb-3">Shop by baler</p>
           <h2 className="section-heading text-[var(--text-primary)] mb-8">Find the wire that matches the machine</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {BALER_CARDS.map((card) => (
               <Link key={card.href} href={card.href} className="min-w-0 overflow-hidden group">
                 <CoverImage
                   src={card.photo.src}
                   alt={card.photo.alt}
-                  sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
+                  sizes="(min-width: 768px) 30vw, 90vw"
                   className="rounded-xl"
                   imageClassName="object-cover object-center"
                 />

@@ -28,6 +28,19 @@ describe("approved Bandit Wire photography", () => {
     assert.doesNotMatch(home, /from-black\/80/);
   });
 
+  it("shows three homepage shop-by-baler cards", () => {
+    const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+    assert.match(home, /grid-cols-1 md:grid-cols-3/);
+    assert.match(home, /href: "\/wire\/by-baler"/);
+    assert.match(home, /href: "\/wire\/stump"/);
+    assert.match(home, /href: "\/wire\/find-my-wire"/);
+    assert.match(home, /BANDIT_PHOTOS\.baler60x30/);
+    assert.match(home, /BANDIT_PHOTOS\.horizontalAutotie/);
+    assert.match(home, /BANDIT_PHOTOS\.singleLoopBundle/);
+    assert.doesNotMatch(home, /href: "\/wire\/by-baler\/60x30"/);
+    assert.doesNotMatch(home, /href: "\/wire\/by-baler\/72x30"/);
+  });
+
   it("wires the approved dark vertical baler JPEG into the 60x30 slot", () => {
     assert.equal(BANDIT_PHOTOS.baler60x30.src, "/images/bandit/vertical-baler-60x30.jpg");
     assert.equal(
