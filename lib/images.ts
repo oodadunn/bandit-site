@@ -2,16 +2,15 @@
 export const BANDIT_PHOTOS = {
   hero: {
     src: "/images/bandit/hero-baler-wire-editorial.jpg",
-    alt: "Dark forest-green vertical downstroke baler with two pallet-free five-wire OCC cardboard bales in a charcoal warehouse",
+    alt: "Five-wire vertical-baler OCC bale with galvanized single-loop ties in a bright warehouse",
     width: 1280,
     height: 720,
-    aspect: "16/9" as const,
   },
   baler60x30: {
-    src: "/images/bandit/vertical-baler-60x30.png",
-    alt: "Dark gray 60 by 30 inch vertical downstroke baler in a clean warehouse",
-    width: 1152,
-    height: 864,
+    src: "/images/bandit/vertical-baler-60x30.jpg",
+    alt: "Dark forest-green 60 by 30 inch vertical downstroke baler with two pallet-free five-wire OCC cardboard bales in a charcoal warehouse",
+    width: 1280,
+    height: 720,
     aspect: "4/3" as const,
   },
   baler72x30: {

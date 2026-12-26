@@ -11,13 +11,34 @@ function publicFile(src: string) {
 }
 
 describe("approved Bandit Wire photography", () => {
-  it("serves the updated 16:9 homepage hero from the approved JPEG", () => {
+  it("keeps the live homepage hero JPEG, alt text, and light scrim", () => {
     assert.equal(BANDIT_PHOTOS.hero.src, "/images/bandit/hero-baler-wire-editorial.jpg");
+    assert.equal(
+      BANDIT_PHOTOS.hero.alt,
+      "Five-wire vertical-baler OCC bale with galvanized single-loop ties in a bright warehouse"
+    );
     assert.equal(BANDIT_PHOTOS.hero.width, 1280);
     assert.equal(BANDIT_PHOTOS.hero.height, 720);
-    assert.equal(BANDIT_PHOTOS.hero.aspect, "16/9");
     assert.equal(existsSync(publicFile(BANDIT_PHOTOS.hero.src)), true);
-    assert.match(EMAIL_IMAGE_FALLBACK.src, /hero-baler-wire-editorial\.jpg$/);
+    assert.equal(EMAIL_IMAGE_FALLBACK.src, "https://www.banditwire.com/images/bandit/hero-baler-wire-editorial.jpg");
+    assert.equal(EMAIL_IMAGE_FALLBACK.alt, "Bandit Wire bale ties and a wire-tied cardboard bale");
+    const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+    assert.match(home, /via-\[var\(--bg-primary\)\]\/88/);
+    assert.match(home, /object-\[72%_center\]/);
+    assert.doesNotMatch(home, /from-black\/80/);
+  });
+
+  it("wires the approved dark vertical baler JPEG into the 60x30 slot", () => {
+    assert.equal(BANDIT_PHOTOS.baler60x30.src, "/images/bandit/vertical-baler-60x30.jpg");
+    assert.equal(
+      BANDIT_PHOTOS.baler60x30.alt,
+      "Dark forest-green 60 by 30 inch vertical downstroke baler with two pallet-free five-wire OCC cardboard bales in a charcoal warehouse"
+    );
+    assert.equal(BANDIT_PHOTOS.baler60x30.width, 1280);
+    assert.equal(BANDIT_PHOTOS.baler60x30.height, 720);
+    assert.equal(IMAGE_SLOTS["baler-60x30"].src, BANDIT_PHOTOS.baler60x30.src);
+    assert.equal(IMAGE_SLOTS["baler-60x30"].alt, BANDIT_PHOTOS.baler60x30.alt);
+    assert.equal(existsSync(publicFile(BANDIT_PHOTOS.baler60x30.src)), true);
   });
 
   it("wires the approved horizontal auto-tie JPEG into catalog slots", () => {
@@ -48,7 +69,7 @@ describe("approved Bandit Wire photography", () => {
     }
   });
 
-  it("does not leave catalog pages pointing at the retired horizontal PNG", () => {
+  it("does not leave catalog pages pointing at retired baler PNGs", () => {
     const pages = [
       "../app/page.tsx",
       "../app/wire/page.tsx",
@@ -61,6 +82,7 @@ describe("approved Bandit Wire photography", () => {
     for (const page of pages) {
       const source = readFileSync(new URL(page, import.meta.url), "utf8");
       assert.doesNotMatch(source, /horizontal-autotie-baler\.png/);
+      assert.doesNotMatch(source, /vertical-baler-60x30\.png/);
     }
   });
 });

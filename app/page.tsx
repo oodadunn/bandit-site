@@ -79,58 +79,8 @@ export default function HomePage() {
       <JsonLd data={faqJsonLd(SITE_FAQS.slice(0, 6))} />
       <JsonLd data={chooseWireHowToJsonLd()} />
       <section className="relative bg-[var(--bg-primary)] overflow-hidden">
-        <div className="relative hidden lg:block w-full aspect-[16/9]">
-          <Image
-            src={BANDIT_PHOTOS.hero.src}
-            alt={BANDIT_PHOTOS.hero.alt}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
-          <div className="absolute inset-0 z-10 container-site flex items-center">
-            <div className="min-w-0 max-w-[42%]">
-              <p className="badge-green mb-5">Bandit Wire</p>
-              <h1 className="font-display text-[2.75rem] xl:text-5xl text-[#FFFFFF] leading-[0.95] mb-5 text-balance">
-                The right wire. On the floor when you need it.
-              </h1>
-              <p className="text-[#FFFFFF]/85 mb-8 max-w-xl leading-relaxed">
-                Galvanized single-loop bale ties matched to your baler, with quick reorder and recurring delivery.
-              </p>
-              <div className="flex flex-row flex-wrap gap-3">
-                <Link href="/wire/order" className="btn-primary">
-                  {directCheckout ? "Shop single-loop ties" : QUOTE_CTA_LABEL}
-                </Link>
-                <Link
-                  href="/reorder"
-                  className="btn-secondary !border-[#FFFFFF] !text-[#FFFFFF] hover:!bg-[#FFFFFF] hover:!text-[#111111]"
-                >
-                  Quick Reorder
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="lg:hidden">
-          <div className="container-site pt-10 pb-6">
-            <p className="badge-green mb-4">Bandit Wire</p>
-            <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] leading-[0.95] mb-4 text-balance">
-              The right wire. On the floor when you need it.
-            </h1>
-            <p className="text-[var(--text-secondary)] mb-6 max-w-xl leading-relaxed">
-              Galvanized single-loop bale ties matched to your baler, with quick reorder and recurring delivery.
-            </p>
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3">
-              <Link href="/wire/order" className="btn-primary w-full sm:w-auto">
-                {directCheckout ? "Shop single-loop ties" : QUOTE_CTA_LABEL}
-              </Link>
-              <Link href="/reorder" className="btn-secondary w-full sm:w-auto">
-                Quick Reorder
-              </Link>
-            </div>
-          </div>
-          <div className="relative aspect-[16/9] overflow-hidden min-w-0">
+        <div className="relative lg:aspect-[16/9] lg:min-h-[520px] lg:max-h-[760px] w-full">
+          <div className="absolute inset-0 hidden lg:block overflow-hidden">
             <Image
               src={BANDIT_PHOTOS.hero.src}
               alt={BANDIT_PHOTOS.hero.alt}
@@ -138,6 +88,36 @@ export default function HomePage() {
               priority
               sizes="100vw"
               className="object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/88 to-transparent" />
+          </div>
+          <div className="relative z-10 container-site pt-10 pb-6 lg:h-full lg:flex lg:items-center lg:py-0">
+            <div className="min-w-0 lg:max-w-[42%]">
+              <p className="badge-green mb-4 lg:mb-5">Bandit Wire</p>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-5xl text-[var(--text-primary)] leading-[0.95] mb-4 lg:mb-5 text-balance">
+                The right wire. On the floor when you need it.
+              </h1>
+              <p className="text-[var(--text-secondary)] mb-6 lg:mb-8 max-w-xl leading-relaxed">
+                Galvanized single-loop bale ties matched to your baler, with quick reorder and recurring delivery.
+              </p>
+              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+                <Link href="/wire/order" className="btn-primary w-full sm:w-auto">
+                  {directCheckout ? "Shop single-loop ties" : QUOTE_CTA_LABEL}
+                </Link>
+                <Link href="/reorder" className="btn-secondary w-full sm:w-auto bg-white/70">
+                  Quick Reorder
+                </Link>
+              </div>
+            </div>
+          </div>
+          <div className="relative aspect-[16/9] overflow-hidden min-w-0 lg:hidden">
+            <Image
+              src={BANDIT_PHOTOS.hero.src}
+              alt={BANDIT_PHOTOS.hero.alt}
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-[72%_center]"
             />
           </div>
         </div>
@@ -155,6 +135,7 @@ export default function HomePage() {
                   alt={card.photo.alt}
                   sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
                   className="rounded-xl"
+                  imageClassName="object-cover object-center"
                 />
                 <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h3>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>
