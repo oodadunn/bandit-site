@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Copy, Mail, RefreshCw } from "lucide-react";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
-import { VENDOR_APPLY_URL } from "@/lib/vendor-onboarding-shared";
+import {
+  VENDOR_APPLY_URL,
+  isCheckRemittanceMethod,
+  isExceptionVendorPaymentTerms,
+  vendorRemittanceMethodLabel,
+} from "@/lib/vendor-onboarding-shared";
 
 type Vendor = {
   id: string;
@@ -15,6 +20,7 @@ type Vendor = {
   payment_terms: string;
   remit_email: string | null;
   remittance_method: string;
+  remit_mailing_address: string | null;
   lead_time_days: number | null;
   warehouse_zips: string[];
   product_lines: string[];
@@ -142,23 +148,41 @@ export default function VendorsAdminClient() {
                 .join(" · ")}
             </p>
           </div>
-          <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>
-            {vendor.onboarding_status}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {isExceptionVendorPaymentTerms(vendor.payment_terms) ? (
+              <span className="rounded-full bg-amber-500/15 px-2 py-1 text-xs font-semibold text-amber-300">
+                Exception terms — approval required: {vendor.payment_terms}
+              </span>
+            ) : null}
+            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>
+              {vendor.onboarding_status}
+            </span>
+          </div>
         </div>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Remittance email</dt><dd>{vendor.remit_email || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wide text-gray-500">Terms / method</dt><dd>{vendor.payment_terms} · {vendor.remittance_method}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wide text-gray-500">Terms / method</dt><dd>{vendor.payment_terms} · {vendorRemittanceMethodLabel(vendor.remittance_method)}</dd></div>
+          {isCheckRemittanceMethod(vendor.remittance_method) ? (
+            <div className="sm:col-span-2">
+              <dt className="text-xs uppercase tracking-wide text-gray-500">Remittance mailing address</dt>
+              <dd className="whitespace-pre-line">{vendor.remit_mailing_address || "—"}</dd>
+            </div>
+          ) : null}
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Warehouse ZIPs</dt><dd>{vendor.warehouse_zips.join(", ") || "—"}</dd></div>
           <div><dt className="text-xs uppercase tracking-wide text-gray-500">Lead time</dt><dd>{vendor.lead_time_days != null ? `${vendor.lead_time_days} business days` : "—"}</dd></div>
-          <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Product lines</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-xs uppercase tracking-wide text-gray-500">Products & services supplied</dt><dd>{vendor.product_lines.join(", ") || "—"}</dd></div>
         </dl>
+        {vendor.onboarding_status === "pending" ? (
+          <p className="text-xs text-amber-300">
+            Send Mercury Invite Recipient (with W-9 request checked) to {vendor.remit_email || "the AR email"}, then check both boxes once Mercury confirms.
+          </p>
+        ) : null}
         {w9Href ? (
           <a href={w9Href} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#39FF14] underline">
             View uploaded W-9 PDF
           </a>
         ) : (
-          <p className="text-sm text-amber-300">No W-9 PDF uploaded. Vendor may send it through Mercury.</p>
+          <p className="text-sm text-amber-300">W-9 and remittance details arrive through Mercury after Invite Recipient.</p>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
           <label className="flex items-center gap-2 text-sm">
@@ -168,7 +192,7 @@ export default function VendorsAdminClient() {
               disabled={busyId === vendor.id}
               onChange={(e) => void patchVendor(vendor.id, { w9_on_file: e.target.checked })}
             />
-            W-9 on file
+            W-9 on file (Mercury)
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -210,7 +234,7 @@ export default function VendorsAdminClient() {
           )}
         </div>
         {!canApprove ? (
-          <p className="text-xs text-amber-300">Approve Vendor stays locked until both W-9 on file and Mercury remittance ready are checked.</p>
+          <p className="text-xs text-amber-300">Approve Vendor stays locked until both W-9 on file (Mercury) and Mercury remittance ready are checked.</p>
         ) : null}
       </article>
     );
@@ -224,7 +248,7 @@ export default function VendorsAdminClient() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#39FF14]">Purchasing</p>
             <h1 className="mt-1 text-3xl font-black text-white">Vendors</h1>
             <p className="mt-2 max-w-2xl text-sm text-gray-400">
-              Share the setup packet, verify W-9 and Mercury remittance, then approve vendors before emailing a purchase order.
+              Share the setup packet, send Mercury Invite Recipient, verify W-9 and remittance, then approve vendors before emailing a purchase order.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -307,7 +331,15 @@ export default function VendorsAdminClient() {
                       </td>
                       <td className="px-4 py-3">
                         {vendor.payment_terms}
-                        <div className="text-xs text-gray-500">{vendor.remittance_method}</div>
+                        {isExceptionVendorPaymentTerms(vendor.payment_terms) ? (
+                          <div className="mt-1 inline-flex rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+                            Exception terms — approval required: {vendor.payment_terms}
+                          </div>
+                        ) : null}
+                        <div className="text-xs text-gray-500">{vendorRemittanceMethodLabel(vendor.remittance_method)}</div>
+                        {isCheckRemittanceMethod(vendor.remittance_method) && vendor.remit_mailing_address ? (
+                          <div className="mt-1 whitespace-pre-line text-xs text-gray-500">{vendor.remit_mailing_address}</div>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusBadge(vendor.onboarding_status)}`}>

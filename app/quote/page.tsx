@@ -108,7 +108,7 @@ export default async function QuotePage({
             </h1>
             <p className="text-[var(--text-secondary)] mb-6">
               Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
-              Share the street address and whether you have a loading dock or need liftgate delivery.{" "}
+              Share the street address and whether you have a loading dock or need liftgate delivery. Standard LTL liftgates commonly max out around 2,500 lb, so dock-less buyers with a full pallet near that weight should order bundles, split the pallet, or confirm liftgate capacity.{" "}
               {directCheckout
                 ? "Then checkout with card or ACH, or request a delivered quote."
                 : "We confirm the delivered total, including LTL freight, before you pay."}{" "}

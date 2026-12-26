@@ -25,7 +25,7 @@ const BALER_CARDS = [
   {
     href: "/wire/by-baler/72x30",
     title: "72×30 Vertical",
-    line: "Typical: 14 ft ties, 4–5 strands per bale",
+    line: "Typical: 14 ft ties, 5–6 strands per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {
@@ -46,14 +46,14 @@ const TRUST_CHECKOUT = [
   "Nationwide Freight",
   "Card & ACH via Stripe",
   "Tax-Exempt B2B Checkout",
-  "Guaranteed Mill-Spec Wire",
+  "Galvanized Single-Loop Ties",
 ];
 
 const TRUST_QUOTE = [
   "Nationwide LTL Freight",
   "Freight-Included Quotes",
   "Tax-Exempt B2B Orders",
-  "Guaranteed Mill-Spec Wire",
+  "Galvanized Single-Loop Ties",
 ];
 
 const HOME_GUIDES = GUIDES.filter((g) =>

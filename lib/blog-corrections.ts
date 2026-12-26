@@ -8,7 +8,7 @@ Picking the wrong wire gauge or format causes jams, snapped ties, and lost bale 
 
 The baler type determines the wire format.
 
-- Vertical balers usually use single-loop or double-loop bale ties that operators thread by hand.
+- Vertical balers usually use galvanized single-loop bale ties that operators thread by hand. Bandit Wire stocks galvanized single-loop, not double-loop or black annealed hand ties.
 - Horizontal auto-tie balers use continuous box wire or stem/stump/carrier wire.
 - Two-ram balers typically use galvanized hi-tensile stand or stump wire.
 
@@ -18,10 +18,10 @@ A lower gauge number means thicker wire. These are typical published ranges, not
 
 | Baler type | Typical wire | Typical gauge |
 | --- | --- | --- |
-| Vertical manual-tie | Single-loop or double-loop ties | 12–14 ga overall; cardboard often 13–14 ga |
-| Horizontal manual-tie | Single-loop or double-loop ties | 11–13 ga |
+| Vertical manual-tie | Galvanized single-loop ties | 12–14 ga overall; cardboard often 13–14 ga; 14 ga typical for standard OCC |
+| Horizontal manual-tie | Single-loop ties | 11–13 ga |
 | Horizontal auto-tie | Box, stem, or stump wire | 10–12 ga |
-| Two-ram | Galvanized hi-tensile stand/stump wire | 11–12 ga |
+| Two-ram | Stand / carrier / stump wire | 11–12 ga hi-tensile galvanized or 10–11 ga black annealed |
 
 ## Step 3: Finish
 
@@ -29,7 +29,7 @@ Galvanized wire has a zinc coating that resists rust and is common when bales or
 
 ## Step 4: Confirm Length and Wires Per Bale
 
-For most vertical balers, tie length = 2 × bale height + 2 × bale depth + 12–18 inches. A standard 60 × 30 × 48 in or 72 × 30 × 48 in bale typically uses 14 ft ties. Follow the baler manual for wires per bale.
+For most vertical balers, tie length = 2 × bale height + 2 × bale depth + 12–18 inches. A standard 60 × 30 × 48 in or 72 × 30 × 48 in bale typically uses 14 ft ties. Use every tie slot; typical 60 in OCC verticals run 4–6 ties and typical 72 in verticals run 5–6. Follow the baler manual for wires per bale.
 `,
   "how-to-calculate-bale-wire-cost-per-bale": `# How to Calculate Bale Wire Cost Per Bale
 

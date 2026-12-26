@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { convertLeadToAccount } from "@/lib/crm";
 import type { Lead } from "@/lib/supabase";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 // Receives the Become-a-Partner form submission, stores it as a lead
 // with form_type='partner', and auto-converts into the CRM as a
@@ -15,6 +16,7 @@ interface PartnerFormBody {
   states?: string;
   years_experience?: string;
   business_description?: string;
+  sms_opt_in?: unknown;
 }
 
 export async function POST(req: NextRequest) {
@@ -31,14 +33,18 @@ export async function POST(req: NextRequest) {
 
     // Stash the partner-specific fields in issue_description so they're
     // preserved on the lead row and in the resulting Account notes.
-    const details = [
-      `Contact: ${body.contact_name}`,
-      body.states ? `Service states: ${body.states}` : null,
-      body.years_experience ? `Baler experience: ${body.years_experience}` : null,
-      body.business_description ? `\nAbout: ${body.business_description}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const smsOptIn = parseSmsOptIn(body.sms_opt_in);
+    const details = appendSmsOptInToNotes(
+      [
+        `Contact: ${body.contact_name}`,
+        body.states ? `Service states: ${body.states}` : null,
+        body.years_experience ? `Baler experience: ${body.years_experience}` : null,
+        body.business_description ? `\nAbout: ${body.business_description}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      smsOptIn
+    );
 
     // ---------- 1. Insert the lead ----------
     const sb = getSupabaseAdmin();
@@ -88,6 +94,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             form_type: "partner",
             ...body,
+            sms_opt_in: smsOptIn,
             lead_id: leadRow.id,
             account_id: convert?.account_id,
             source: "banditwire.com",

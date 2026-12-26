@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
+import { SMS_PRIVACY_NON_SHARING_CLAUSE } from "@/lib/sms-compliance";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Bandit Wire",
@@ -8,11 +10,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const EFFECTIVE_DATE = "April 4, 2026";
-const COMPANY = "Bandit Wire LLC";
-const WEBSITE = "https://banditwire.com";
-const EMAIL = "orders@banditwire.com";
-const PHONE = "857-422-6348";
+const EFFECTIVE_DATE = "December 24, 2026";
+const COMPANY = BRAND.legalName;
+const WEBSITE = BRAND.siteUrl;
+const EMAIL = BRAND.supportEmail;
+const PHONE = BRAND.phoneDisplayIntl;
 
 export default function PrivacyPage() {
   return (
@@ -32,7 +34,7 @@ export default function PrivacyPage() {
           <div className="mb-8 p-4 bg-[#39FF14]/5 border border-[#39FF14]/20 rounded-xl">
             <p className="text-sm text-[#39FF14] font-semibold mb-1">Summary</p>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Bandit Wire collects information you provide to get you quotes and service. We do <strong>not</strong> sell your personal information or share it with third parties for their marketing purposes. SMS opt-in data is never shared with third parties.
+              Bandit Wire LLC collects information you provide to get you quotes, orders, and support. We do <strong>not</strong> sell your personal information or share it with third parties for their marketing purposes. SMS opt-in data is never shared with third parties or affiliates for marketing or promotional purposes.
             </p>
           </div>
 
@@ -40,7 +42,7 @@ export default function PrivacyPage() {
 
             <Section title="1. Who We Are">
               <p>
-                {COMPANY} (&ldquo;Bandit,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) operates the website at <strong>{WEBSITE}</strong> and provides baler repair, preventive maintenance, equipment sales and leasing, and bale wire supply services in the United States.
+                {COMPANY} (&ldquo;Bandit Wire,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) operates the website at <strong>{WEBSITE}</strong> and supplies baling wire, related products, and customer support in the United States.
               </p>
               <p>
                 This Privacy Policy describes how we collect, use, disclose, and protect personal information we receive from individuals who visit our Site, submit forms, or communicate with us.
@@ -103,28 +105,31 @@ export default function PrivacyPage() {
               </p>
             </Section>
 
-            <Section title="4. SMS / Text Message Communications">
+            <Section title="4. SMS / Mobile Messaging">
               <Subsection title="4.1 Opt-In Consent">
                 <p>
-                  By providing your mobile phone number and submitting a form on our Site (or otherwise expressly opting in), you consent to receive SMS text messages from Bandit Wire at the mobile number provided. Messages may include service updates, appointment reminders, technician dispatch notifications, and responses to your service requests.
+                  Bandit Wire LLC sends SMS text messages only after you expressly opt in, typically by checking the optional SMS consent box on a form that collects your phone number. Providing a phone number or submitting a form does not by itself enroll you in SMS. Consent to receive SMS is not a condition of purchase, quote, vendor onboarding, or any other service.
+                </p>
+                <p>
+                  If you opt in, messages may include quote follow-ups, order confirmations, shipping and delivery updates, vendor and logistics coordination, and customer support. Message frequency varies. Msg &amp; data rates may apply.
                 </p>
               </Subsection>
 
               <Subsection title="4.2 No Sharing of SMS Consent or Data">
                 <p>
-                  <strong>Your SMS opt-in consent and mobile phone number will NOT be shared, sold, rented, or disclosed to any third party or affiliate for marketing or promotional purposes.</strong> This applies regardless of any other data-sharing practices described in this Policy.
+                  <strong>{SMS_PRIVACY_NON_SHARING_CLAUSE}</strong>
                 </p>
               </Subsection>
 
               <Subsection title="4.3 Message Frequency">
                 <p>
-                  Message frequency varies depending on your service activity. You may receive messages related to active service requests, upcoming appointments, or follow-up communications as needed.
+                  Message frequency varies depending on your quotes, orders, deliveries, vendor activity, and support requests.
                 </p>
               </Subsection>
 
               <Subsection title="4.4 Message and Data Rates">
                 <p>
-                  <strong>Message and data rates may apply.</strong> Contact your wireless carrier for information about your plan&apos;s rates.
+                  <strong>Msg &amp; data rates may apply.</strong> Contact your wireless carrier for information about your plan&apos;s rates.
                 </p>
               </Subsection>
 
@@ -139,14 +144,14 @@ export default function PrivacyPage() {
 
               <Subsection title="4.6 Help">
                 <p>
-                  For help with our SMS program, reply <strong>HELP</strong> to any of our messages, or contact us at <strong>{EMAIL}</strong>.
+                  For help with our SMS program, reply <strong>HELP</strong> to any of our messages, or contact us at <strong>{EMAIL}</strong> or <strong>{PHONE}</strong>.
                 </p>
               </Subsection>
             </Section>
 
             <Section title="5. How We Share Your Information">
               <p>
-                We do not sell your personal information. We may share your information only in the following limited circumstances:
+                We do not sell your personal information. We may share your information only in the following limited circumstances. Mobile information, phone numbers, and SMS opt-in consent data are never shared for marketing or promotional purposes, as stated in Section 4.2:
               </p>
               <ul>
                 <li>
@@ -227,8 +232,10 @@ export default function PrivacyPage() {
               <p>If you have questions, concerns, or requests related to this Privacy Policy or your personal information, please contact us:</p>
               <div className="mt-4 p-4 bg-[#111111] border border-[#1F2937] rounded-xl">
                 <p className="text-white font-semibold">{COMPANY}</p>
-                <p>Phone: <a href="tel:+18574226348" className="text-[#39FF14] hover:underline">{PHONE}</a></p>
+                <p>Phone: <a href={`tel:${BRAND.phoneTel}`} className="text-[#39FF14] hover:underline">{PHONE}</a></p>
                 <p>Email: <a href={`mailto:${EMAIL}`} className="text-[#39FF14] hover:underline">{EMAIL}</a></p>
+                <p>Orders: <a href={`mailto:${BRAND.ordersEmail}`} className="text-[#39FF14] hover:underline">{BRAND.ordersEmail}</a></p>
+                <p>Sales: <a href={`mailto:${BRAND.salesEmail}`} className="text-[#39FF14] hover:underline">{BRAND.salesEmail}</a></p>
                 <p>Website: <a href={WEBSITE} className="text-[#39FF14] hover:underline">{WEBSITE}</a></p>
               </div>
             </Section>

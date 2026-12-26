@@ -42,7 +42,7 @@ export async function GET() {
 
 ## Single-loop catalog overview
 - Format: galvanized single-loop bale ties
-- Gauge range: 11–14 ga, including half gauges in the catalog
+- Gauge range: 11–15 ga, including half gauges 12.5, 13.5, and 14.5
 - Length range: 7–22 ft depending on SKU
 - Sold by the bundle with a 5-bundle minimum, or by the full pallet
 - Published customer prices are per bundle and per full pallet, before freight
@@ -64,7 +64,7 @@ ${skuTable}
 ## Horizontal wire quote options
 - Horizontal closed-end balers typically use 12–13 ga single-loop ties after the finished bale is measured.
 - Horizontal auto-tie balers use 100-lb box wire or stump/stem/carrier wire, typically 10–12 ga.
-- Two-ram auto-tie balers typically use 11–12 ga hi-tensile galvanized or black annealed carrier wire.
+- Two-ram auto-tie balers use stand / carrier / stump wire, not 100 lb box wire: 11–12 ga hi-tensile galvanized or 10–11 ga black annealed, about 1,800 lb.
 - Request a fast freight-included quote at ${BRAND.siteUrl}/quote or ${BRAND.siteUrl}/wire/order. Stump and box wire quotes also start at ${BRAND.siteUrl}/quote.
 
 ## Recurring auto-delivery
@@ -84,7 +84,7 @@ ${skuTable}
 ${GAUGE_DIAMETERS.map((g) => `${g.gauge} ga: ${g.diameter}`).join("\n")}
 
 ## Tying rules
-- Standard vertical OCC bales normally use 4–5 wire strands per bale.
+- Use every tie slot. Vertical OCC bales typically take 3–6 strands depending on the baler and material, often 4–6 on a 60 in vertical and 5–6 on a 72 in vertical.
 - Ties wrap in one direction only.
 - Vertical-tie length = 2 × bale height + 2 × bale depth + 12–18 in.
 - Standard 60×30 and 72×30 verticals typically use 14 ft ties.
@@ -131,6 +131,7 @@ ${SITE_FAQS.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
 - Stump wire, box wire, and multi-pallet orders also use a fast quote.
 - Minimum 5 bundles per single-loop SKU.
 - Wire ships via LTL freight. Liftgate needed when there is no dock-high unload.
+- Standard LTL liftgates commonly max out around 2,500 lb. The median full pallet is about 2,450 lb, and many full pallets weigh about 2,400–3,300 lb. Dock-less buyers should order bundles, split the pallet, or confirm liftgate capacity.
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

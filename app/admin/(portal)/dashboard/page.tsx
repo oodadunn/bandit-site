@@ -731,7 +731,7 @@ function AdminDashboardInner() {
       >
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex gap-8">
-            {(["overview", "accounts", "leads", "calls", "traffic", "partners", "surveys"] as const).map((tab) => (
+            {(["overview", "accounts", "leads", "calls", "surveys", "partners", "traffic"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}

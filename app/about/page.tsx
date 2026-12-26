@@ -254,7 +254,7 @@ export default function AboutPage() {
                 { label: "Emergency Response", value: "ASAP", sub: "Technician on-site, not just a callback" },
                 { label: "Baler Makes Serviced", value: "All", sub: "Vertical, horizontal, every major brand" },
                 { label: "States Covered", value: "50", sub: "Nationwide — all 50 states" },
-                { label: "Wire Gauges Stocked", value: "All", sub: "Single loop, double loop, black & galvanized" },
+                { label: "Wire Gauges Stocked", value: "11–15", sub: "Galvanized single-loop, including half gauges" },
               ].map((s) => (
                 <div key={s.label} className="card-dark flex items-center justify-between">
                   <div>

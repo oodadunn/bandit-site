@@ -35,7 +35,7 @@ const STEP1 = [
   {
     id: "72x30" as const,
     title: "Vertical 72×30",
-    line: "Typical: 14 ft ties, 4–5 strands per bale",
+    line: "Typical: 14 ft ties, 5–6 strands per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {
@@ -93,11 +93,11 @@ export default function FindMyWireSelector() {
     }
     if (kind === "60x30") {
       return {
-        gauge: "13 ga for heavy OCC or plastics; 14 ga for standard OCC",
+        gauge: "14 ga for standard OCC; 13 ga for heavy OCC or plastics",
         length: "14 ft single-loop",
-        ties: "4–5 ties per bale, one direction only",
-        sku: "1413GV125",
-        href: "/wire/order?sku=1413GV125&length=14&gauge=13",
+        ties: "Use every tie slot; typically 4–6 ties per bale, one direction only",
+        sku: "1414GV125",
+        href: "/wire/order?sku=1414GV125&length=14&gauge=14",
         quoteHref: null as string | null,
       };
     }

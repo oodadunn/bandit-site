@@ -16,7 +16,7 @@ describe("baler wire presets", () => {
   it("resolves the three common presets to real catalog SKUs", () => {
     assert.deepEqual(
       BALER_WIRE_PRESETS.map((preset) => preset.sku),
-      ["1413GV125", "1412GV125", "1411GV125"]
+      ["1414GV125", "1413GV125", "1412GV125"]
     );
     for (const preset of BALER_WIRE_PRESETS) {
       const product = getWireSku(preset.sku);
@@ -25,6 +25,16 @@ describe("baler wire presets", () => {
       assert.equal(product?.lengthFt, preset.lengthFt);
       assert.equal(product?.tiesPerBundle, 125);
     }
+  });
+
+  it("matches guide gauges: 14 ga standard OCC, 13 ga heavy OCC, 12 ga plastics", () => {
+    const byId = Object.fromEntries(BALER_WIRE_PRESETS.map((preset) => [preset.id, preset]));
+    assert.equal(byId["60x30-standard"]?.gauge, 14);
+    assert.equal(byId["60x30-standard"]?.detail, "14 ga · 14 ft");
+    assert.equal(byId["72x30-heavy"]?.gauge, 13);
+    assert.equal(byId["72x30-heavy"]?.detail, "13 ga · 14 ft");
+    assert.equal(byId["extra-heavy-plastics"]?.gauge, 12);
+    assert.equal(byId["extra-heavy-plastics"]?.detail, "12 ga · 14 ft");
   });
 });
 

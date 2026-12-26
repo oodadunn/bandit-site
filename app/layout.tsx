@@ -58,7 +58,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pathname = (await headers()).get("x-bandit-pathname") || "";
   const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
   const hidePublicChrome =
-    pathname.startsWith("/orders/so") || pathname.startsWith("/vendor-rfq") || pathname.startsWith("/vendors/apply");
+    pathname.startsWith("/orders/so") ||
+    pathname.startsWith("/vendor-rfq") ||
+    pathname.startsWith("/vendors/apply") ||
+    pathname === "/vendor" ||
+    pathname.startsWith("/vendor/login") ||
+    pathname.startsWith("/vendor/callback");
   const hideRetailProvider = pathname.startsWith("/vendor-rfq");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (

@@ -18,8 +18,14 @@ import {
 // ─── WIRE FORMAT COLORS ────────────────────────────────────────────────────────
 const WIRE_COLORS: Record<WireFormat, { bg: string; text: string; border: string }> = {
   "single-loop": { bg: "bg-blue-500/10", text: "text-blue-400", border: "border-blue-500/30" },
-  "double-loop": { bg: "bg-purple-500/10", text: "text-purple-400", border: "border-purple-500/30" },
   "auto-tie-box": { bg: "bg-[#39FF14]/10", text: "text-[#39FF14]", border: "border-[#39FF14]/30" },
+  "stand-carrier": { bg: "bg-purple-500/10", text: "text-purple-400", border: "border-purple-500/30" },
+};
+
+const WIRE_ORDER_HREF: Record<WireFormat, string> = {
+  "single-loop": "/wire/order",
+  "auto-tie-box": "/quote?service=box",
+  "stand-carrier": "/wire/stump",
 };
 
 const TIER_COLORS: Record<string, string> = {
@@ -96,14 +102,16 @@ function BalerCard({ baler }: { baler: Baler }) {
           <p className={`text-xs font-bold uppercase tracking-wider ${wire.text}`}>Wire Compatibility</p>
         </div>
         <p className="text-white font-bold text-sm mb-1">{WIRE_FORMAT_LABELS[baler.wireFormat]}</p>
-        <p className="text-xs text-gray-400 mb-1">{baler.wireGauge} · {baler.wireFinish === "either" ? "Black Annealed or Galvanized" : baler.wireFinish === "black-annealed" ? "Black Annealed" : "Galvanized"}</p>
-        <p className="text-xs text-gray-500 mb-3">{baler.wiresPerBale} wires per bale</p>
+        <p className="text-xs text-gray-400 mb-1">{baler.wireGauge} · {baler.wireFinish === "either" ? "Hi-tensile galvanized or black annealed" : baler.wireFinish === "black-annealed" ? "Black Annealed" : "Galvanized"}</p>
+        {baler.wireLength && <p className="text-xs text-gray-400 mb-1">{baler.wireLength}</p>}
+        <p className={`text-xs text-gray-500 ${baler.wireNote ? "mb-1" : "mb-3"}`}>{baler.wiresPerBale} wires per bale</p>
+        {baler.wireNote && <p className="text-xs text-gray-500 mb-3">{baler.wireNote}</p>}
         <Link
-          href={`/wire#${baler.wireProductAnchor}`}
+          href={WIRE_ORDER_HREF[baler.wireFormat]}
           className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors ${
             baler.wireFormat === "auto-tie-box"
               ? "bg-[#39FF14]/20 text-[#39FF14] hover:bg-[#39FF14]/30"
-              : baler.wireFormat === "double-loop"
+              : baler.wireFormat === "stand-carrier"
               ? "bg-purple-500/20 text-purple-300 hover:bg-purple-500/30"
               : "bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
           }`}
@@ -220,7 +228,7 @@ export default function BalersClient() {
       <div className="mb-10">
         <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4">Find by Wire Type</h2>
         <div className="grid sm:grid-cols-3 gap-4">
-          {(["single-loop", "double-loop", "auto-tie-box"] as WireFormat[]).map((fmt) => {
+          {(["single-loop", "auto-tie-box", "stand-carrier"] as WireFormat[]).map((fmt) => {
             const c = WIRE_COLORS[fmt];
             const count = BALERS.filter((b) => b.wireFormat === fmt).length;
             const isActive = wireFilter === fmt;
@@ -307,7 +315,7 @@ export default function BalersClient() {
             <div>
               <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-1.5">Wire Format</p>
               <div className="flex flex-wrap gap-1.5">
-                {(["all", "single-loop", "double-loop", "auto-tie-box"] as const).map((w) => (
+                {(["all", "single-loop", "auto-tie-box", "stand-carrier"] as const).map((w) => (
                   <button
                     key={w}
                     onClick={() => setWireFilter(w)}
@@ -317,7 +325,7 @@ export default function BalersClient() {
                         : "bg-white/5 text-gray-400 border-white/10 hover:text-white hover:border-white/20"
                     }`}
                   >
-                    {w === "all" ? "All Formats" : WIRE_FORMAT_LABELS[w].split(" ").slice(0, 2).join(" ")}
+                    {w === "all" ? "All Formats" : WIRE_FORMAT_LABELS[w]}
                   </button>
                 ))}
               </div>

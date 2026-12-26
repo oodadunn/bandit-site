@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const FAQS = [
   { q: "What is the difference between 13 gauge and 14 gauge bale ties?", a: "13 gauge is thicker than 14 gauge. Lower gauge numbers mean thicker wire. Diameter for 13 ga steel wire is 0.0915 in; 14 ga is 0.0800 in." },
-  { q: "What is a half-gauge bale tie?", a: "A half gauge sits between two whole gauges. 12.5 ga is around 0.098 in. Bandit Wire lists 12.5, 13.5, and 14.5 ga SKUs in the catalog." },
+  { q: "What is a half-gauge bale tie?", a: "A half gauge sits between two whole gauges. Steel wire gauge diameters are 0.099 in for 12.5 ga, 0.086 in for 13.5 ga, and 0.076 in for 14.5 ga. Bandit Wire lists 12.5, 13.5, and 14.5 ga SKUs in the catalog." },
 ];
 
 export default function GaugeChartPage() {

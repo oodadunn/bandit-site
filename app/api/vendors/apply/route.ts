@@ -4,7 +4,6 @@ import {
   parseProductLines,
   parseWarehouseZips,
   submitVendorSetupPacket,
-  W9_MAX_BYTES,
 } from "@/lib/vendor-onboarding";
 import { confirmVendorPacketReceipt, notifyAdminOfVendorPacket } from "@/lib/vendor-onboarding-emails";
 
@@ -42,19 +41,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const form = await request.formData();
-    const file = form.get("w9");
-    let w9File: { filename: string; bytes: Buffer; contentType: string } | null = null;
-    if (file instanceof File && file.size > 0) {
-      if (file.size > W9_MAX_BYTES) {
-        return NextResponse.json({ ok: false, error: "W-9 PDF must be 10MB or smaller." }, { status: 400 });
-      }
-      w9File = {
-        filename: file.name || "w9.pdf",
-        bytes: Buffer.from(await file.arrayBuffer()),
-        contentType: file.type || "application/pdf",
-      };
-    }
-
     const vendor = await submitVendorSetupPacket({
       token: String(form.get("token") || "") || null,
       legal_name: String(form.get("legal_name") || ""),
@@ -63,13 +49,12 @@ export async function POST(request: NextRequest) {
       email: String(form.get("email") || ""),
       phone: String(form.get("phone") || ""),
       remit_email: String(form.get("remit_email") || ""),
-      payment_terms: String(form.get("payment_terms") || "Net 15"),
-      remittance_method: String(form.get("remittance_method") || "ACH via Mercury"),
+      payment_terms: String(form.get("payment_terms") || "Net 45"),
+      remittance_method: String(form.get("remittance_method") || "ACH"),
       warehouse_zips: parseWarehouseZips(String(form.get("warehouse_zips") || "")),
       lead_time_days: Number(form.get("lead_time_days") || 0),
       product_lines: parseProductLines(form.getAll("product_lines").map(String)),
-      w9_via_mercury: String(form.get("w9_via_mercury") || "") === "true",
-      w9_file: w9File,
+      sms_opt_in: String(form.get("sms_opt_in") || ""),
     });
 
     await Promise.all([

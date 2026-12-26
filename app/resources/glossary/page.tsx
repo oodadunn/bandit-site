@@ -14,7 +14,7 @@ const TERMS = [
   ["Box wire", "Continuous wire packed in a box for automatic tying."],
   ["Stem / stump / carrier / stand wire", "Continuous wire on a carrier or stand, used on auto-tie and two-ram machines."],
   ["Gauge", "Wire thickness. A lower gauge number is thicker wire."],
-  ["Half gauge", "A size between two whole gauges, such as 12.5 ga."],
+  ["Half gauge", "A size between two whole gauges. Steel wire gauge diameters are 0.099 in for 12.5 ga, 0.086 in for 13.5 ga, and 0.076 in for 14.5 ga."],
   ["Tensile strength", "Steel strength measured in psi."],
   ["Break / load strength", "Force in pounds required to break the wire."],
   ["Elongation", "How far the wire stretches before breaking."],

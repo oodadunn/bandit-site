@@ -74,7 +74,8 @@ describe("pre-test order-to-cash improvements", () => {
   it("brands the vendor PO email and PDF and includes a tracking CTA", async () => {
     assert.match(PO_NOTIFY, /Submit tracking/);
     assert.match(PO_NOTIFY, /vendor-tracking|ensureVendorTrackingToken/);
-    assert.match(PO_PDF, /bandit-circle\.png|SALES_ORDER_LOGO_FILE/);
+    assert.match(PO_PDF, /embedBanditPdfLogo/);
+    assert.doesNotMatch(PO_PDF, /readFile|SALES_ORDER_LOGO_FILE|process\.cwd/);
     assert.match(PO_PDF, /857-422-6348|BRAND\.phoneDisplay/);
     const created = await createPurchaseOrder({
       items: [{ sku: "1414GV250", quantity: 10 }],

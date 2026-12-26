@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 };
 
 const FAQS = [
-  { q: "What gauge baling wire do vertical balers use?", a: "Most vertical balers typically use 12–14 ga single-loop or double-loop ties. Cardboard is often 13–14 ga. Follow the OEM specification." },
-  { q: "What wire does a horizontal auto-tie baler use?", a: "Horizontal auto-tie balers typically use 10–12 ga continuous box or stump/stem wire. Two-ram balers often use 11–12 ga galvanized hi-tensile stand wire." },
+  { q: "What gauge baling wire do vertical balers use?", a: "Most vertical balers typically use 12–14 ga galvanized single-loop ties. Cardboard is often 13–14 ga, with 14 ga typical for standard OCC. Follow the OEM specification." },
+  { q: "What wire does a horizontal auto-tie baler use?", a: "Single-ram horizontal auto-tie balers typically use 10–12 ga continuous box or stump/stem wire. Two-ram balers use stand, carrier, or stump wire: 11–12 ga hi-tensile galvanized or 10–11 ga black annealed." },
 ];
 
 export default function WireByBalerTypePage() {

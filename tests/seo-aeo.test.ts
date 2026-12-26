@@ -126,11 +126,14 @@ describe("JSON-LD helpers", () => {
     assert.doesNotMatch(serialized, /\/lb|per pound/i);
   });
 
-  it("describes single-direction 4–5 strand tying in the HowTo", () => {
+  it("describes single-direction tie-slot guidance in the HowTo", () => {
     const howTo = chooseWireHowToJsonLd();
     const serialized = JSON.stringify(howTo);
     assert.equal(howTo["@type"], "HowTo");
-    assert.match(serialized, /4–5/);
+    assert.match(serialized, /every tie slot/i);
+    assert.match(serialized, /3–6/);
+    assert.match(serialized, /5–6/);
     assert.match(serialized, /one direction only/);
+    assert.doesNotMatch(serialized, /4–5 strands/);
   });
 });

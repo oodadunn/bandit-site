@@ -12,6 +12,7 @@ import { getOpsOrder, isOrderOpsDbConfigured, updateOpsOrder, upsertOpsFromQuote
 import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 import { randomUUID } from "crypto";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 export type QuoteItemInput = { productId?: string; sku?: string; quantity?: number };
 
@@ -40,6 +41,7 @@ export type WireQuoteBody = TaxExemptionInput & {
   custom_cadence?: string | null;
   customCadence?: string | null;
   items?: QuoteItemInput[];
+  sms_opt_in?: boolean | string | null;
 };
 
 export type WireQuoteSubmitResult =
@@ -199,7 +201,8 @@ export async function submitWireQuote(
   const city = (body.delivery_city || "").trim();
   const state = (body.delivery_state || "").trim();
   const receiving = parseReceivingAccess(body.receiving_access || body.receiving || body.dock_or_liftgate);
-  const notes = (body.customer_notes || body.notes || "").trim();
+  const smsOptIn = parseSmsOptIn(body.sms_opt_in);
+  const notes = appendSmsOptInToNotes((body.customer_notes || body.notes || "").trim(), smsOptIn);
   const customCadence = body.custom_cadence || body.customCadence || null;
   const requireFullAddress = options.requireFullAddress ?? false;
   const requireReceiving = options.requireReceiving ?? false;
@@ -372,9 +375,12 @@ export async function submitWireQuote(
       equipment_type: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
       product_type: "Bale wire",
       quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
-      issue_description: appendTaxExemptionToNotes(
-        `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nZIP: ${zip}${receivingNote ? `\n${receivingNote}` : ""}\nFreight: quoted separately${notes ? `\nNotes: ${notes}` : ""}`,
-        taxExemption
+      issue_description: appendSmsOptInToNotes(
+        appendTaxExemptionToNotes(
+          `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nZIP: ${zip}${receivingNote ? `\n${receivingNote}` : ""}\nFreight: quoted separately${notes ? `\nNotes: ${notes}` : ""}`,
+          taxExemption
+        ),
+        smsOptIn
       ),
     })
     .select("id")
@@ -395,6 +401,7 @@ export async function submitWireQuote(
           fulfillment: body.fulfillment ?? "one_time",
           cadence: body.cadence ?? null,
           receiving: receiving,
+          sms_opt_in: smsOptIn,
           source: BRAND.domain,
           items: normalizedItems.map(({ product, quantity, unitPrice }) => ({
             product_id: product.id,
@@ -426,6 +433,7 @@ export async function submitWireQuote(
       `Fulfillment: ${body.fulfillment ?? "one_time"}`,
       body.cadence ? `Cadence: ${body.cadence}${customCadence ? ` (${customCadence})` : ""}` : null,
       notes ? `Notes: ${notes}` : null,
+      `SMS opt-in: ${smsOptIn ? "yes" : "no"}`,
     ],
   });
   try {

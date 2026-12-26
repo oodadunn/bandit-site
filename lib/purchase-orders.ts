@@ -94,6 +94,7 @@ export type VendorRecord = {
   phone: string | null;
   remit_email: string | null;
   remittance_method: string;
+  remit_mailing_address: string | null;
   lead_time_days: number | null;
   warehouse_zips: string[];
   product_lines: string[];
@@ -105,6 +106,7 @@ export type VendorRecord = {
   approved_at: string | null;
   onboarding_token: string | null;
   onboarding_reminder_sent_at: string | null;
+  auth_user_id: string | null;
 };
 
 export function isVendorOnboardingStatus(value: unknown): value is VendorOnboardingStatus {
@@ -123,7 +125,8 @@ export function approvedVendorDefaults(
     dba_name: null,
     phone: null,
     remit_email: null,
-    remittance_method: "ACH via Mercury",
+    remittance_method: "ACH",
+    remit_mailing_address: null,
     lead_time_days: null,
     warehouse_zips: [],
     product_lines: [],
@@ -135,6 +138,7 @@ export function approvedVendorDefaults(
     approved_at: null,
     onboarding_token: null,
     onboarding_reminder_sent_at: null,
+    auth_user_id: null,
     ...partial,
   };
 }
@@ -155,7 +159,8 @@ export function mapVendor(row: Record<string, unknown> | VendorRecord): VendorRe
     dba_name: (row.dba_name as string) ?? null,
     phone: (row.phone as string) ?? null,
     remit_email: (row.remit_email as string) ?? null,
-    remittance_method: String(row.remittance_method ?? "ACH via Mercury"),
+    remittance_method: String(row.remittance_method ?? "ACH"),
+    remit_mailing_address: (row.remit_mailing_address as string) ?? null,
     lead_time_days: row.lead_time_days == null ? null : Number(row.lead_time_days),
     warehouse_zips: Array.isArray(row.warehouse_zips) ? row.warehouse_zips.map(String) : [],
     product_lines: Array.isArray(row.product_lines) ? row.product_lines.map(String) : [],
@@ -168,6 +173,7 @@ export function mapVendor(row: Record<string, unknown> | VendorRecord): VendorRe
     approved_at: (row.approved_at as string) ?? null,
     onboarding_token: (row.onboarding_token as string) ?? null,
     onboarding_reminder_sent_at: (row.onboarding_reminder_sent_at as string) ?? null,
+    auth_user_id: (row.auth_user_id as string) ?? null,
   });
 }
 
@@ -653,6 +659,30 @@ export async function listPurchaseOrders(filters?: {
   return (data ?? []).map((row) => mapOrder(row as Record<string, unknown>));
 }
 
+export function isVendorVisiblePurchaseOrder(order: PurchaseOrderRecord): boolean {
+  return order.status !== "draft" && order.status !== "void";
+}
+
+export async function listPurchaseOrdersForVendor(vendorId: string): Promise<PurchaseOrderRecord[]> {
+  const trimmed = vendorId.trim();
+  if (!trimmed) return [];
+  const client = db();
+  if (!client) {
+    return memoryDb()
+      .orders.filter((order) => order.vendor_id === trimmed && isVendorVisiblePurchaseOrder(order))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  const { data, error } = await client
+    .from("vendor_purchase_orders")
+    .select("*")
+    .eq("vendor_id", trimmed)
+    .neq("status", "draft")
+    .neq("status", "void")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => mapOrder(row as Record<string, unknown>)).filter(isVendorVisiblePurchaseOrder);
+}
+
 async function insertPurchaseOrder(record: PurchaseOrderRecord): Promise<PurchaseOrderRecord> {
   const client = db();
   if (!client) {
@@ -1088,4 +1118,31 @@ export function summarizePurchaseOrders(orders: PurchaseOrderRecord[], now = new
     scheduledCount,
     paidMtdCents,
   };
+}
+
+export type PurchaseOrderNavRow = {
+  status: string | null;
+};
+
+/** Lightweight PO rows for admin nav badges. */
+export async function listPurchaseOrderNavRows(): Promise<PurchaseOrderNavRow[]> {
+  const client = db();
+  if (!client) {
+    return memoryDb().orders.map((order) => ({ status: order.status }));
+  }
+  const { data, error } = await client.from("vendor_purchase_orders").select("status");
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    status: row.status == null ? null : String(row.status),
+  }));
+}
+
+export type VendorNavRow = {
+  onboarding_status: string | null;
+};
+
+/** Lightweight vendor rows for admin nav badges. */
+export async function listVendorNavRows(): Promise<VendorNavRow[]> {
+  const vendors = await listAllVendors();
+  return vendors.map((vendor) => ({ onboarding_status: vendor.onboarding_status }));
 }

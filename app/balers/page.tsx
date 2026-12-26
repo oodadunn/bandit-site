@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "baler database", "baler wire guide", "baler compatibility", "Harmony baler wire",
     "Harris baler specs", "International Baler wire", "baler repair nationwide",
     "vertical baler wire", "horizontal baler wire", "auto-tie box wire", "single loop bale ties",
-    "double loop bale ties",     "baler maintenance", "baler specs guide",
+    "stand carrier stump wire", "baler maintenance", "baler specs guide",
   ],
   alternates: { canonical: "/balers" },
 };

@@ -17,20 +17,28 @@ import {
   type VendorRecord,
 } from "@/lib/purchase-orders";
 import {
+  VENDOR_DEFAULT_PAYMENT_TERMS,
+  VENDOR_LEGACY_ACH_REMITTANCE,
+  VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHODS,
-  W9_MAX_BYTES,
+  normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
+import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
 
 export const VENDOR_DOCUMENTS_BUCKET = "vendor-documents";
 export {
   VENDOR_APPLY_PATH,
   VENDOR_APPLY_URL,
+  VENDOR_DEFAULT_PAYMENT_TERMS,
+  VENDOR_OTHER_PAYMENT_TERMS,
   VENDOR_PAYMENT_TERMS,
   VENDOR_PRODUCT_LINES,
   VENDOR_REMITTANCE_METHODS,
   W9_MAX_BYTES,
+  isExceptionVendorPaymentTerms,
   vendorApplyUrl,
+  vendorRemittanceMethodLabel,
 } from "@/lib/vendor-onboarding-shared";
 
 export type VendorApplyInput = {
@@ -46,8 +54,7 @@ export type VendorApplyInput = {
   warehouse_zips: string[];
   lead_time_days: number;
   product_lines: string[];
-  w9_via_mercury: boolean;
-  w9_file?: { filename: string; bytes: Buffer; contentType: string } | null;
+  sms_opt_in?: unknown;
 };
 
 export type VendorApprovalGate = {
@@ -134,6 +141,12 @@ export function parseWarehouseZips(value: unknown): string[] {
   );
 }
 
+function isAcceptedRemittanceMethod(value: string): boolean {
+  return (
+    (VENDOR_REMITTANCE_METHODS as readonly string[]).includes(value) || value === VENDOR_LEGACY_ACH_REMITTANCE
+  );
+}
+
 export function parseProductLines(value: unknown): string[] {
   const list = Array.isArray(value) ? value : String(value ?? "").split(",");
   return Array.from(
@@ -151,23 +164,20 @@ export function validateVendorApplyInput(input: VendorApplyInput): string | null
   if (!isEmail(cleanEmail(input.email))) return "A valid primary contact email is required.";
   if (!cleanText(input.phone, 40)) return "Primary contact phone is required.";
   if (!isEmail(cleanEmail(input.remit_email))) return "A valid accounts receivable / remittance email is required.";
-  if (!cleanText(input.payment_terms, 40)) return "Payment terms are required.";
-  if (!(VENDOR_REMITTANCE_METHODS as readonly string[]).includes(input.remittance_method)) {
-    return "Choose ACH via Mercury or Check as the remittance method.";
+  const paymentTerms = cleanText(input.payment_terms, 80);
+  if (!paymentTerms) return "Payment terms are required.";
+  if (paymentTerms === VENDOR_OTHER_PAYMENT_TERMS) {
+    return "Enter the requested payment terms. Non-standard terms require approval before onboarding is finalized.";
+  }
+  const remittanceMethod = String(input.remittance_method ?? "").trim();
+  if (!isAcceptedRemittanceMethod(remittanceMethod)) {
+    return "Choose ACH (Direct Deposit) or Check as the remittance method.";
   }
   if (!parseWarehouseZips(input.warehouse_zips).length) return "Add at least one ship-from warehouse ZIP code.";
   if (!Number.isFinite(input.lead_time_days) || input.lead_time_days < 0 || input.lead_time_days > 90) {
     return "Lead time must be a number of business days between 0 and 90.";
   }
-  if (!parseProductLines(input.product_lines).length) return "Select at least one wire product line.";
-  if (!input.w9_via_mercury && !input.w9_file) {
-    return "Upload a W-9 PDF or confirm you will upload it directly via Mercury.";
-  }
-  if (input.w9_file) {
-    if (input.w9_file.bytes.byteLength > W9_MAX_BYTES) return "W-9 PDF must be 10MB or smaller.";
-    const pdf = input.w9_file.contentType === "application/pdf" || input.w9_file.filename.toLowerCase().endsWith(".pdf");
-    if (!pdf) return "W-9 upload must be a PDF.";
-  }
+  if (!parseProductLines(input.product_lines).length) return "Select at least one product or service.";
   return null;
 }
 
@@ -188,6 +198,10 @@ export async function loadVendorInvite(token: string | null | undefined): Promis
   return findVendorByToken(token);
 }
 
+export async function saveVendorAuthUserId(vendor: VendorRecord, authUserId: string): Promise<VendorRecord> {
+  return persistVendor({ ...vendor, auth_user_id: authUserId }, vendor.id);
+}
+
 async function persistVendor(record: VendorRecord, existingId?: string | null): Promise<VendorRecord> {
   const client = purchaseOrderDb();
   const payload = {
@@ -201,6 +215,7 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
     phone: record.phone,
     remit_email: record.remit_email,
     remittance_method: record.remittance_method,
+    remit_mailing_address: record.remit_mailing_address,
     lead_time_days: record.lead_time_days,
     warehouse_zips: record.warehouse_zips,
     product_lines: record.product_lines,
@@ -212,6 +227,7 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
     approved_at: record.approved_at,
     onboarding_token: record.onboarding_token,
     onboarding_reminder_sent_at: record.onboarding_reminder_sent_at,
+    auth_user_id: record.auth_user_id,
     updated_at: new Date().toISOString(),
   };
   if (!client) {
@@ -233,21 +249,6 @@ async function persistVendor(record: VendorRecord, existingId?: string | null): 
     .single();
   if (error) throw error;
   return mapVendor(data as Record<string, unknown>);
-}
-
-async function storeW9Pdf(vendorId: string, file: { filename: string; bytes: Buffer }): Promise<string> {
-  const path = `${vendorId}/w9-${Date.now()}.pdf`;
-  if (!isPurchaseOrderDbConfigured()) {
-    w9Memory().set(path, file.bytes);
-    return path;
-  }
-  const sb = getSupabaseAdmin();
-  const { error } = await sb.storage.from(VENDOR_DOCUMENTS_BUCKET).upload(path, file.bytes, {
-    contentType: "application/pdf",
-    upsert: true,
-  });
-  if (error) throw new Error(error.message || "Unable to store the W-9 PDF.");
-  return path;
 }
 
 export async function downloadVendorW9(vendor: VendorRecord): Promise<{ bytes: Buffer; filename: string } | null> {
@@ -282,12 +283,6 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
   const invite = input.token ? await findVendorByToken(input.token) : null;
   const now = new Date().toISOString();
   const id = invite?.id ?? randomUUID();
-  let w9Path = invite?.w9_storage_path ?? null;
-  let w9ReceivedAt = invite?.w9_received_at ?? null;
-  if (input.w9_file) {
-    w9Path = await storeW9Pdf(id, input.w9_file);
-    w9ReceivedAt = now;
-  }
 
   const record = approvedVendorDefaults({
     id,
@@ -297,24 +292,36 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     contact_name: cleanText(input.contact_name, 120),
     phone: cleanText(input.phone, 40),
     remit_email: cleanEmail(input.remit_email),
-    payment_terms: cleanText(input.payment_terms, 40),
-    remittance_method: input.remittance_method,
+    payment_terms: cleanText(input.payment_terms, 80),
+    remittance_method: normalizeRemittanceMethod(input.remittance_method),
+    remit_mailing_address: invite?.remit_mailing_address ?? null,
     warehouse_zips: parseWarehouseZips(input.warehouse_zips),
     lead_time_days: Math.round(input.lead_time_days),
     product_lines: parseProductLines(input.product_lines),
     active: true,
-    notes: input.w9_via_mercury && !input.w9_file ? "Vendor will upload W-9 directly via Mercury." : invite?.notes ?? null,
+    notes: appendSmsOptInToNotes(
+      invite?.notes ?? "W-9 and remittance details pending Mercury Invite Recipient.",
+      parseSmsOptIn(input.sms_opt_in)
+    ),
     onboarding_status: "pending",
-    w9_received_at: w9ReceivedAt,
-    w9_storage_path: w9Path,
+    w9_received_at: invite?.w9_received_at ?? null,
+    w9_storage_path: invite?.w9_storage_path ?? null,
     mercury_remittance_verified_at: invite?.mercury_remittance_verified_at ?? null,
     onboarding_submitted_at: now,
     approved_at: null,
     onboarding_token: invite?.onboarding_token ?? input.token ?? randomBytes(18).toString("hex"),
     onboarding_reminder_sent_at: invite?.onboarding_reminder_sent_at ?? null,
+    auth_user_id: invite?.auth_user_id ?? null,
   });
 
-  return persistVendor(record, invite?.id ?? null);
+  const saved = await persistVendor(record, invite?.id ?? null);
+  try {
+    const { ensureVendorPortalAccount } = await import("@/lib/vendor-portal-auth");
+    return await ensureVendorPortalAccount(saved);
+  } catch (error) {
+    console.error("vendor portal account create failed", error);
+    return saved;
+  }
 }
 
 export async function createVendorInvite(input: {
@@ -330,6 +337,8 @@ export async function createVendorInvite(input: {
     name: cleanText(input.name, 180) || email,
     email,
     contact_name: cleanText(input.contact_name, 120) || null,
+    payment_terms: VENDOR_DEFAULT_PAYMENT_TERMS,
+    remittance_method: "ACH",
     active: true,
     onboarding_status: "pending",
     onboarding_token: token,
@@ -352,6 +361,7 @@ export async function updateVendorOnboarding(
     payment_terms?: string;
     remit_email?: string | null;
     remittance_method?: string;
+    remit_mailing_address?: string | null;
     notes?: string | null;
     active?: boolean;
   }
@@ -366,7 +376,11 @@ export async function updateVendorOnboarding(
     contact_name: patch.contact_name === undefined ? existing.contact_name : patch.contact_name,
     payment_terms: patch.payment_terms?.trim() || existing.payment_terms,
     remit_email: patch.remit_email === undefined ? existing.remit_email : patch.remit_email,
-    remittance_method: patch.remittance_method?.trim() || existing.remittance_method,
+    remittance_method: patch.remittance_method?.trim()
+      ? normalizeRemittanceMethod(patch.remittance_method)
+      : existing.remittance_method,
+    remit_mailing_address:
+      patch.remit_mailing_address === undefined ? existing.remit_mailing_address : patch.remit_mailing_address,
     notes: patch.notes === undefined ? existing.notes : patch.notes,
     active: patch.active ?? existing.active,
     w9_received_at:
