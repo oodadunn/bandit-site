@@ -135,6 +135,7 @@ export default function HomePage() {
                   alt={card.photo.alt}
                   sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw"
                   className="rounded-xl"
+                  imageClassName="object-cover object-center"
                 />
                 <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h3>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>

@@ -286,8 +286,27 @@ export default function FindMyWireSelector() {
       {step === 3 && recommendation && (
         <div className="grid lg:grid-cols-2 gap-8 items-start min-w-0">
           <CoverImage
-            src={recommendation.sku ? BANDIT_PHOTOS.singleLoopBundle.src : BANDIT_PHOTOS.palletShipping.src}
-            alt={recommendation.sku ? BANDIT_PHOTOS.singleLoopBundle.alt : BANDIT_PHOTOS.palletShipping.alt}
+            src={
+              kind === "horizontal" && horizontalKind === "auto-tie"
+                ? BANDIT_PHOTOS.horizontalAutotie.src
+                : recommendation.sku
+                  ? BANDIT_PHOTOS.singleLoopBundle.src
+                  : BANDIT_PHOTOS.palletShipping.src
+            }
+            alt={
+              kind === "horizontal" && horizontalKind === "auto-tie"
+                ? BANDIT_PHOTOS.horizontalAutotie.alt
+                : recommendation.sku
+                  ? BANDIT_PHOTOS.singleLoopBundle.alt
+                  : BANDIT_PHOTOS.palletShipping.alt
+            }
+            aspect={
+              kind === "horizontal" && horizontalKind === "auto-tie"
+                ? BANDIT_PHOTOS.horizontalAutotie.aspect
+                : recommendation.sku
+                  ? BANDIT_PHOTOS.singleLoopBundle.aspect
+                  : BANDIT_PHOTOS.palletShipping.aspect
+            }
             sizes="(min-width: 1024px) 40vw, 90vw"
             className="rounded-xl"
           />
