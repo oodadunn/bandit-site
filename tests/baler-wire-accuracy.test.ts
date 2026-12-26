@@ -111,11 +111,14 @@ describe("site-wide strand counts, mill-spec claims, and liftgate limits", () =>
   it("uses 5–6 strands on 72×30 cards and drops the blanket 4–5 OCC claim", () => {
     const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
     const finder = readFileSync(new URL("../components/FindMyWireSelector.tsx", import.meta.url), "utf8");
+    const byBaler = readFileSync(new URL("../app/wire/by-baler/page.tsx", import.meta.url), "utf8");
+    const sizePage = readFileSync(new URL("../app/wire/by-baler/[size]/page.tsx", import.meta.url), "utf8");
     const choose = readFileSync(new URL("../app/resources/choose-bale-wire/page.tsx", import.meta.url), "utf8");
     const llms = readFileSync(new URL("../app/llms.txt/route.ts", import.meta.url), "utf8");
     const full = readFileSync(new URL("../app/llms-full.txt/route.ts", import.meta.url), "utf8");
-    assert.match(home, /5–6 strands per bale/);
     assert.match(finder, /5–6 strands per bale/);
+    assert.match(byBaler, /typical 72 in verticals run 5–6/);
+    assert.match(sizePage, /5–6 ties per bale/);
     assert.doesNotMatch(home, /4–5 strands per bale/);
     assert.doesNotMatch(finder, /72×30[\s\S]{0,80}4–5 strands/);
     for (const source of [choose, llms, full]) {

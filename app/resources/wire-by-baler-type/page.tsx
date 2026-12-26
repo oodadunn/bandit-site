@@ -28,7 +28,7 @@ export default function WireByBalerTypePage() {
       faqs={FAQS}
     >
       <JsonLd data={chooseWireHowToJsonLd()} />
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-2 gap-4 items-start">
         <ImageSlot slot="baler-60x30" />
         <ImageSlot slot="horizontal-autotie-stump" />
       </div>
