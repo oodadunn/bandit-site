@@ -205,6 +205,12 @@ export default function VendorsAdminClient() {
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
+          <a
+            href={`/admin/pricing?vendor=${encodeURIComponent(vendor.id)}&upload=1`}
+            className="inline-flex items-center rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white"
+          >
+            Upload price sheet
+          </a>
           <button
             type="button"
             disabled={!canApprove || busyId === vendor.id}
@@ -355,6 +361,12 @@ export default function VendorsAdminClient() {
                           >
                             Re-verify
                           </button>
+                          <a
+                            href={`/admin/pricing?vendor=${encodeURIComponent(vendor.id)}&upload=1`}
+                            className="rounded-md border border-white/15 px-2 py-1 text-xs font-semibold"
+                          >
+                            Upload price sheet
+                          </a>
                           {vendor.w9_storage_path ? (
                             <a
                               href={vendor.w9_signed_url || `/api/admin/vendors/${vendor.id}?w9=1`}

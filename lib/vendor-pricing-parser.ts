@@ -4,6 +4,9 @@
  */
 import { looksLikeRawMime, parseInboundMime } from "./inbound-mime";
 import { WIRE_CATALOG } from "./wire-catalog";
+import { parseGenericPriceSheet } from "./vendor-price-sheet";
+import { parseCsv as parseCsvShared } from "./csv-parse";
+import { parseEffectiveDate as parseEffectiveDateShared } from "./vendor-price-dates";
 import { readXlsxTables } from "./xlsx-lite";
 
 export type SkuCostOverride = {
@@ -22,6 +25,8 @@ export type ParsedVendorRates = {
   effectiveDate: string | null;
   skuOverrides: Record<string, SkuCostOverride>;
   notes: string[];
+  genericRows?: unknown[];
+  layout?: "abp" | "generic" | "unknown";
 };
 
 export type ParsedVendorUnit = {
@@ -43,6 +48,8 @@ function emptyParsed(): ParsedVendorRates {
     effectiveDate: null,
     skuOverrides: {},
     notes: [],
+    genericRows: [],
+    layout: "unknown",
   };
 }
 
@@ -63,56 +70,7 @@ function roundMoney(n: number): number {
 }
 
 export function parseEffectiveDate(text: string): string | null {
-  if (!text) return null;
-  const iso = text.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
-  if (iso) {
-    const y = iso[1];
-    const m = iso[2].padStart(2, "0");
-    const d = iso[3].padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }
-  const us = text.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2}|\d{2})\b/);
-  if (us) {
-    const m = us[1].padStart(2, "0");
-    const d = us[2].padStart(2, "0");
-    const y = us[3].length === 2 ? `20${us[3]}` : us[3];
-    return `${y}-${m}-${d}`;
-  }
-  const named = text.match(
-    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/i
-  );
-  if (named) {
-    const months: Record<string, string> = {
-      jan: "01",
-      january: "01",
-      feb: "02",
-      february: "02",
-      mar: "03",
-      march: "03",
-      apr: "04",
-      april: "04",
-      may: "05",
-      jun: "06",
-      june: "06",
-      jul: "07",
-      july: "07",
-      aug: "08",
-      august: "08",
-      sep: "09",
-      sept: "09",
-      september: "09",
-      oct: "10",
-      october: "10",
-      nov: "11",
-      november: "11",
-      dec: "12",
-      december: "12",
-    };
-    const m = months[named[1].toLowerCase()];
-    const d = named[2].padStart(2, "0");
-    return `${named[3]}-${m}-${d}`;
-  }
-  return null;
+  return parseEffectiveDateShared(text);
 }
 
 function extractLabeledRate(text: string, labels: RegExp[]): number | null {
@@ -168,11 +126,11 @@ export function parseVendorText(text: string): ParsedVendorRates {
   parsed.stumpPerSpool = extractSpoolCost(normalized);
   parsed.boxPer100lb = extractBoxCost(normalized);
 
-  const cwt = normalized.match(/\$?\s*(\d+(?:\.\d+)?)\s*\/\s*cwt\s*(increase|decrease|up|down)?/i)
-    || normalized.match(/\$?\s*(\d+(?:\.\d+)?)\s*(?:dollars?)?\s*per\s*cwt/i);
-  if (cwt?.[1]) {
-    const amount = Number(cwt[1]);
-    const down = /decrease|down/i.test(cwt[2] || cwt[0]);
+  const cwtDelta = normalized.match(/\$?\s*(\d+(?:\.\d+)?)\s*\/\s*cwt\s*(increase|decrease|up|down)/i)
+    || normalized.match(/\$?\s*(\d+(?:\.\d+)?)\s*(?:dollars?)?\s*per\s*cwt\s*(increase|decrease|up|down)/i);
+  if (cwtDelta?.[1]) {
+    const amount = Number(cwtDelta[1]);
+    const down = /decrease|down/i.test(cwtDelta[2] || cwtDelta[0]);
     parsed.cwtIncrease = roundRate((down ? -amount : amount) / 100);
   }
 
@@ -194,41 +152,7 @@ function headerIndex(headers: string[], candidates: string[]): number {
 }
 
 export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let inQuotes = false;
-  const src = text.replace(/^\uFEFF/, "");
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cell.trim());
-      cell = "";
-    } else if (ch === "\n") {
-      row.push(cell.trim());
-      if (row.some((c) => c)) rows.push(row);
-      row = [];
-      cell = "";
-    } else if (ch !== "\r") {
-      cell += ch;
-    }
-  }
-  row.push(cell.trim());
-  if (row.some((c) => c)) rows.push(row);
-  return rows;
+  return parseCsvShared(text);
 }
 
 function looksLikeSku(value: string): boolean {
@@ -389,8 +313,46 @@ export function mergeParsedRates(...parts: ParsedVendorRates[]): ParsedVendorRat
     if (part.effectiveDate) merged.effectiveDate = part.effectiveDate;
     merged.skuOverrides = { ...merged.skuOverrides, ...part.skuOverrides };
     merged.notes.push(...part.notes);
+    if (part.genericRows?.length) merged.genericRows = [...(merged.genericRows ?? []), ...part.genericRows];
+    if (part.layout && part.layout !== "unknown") merged.layout = part.layout;
   }
   return merged;
+}
+
+function applyGenericFallback(parsed: ParsedVendorRates, input: { filename?: string | null; content?: Buffer; csvText?: string }): ParsedVendorRates {
+  if (Object.keys(parsed.skuOverrides).length > 0) {
+    parsed.layout = parsed.layout === "unknown" || !parsed.layout ? "abp" : parsed.layout;
+    return parsed;
+  }
+  try {
+    const generic = parseGenericPriceSheet({
+      filename: input.filename,
+      content: input.content,
+      csvText: input.csvText,
+    });
+    if (!generic.rows.length) return parsed;
+    parsed.genericRows = generic.rows;
+    parsed.layout = generic.layout;
+    parsed.notes.push(...generic.footnotes);
+    if (!parsed.effectiveDate && generic.effectiveDate) parsed.effectiveDate = generic.effectiveDate;
+    // Only copy explicit catalog SKUs (ABP part numbers). Suggested matches stay review-only.
+    if (generic.layout === "abp") {
+      for (const row of generic.rows) {
+        const sku = row.catalogSku;
+        if (!sku) continue;
+        parsed.skuOverrides[sku] = {
+          ...(row.weightLb != null ? { weightLb: row.weightLb } : {}),
+          ...(row.quantityTier === "full_pallet"
+            ? { fullPalletPriceUsd: row.originalPrice }
+            : { underPalletPriceUsd: row.originalPrice }),
+          ...(row.bundlesPerPallet != null ? { bundlesPerGaylord: row.bundlesPerPallet } : {}),
+        };
+      }
+    }
+  } catch {
+    return parsed;
+  }
+  return parsed;
 }
 
 export type AttachmentInput = {
@@ -441,7 +403,8 @@ export function parseVendorAttachmentUnits(attachment: AttachmentInput): ParsedV
 
   try {
     if (name.endsWith(".csv") || type.includes("csv") || type === "text/plain") {
-      const parsed = parseVendorTable(parseCsv(buf.toString("utf8")));
+      const csvText = buf.toString("utf8");
+      const parsed = applyGenericFallback(parseVendorTable(parseCsv(csvText)), { filename, content: buf, csvText });
       applyPreferredDate(parsed, filename, parsed.effectiveDate);
       return [{ parsed, sourceFilename: filename, spreadsheet: true, parseError: null }];
     }
@@ -449,7 +412,7 @@ export function parseVendorAttachmentUnits(attachment: AttachmentInput): ParsedV
       const tables = readXlsxTables(buf);
       const units: ParsedVendorUnit[] = [];
       const dated = tables.map((table) => {
-        const parsed = parseVendorTable(table.rows);
+        const parsed = applyGenericFallback(parseVendorTable(table.rows), { filename, content: buf });
         applyPreferredDate(parsed, filename, table.name, parsed.effectiveDate);
         return { table, parsed };
       });
@@ -460,7 +423,10 @@ export function parseVendorAttachmentUnits(attachment: AttachmentInput): ParsedV
             parsed: item.parsed,
             sourceFilename: filename ? `${filename} · ${item.table.name}` : item.table.name,
             spreadsheet: true,
-            parseError: Object.keys(item.parsed.skuOverrides).length ? null : `Sheet ${item.table.name} parsed zero SKUs.`,
+            parseError:
+              Object.keys(item.parsed.skuOverrides).length || item.parsed.genericRows?.length
+                ? null
+                : `Sheet ${item.table.name} parsed zero SKUs.`,
           });
         }
         return units;
@@ -472,7 +438,8 @@ export function parseVendorAttachmentUnits(attachment: AttachmentInput): ParsedV
           parsed: merged,
           sourceFilename: filename,
           spreadsheet: true,
-          parseError: Object.keys(merged.skuOverrides).length ? null : "Spreadsheet parsed zero SKUs.",
+          parseError:
+            Object.keys(merged.skuOverrides).length || merged.genericRows?.length ? null : "Spreadsheet parsed zero SKUs.",
         },
       ];
     }
@@ -483,7 +450,7 @@ export function parseVendorAttachmentUnits(attachment: AttachmentInput): ParsedV
     }
     const asText = buf.toString("utf8");
     if (asText.includes(",") && asText.includes("\n")) {
-      const parsed = parseVendorTable(parseCsv(asText));
+      const parsed = applyGenericFallback(parseVendorTable(parseCsv(asText)), { filename, csvText: asText });
       applyPreferredDate(parsed, filename, parsed.effectiveDate);
       return [{ parsed, sourceFilename: filename, spreadsheet: true, parseError: null }];
     }

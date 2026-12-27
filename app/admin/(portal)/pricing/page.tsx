@@ -11,8 +11,14 @@ export const metadata: Metadata = {
 export default async function AdminPricingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ submission?: string; token?: string }>;
+  searchParams: Promise<{ submission?: string; token?: string; vendor?: string; upload?: string }>;
 }) {
   const params = await searchParams;
-  return <AdminPricingClient initialSubmissionId={params.submission ?? null} />;
+  return (
+    <AdminPricingClient
+      initialSubmissionId={params.submission ?? null}
+      initialVendorId={params.vendor ?? null}
+      startUpload={params.upload === "1" || Boolean(params.vendor)}
+    />
+  );
 }
