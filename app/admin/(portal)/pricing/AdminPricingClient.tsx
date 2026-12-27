@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { formatChicagoDateLabel } from "@/lib/chicago-date";
 import type { PublishedRetailSnapshot } from "@/lib/pricing";
 import { comparisonRowsForMargin, DEFAULT_MARGIN } from "@/lib/vendor-pricing-math";
+import VendorCostComparison from "@/components/admin/VendorCostComparison";
+import VendorPriceSheetUploader from "@/components/admin/VendorPriceSheetUploader";
 
 type SkuCostOverride = {
   weightLb?: number;
@@ -40,7 +42,9 @@ type QueueItem = {
     stumpPerSpool: number | null;
     boxPer100lb: number | null;
     skuOverrides?: Record<string, SkuCostOverride>;
+    genericRowCount?: number;
   };
+  publishRetailOnApprove?: boolean;
   comparison: Comparison[];
 };
 type Vendor = { id: string; name: string; contactName: string | null; emails: string[] };
@@ -117,7 +121,15 @@ function SkuComparisonTable({ rows }: { rows: Comparison[] }) {
   );
 }
 
-export default function AdminPricingClient({ initialSubmissionId }: { initialSubmissionId: string | null }) {
+export default function AdminPricingClient({
+  initialSubmissionId,
+  initialVendorId,
+  startUpload,
+}: {
+  initialSubmissionId: string | null;
+  initialVendorId?: string | null;
+  startUpload?: boolean;
+}) {
   const [error, setError] = useState("");
   const [items, setItems] = useState<QueueItem[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -203,6 +215,9 @@ export default function AdminPricingClient({ initialSubmissionId }: { initialSub
           <p className="text-gray-400 mt-2">Review inbound cost updates, set margin, and publish customer bundle and pallet prices.</p>
         </div>
 
+        <VendorPriceSheetUploader initialVendorId={initialVendorId} startOpen={startUpload} />
+        <VendorCostComparison />
+
         {status && (
           <div className="grid gap-4 md:grid-cols-2">
             <section className="card-dark space-y-2">
@@ -287,6 +302,7 @@ export default function AdminPricingClient({ initialSubmissionId }: { initialSub
               : item.comparison;
             const blocked = Boolean(item.approvalBlockedReason);
             const alreadyDecided = item.status !== "pending_approval";
+            const publishRetail = item.publishRetailOnApprove !== false;
             return (
               <article key={item.id} className="card-dark space-y-4">
                 <div className="flex flex-wrap justify-between gap-3">
@@ -335,7 +351,11 @@ export default function AdminPricingClient({ initialSubmissionId }: { initialSub
                       aria-disabled={busyId === item.id || blocked || alreadyDecided}
                       onClick={() => void decide(item.id, "approve")}
                     >
-                      {item.effectiveDate && today && item.effectiveDate > today ? "Approve for Effective Date" : "Approve & Publish"}
+                      {publishRetail
+                        ? item.effectiveDate && today && item.effectiveDate > today
+                          ? "Approve for Effective Date"
+                          : "Approve & Publish"
+                        : "Approve vendor costs"}
                     </button>
                     <button
                       className="rounded-md border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"

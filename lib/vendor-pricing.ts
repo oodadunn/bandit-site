@@ -128,10 +128,11 @@ export function resolveParsedRates(
   const next = { ...parsed, skuOverrides: { ...parsed.skuOverrides } };
   const baseFull = baseline?.fullPalletPerLb ?? currentVendorBaseline().full;
   const baseUnder = baseline?.underPalletPerLb ?? currentVendorBaseline().under;
-  if (next.fullPalletPerLb == null && next.cwtIncrease != null && baseFull != null) {
+  const genericOnly = (next.genericRows?.length ?? 0) > 0 && !Object.keys(next.skuOverrides).length;
+  if (!genericOnly && next.fullPalletPerLb == null && next.cwtIncrease != null && baseFull != null) {
     next.fullPalletPerLb = applyCwtIncrease(baseFull, next.cwtIncrease);
   }
-  if (next.underPalletPerLb == null && next.cwtIncrease != null && baseUnder != null) {
+  if (!genericOnly && next.underPalletPerLb == null && next.cwtIncrease != null && baseUnder != null) {
     next.underPalletPerLb = applyCwtIncrease(baseUnder, next.cwtIncrease);
   }
   if (!next.effectiveDate) next.effectiveDate = todayIso();
@@ -148,7 +149,8 @@ export function validateParsedRates(
   context?: SubmissionNotesMeta
 ): ValidationFlag[] {
   const flags: ValidationFlag[] = [];
-  if (parsed.fullPalletPerLb == null && parsed.underPalletPerLb == null && !Object.keys(parsed.skuOverrides).length) {
+  const genericCount = parsed.genericRows?.length ?? 0;
+  if (parsed.fullPalletPerLb == null && parsed.underPalletPerLb == null && !Object.keys(parsed.skuOverrides).length && genericCount === 0) {
     flags.push({ code: "missing_rates", message: "No full-pallet or under-pallet rate was found.", severity: "error" });
   }
   if (context?.parseError) {
@@ -158,7 +160,7 @@ export function validateParsedRates(
       severity: "error",
     });
   }
-  if (context?.spreadsheetAttached && Object.keys(parsed.skuOverrides).length === 0) {
+  if (context?.spreadsheetAttached && Object.keys(parsed.skuOverrides).length === 0 && genericCount === 0) {
     flags.push({
       code: "zero_skus",
       message: "Zero SKUs parsed from the attached spreadsheet.",
@@ -272,10 +274,11 @@ export function submissionApprovalBlockReason(submission: VendorPriceSubmission)
   }
   const meta = decodeSubmissionNotes(submission.notes);
   const skuCount = Object.keys(submission.parsed_sku_overrides || {}).length;
-  if (meta.spreadsheetAttached && skuCount === 0) {
+  const genericCount = Array.isArray(submission.parsed_line_items) ? submission.parsed_line_items.length : 0;
+  if (meta.spreadsheetAttached && skuCount === 0 && genericCount === 0) {
     return "Zero SKUs were parsed from the attached spreadsheet.";
   }
-  if (submission.parsed_full_pallet_per_lb == null && submission.parsed_under_pallet_per_lb == null && skuCount === 0) {
+  if (submission.parsed_full_pallet_per_lb == null && submission.parsed_under_pallet_per_lb == null && skuCount === 0 && genericCount === 0) {
     return "Parsed vendor costs are missing.";
   }
   if (meta.parseError) {
@@ -367,6 +370,7 @@ export async function createPendingSubmission(input: {
     parsed_stump_per_spool: resolved.stumpPerSpool,
     parsed_box_per_100lb: resolved.boxPer100lb,
     parsed_sku_overrides: resolved.skuOverrides,
+    parsed_line_items: resolved.genericRows ?? [],
     validation_flags: flags,
     status: "pending_approval",
     notes: encodeSubmissionNotes(meta),
@@ -692,6 +696,32 @@ export async function decideSubmission(input: {
     throw new Error(`Cannot approve this submission: ${blocked}`);
   }
 
+  const skuCount = Object.keys(submission.parsed_sku_overrides || {}).length;
+  const genericCount = Array.isArray(submission.parsed_line_items) ? submission.parsed_line_items.length : 0;
+  const canPublishRetail =
+    skuCount > 0 ||
+    ((submission.parsed_full_pallet_per_lb != null || submission.parsed_under_pallet_per_lb != null) && genericCount === 0);
+
+  if (!canPublishRetail && genericCount > 0) {
+    const { saveVendorSkuPrices, ensureVendorByName } = await import("@/lib/vendor-sku-prices-store");
+    const vendor = submission.vendor_id ? await getVendorProfile(submission.vendor_id) : null;
+    const canonical = await ensureVendorByName(vendor?.vendor_name || "Wire vendor", vendor?.contact_name);
+    await saveVendorSkuPrices({
+      vendorId: canonical.id,
+      rows: submission.parsed_line_items as import("@/lib/vendor-price-sheet").NormalizedVendorPriceRow[],
+      mapping: { sheets: [] },
+      sourceFilename: decodeSubmissionNotes(submission.notes).sourceFilename ?? null,
+      sourceKind: submission.source === "email" ? "email" : submission.source === "magic_link" ? "magic_link" : "admin_upload",
+      effectiveDate: submission.effective_date,
+      status: "active",
+    });
+    return updateSubmission(submission.id, {
+      status: "approved",
+      reviewed_by: input.reviewedBy ?? "jason",
+      reviewed_at: new Date().toISOString(),
+    });
+  }
+
   const margin = input.margin ?? DEFAULT_MARGIN;
   const published = computePublishedRetailFromSubmission(submission, margin);
   const effective = submission.effective_date || todayIso();
@@ -752,7 +782,12 @@ export async function adminQueuePayload() {
         stumpPerSpool: submission.parsed_stump_per_spool,
         boxPer100lb: submission.parsed_box_per_100lb,
         skuOverrides: parsed.skuOverrides,
+        genericRowCount: Array.isArray(submission.parsed_line_items) ? submission.parsed_line_items.length : 0,
       },
+      publishRetailOnApprove:
+        Object.keys(parsed.skuOverrides).length > 0 ||
+        submission.parsed_full_pallet_per_lb != null ||
+        submission.parsed_under_pallet_per_lb != null,
       comparison: comparisonRowsForMargin(parsed, DEFAULT_MARGIN),
       createdAt: submission.created_at,
     });

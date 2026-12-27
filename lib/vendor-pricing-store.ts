@@ -32,6 +32,7 @@ export type VendorPriceSubmission = {
   parsed_stump_per_spool: number | null;
   parsed_box_per_100lb: number | null;
   parsed_sku_overrides: Record<string, unknown>;
+  parsed_line_items: unknown[];
   validation_flags: unknown;
   status: SubmissionStatus;
   reviewed_by: string | null;
@@ -114,6 +115,7 @@ function mapSubmission(row: Record<string, unknown>): VendorPriceSubmission {
     parsed_stump_per_spool: asNumber(row.parsed_stump_per_spool),
     parsed_box_per_100lb: asNumber(row.parsed_box_per_100lb),
     parsed_sku_overrides: (row.parsed_sku_overrides as Record<string, unknown>) ?? {},
+    parsed_line_items: Array.isArray(row.parsed_line_items) ? row.parsed_line_items : [],
     validation_flags: row.validation_flags ?? [],
     status: row.status as SubmissionStatus,
     reviewed_by: (row.reviewed_by as string) ?? null,
