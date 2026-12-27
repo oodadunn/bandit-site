@@ -11,6 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 type LineItem = {
   sku: string;
@@ -116,6 +118,7 @@ export default function PurchaseOrdersClient() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [formIssues, setFormIssues] = useState<FieldIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const { confirm, prompt, dialog } = useConfirmDialog();
 
@@ -231,6 +234,18 @@ export default function PurchaseOrdersClient() {
 
   async function createManual(e: React.FormEvent) {
     e.preventDefault();
+    const nextIssues: FieldIssue[] = [];
+    if (!form.sku.trim()) nextIssues.push({ id: "sku", message: "Enter a SKU", targetId: "admin-po-sku" });
+    if (!form.quantity.trim() || !Number.isFinite(Number(form.quantity)) || Number(form.quantity) <= 0) {
+      nextIssues.push({ id: "quantity", message: "Enter a quantity greater than 0", targetId: "admin-po-quantity" });
+    }
+    if (nextIssues.length) {
+      setFormIssues(nextIssues);
+      setError("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setFormIssues([]);
     setError("");
     const res = await fetch("/api/admin/purchase-orders", {
       method: "POST",
@@ -498,7 +513,7 @@ export default function PurchaseOrdersClient() {
 
       {showForm && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
-          <form onSubmit={(e) => void createManual(e)} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto card-dark p-6">
+          <form onSubmit={(e) => void createManual(e)} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto card-dark p-6" noValidate>
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-xl font-black text-white">New manual PO</h2>
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close">
@@ -555,20 +570,30 @@ export default function PurchaseOrdersClient() {
               <label className="text-sm">
                 SKU
                 <input
+                  id="admin-po-sku"
                   value={form.sku}
-                  onChange={(e) => setForm((prev) => ({ ...prev, sku: e.target.value }))}
-                  className="input-field mt-1 text-sm"
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, sku: e.target.value }));
+                    setFormIssues((prev) => prev.filter((issue) => issue.id !== "sku"));
+                  }}
+                  className={fieldControlClass("input-field mt-1 text-sm", formIssues.some((issue) => issue.id === "sku"))}
                   required
                 />
+                <FieldError message={formIssues.find((issue) => issue.id === "sku")?.message} />
               </label>
               <label className="text-sm">
                 Quantity
                 <input
+                  id="admin-po-quantity"
                   value={form.quantity}
-                  onChange={(e) => setForm((prev) => ({ ...prev, quantity: e.target.value }))}
-                  className="input-field mt-1 text-sm"
+                  onChange={(e) => {
+                    setForm((prev) => ({ ...prev, quantity: e.target.value }));
+                    setFormIssues((prev) => prev.filter((issue) => issue.id !== "quantity"));
+                  }}
+                  className={fieldControlClass("input-field mt-1 text-sm", formIssues.some((issue) => issue.id === "quantity"))}
                   required
                 />
+                <FieldError message={formIssues.find((issue) => issue.id === "quantity")?.message} />
               </label>
               <label className="text-sm">
                 Payment terms
@@ -621,6 +646,7 @@ export default function PurchaseOrdersClient() {
                 />
               </label>
             </div>
+            {formIssues.length ? <div className="mt-4"><FormErrorSummary issues={formIssues} /></div> : null}
             <button type="submit" className="mt-5 w-full rounded-lg bg-[#39FF14] py-2.5 text-sm font-bold text-black">
               Create draft PO
             </button>

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 type Mode = "magic" | "password";
 type Step = "collect" | "code";
@@ -22,6 +24,7 @@ export default function AdminLoginClient() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState(params.get("error") === "link" ? "That sign-in link is invalid or expired. Request a new one." : "");
   const [isLoading, setIsLoading] = useState(false);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   useEffect(() => {
     fetch("/api/admin/auth", { credentials: "include" })
@@ -33,6 +36,13 @@ export default function AdminLoginClient() {
 
   async function sendMagic(e: React.FormEvent) {
     e.preventDefault();
+    if (!isValidEmail(email)) {
+      const nextIssues = [{ id: "email", message: "Enter a valid work email", targetId: "admin-login-email" }];
+      setIssues(nextIssues);
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setError("");
     setMessage("");
     setIsLoading(true);
@@ -55,6 +65,15 @@ export default function AdminLoginClient() {
 
   async function sendPassword(e: React.FormEvent) {
     e.preventDefault();
+    const nextIssues: FieldIssue[] = [];
+    if (!isValidEmail(email)) nextIssues.push({ id: "email", message: "Enter a valid work email", targetId: "admin-login-password-email" });
+    if (!password.trim()) nextIssues.push({ id: "password", message: "Enter the admin password", targetId: "admin-login-password" });
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setError("");
     setMessage("");
     setIsLoading(true);
@@ -82,6 +101,13 @@ export default function AdminLoginClient() {
 
   async function verifyCode(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^\d{6}$/.test(code.trim())) {
+      const nextIssues = [{ id: "code", message: "Enter the 6-digit email code", targetId: "admin-login-code" }];
+      setIssues(nextIssues);
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setError("");
     setIsLoading(true);
     try {
@@ -163,15 +189,19 @@ export default function AdminLoginClient() {
         )}
 
         {step === "collect" && mode === "magic" && (
-          <form onSubmit={sendMagic} className="space-y-5">
-            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+          <form onSubmit={sendMagic} className="space-y-5" noValidate>
+            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }} htmlFor="admin-login-email">
               Work email
               <input
+                id="admin-login-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setIssues([]);
+                }}
                 placeholder="Allowlisted admin email"
-                className="mt-2 w-full px-4 py-3 rounded-md border focus:outline-none"
+                className={fieldControlClass("mt-2 w-full px-4 py-3 rounded-md border focus:outline-none", issues.some((issue) => issue.id === "email"))}
                 style={{
                   backgroundColor: "var(--bg-input)",
                   borderColor: "var(--border-input)",
@@ -180,7 +210,9 @@ export default function AdminLoginClient() {
                 required
                 disabled={isLoading}
               />
+              <FieldError message={issues.find((issue) => issue.id === "email")?.message} />
             </label>
+            {issues.length ? <FormErrorSummary issues={issues} /> : null}
             <button
               type="submit"
               disabled={isLoading}
@@ -193,14 +225,18 @@ export default function AdminLoginClient() {
         )}
 
         {step === "collect" && mode === "password" && (
-          <form onSubmit={sendPassword} className="space-y-5">
-            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+          <form onSubmit={sendPassword} className="space-y-5" noValidate>
+            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }} htmlFor="admin-login-password-email">
               Work email
               <input
+                id="admin-login-password-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-2 w-full px-4 py-3 rounded-md border focus:outline-none"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setIssues((prev) => prev.filter((issue) => issue.id !== "email"));
+                }}
+                className={fieldControlClass("mt-2 w-full px-4 py-3 rounded-md border focus:outline-none", issues.some((issue) => issue.id === "email"))}
                 style={{
                   backgroundColor: "var(--bg-input)",
                   borderColor: "var(--border-input)",
@@ -209,14 +245,19 @@ export default function AdminLoginClient() {
                 required
                 disabled={isLoading}
               />
+              <FieldError message={issues.find((issue) => issue.id === "email")?.message} />
             </label>
-            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }} htmlFor="admin-login-password">
               Admin password
               <input
+                id="admin-login-password"
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-2 w-full px-4 py-3 rounded-md border focus:outline-none"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setIssues((prev) => prev.filter((issue) => issue.id !== "password"));
+                }}
+                className={fieldControlClass("mt-2 w-full px-4 py-3 rounded-md border focus:outline-none", issues.some((issue) => issue.id === "password"))}
                 style={{
                   backgroundColor: "var(--bg-input)",
                   borderColor: "var(--border-input)",
@@ -225,7 +266,9 @@ export default function AdminLoginClient() {
                 required
                 disabled={isLoading}
               />
+              <FieldError message={issues.find((issue) => issue.id === "password")?.message} />
             </label>
+            {issues.length ? <FormErrorSummary issues={issues} /> : null}
             <button
               type="submit"
               disabled={isLoading}
@@ -238,16 +281,20 @@ export default function AdminLoginClient() {
         )}
 
         {step === "code" && (
-          <form onSubmit={verifyCode} className="space-y-5">
-            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+          <form onSubmit={verifyCode} className="space-y-5" noValidate>
+            <label className="block text-sm font-semibold" style={{ color: "var(--text-primary)" }} htmlFor="admin-login-code">
               6-digit email code
               <input
+                id="admin-login-code"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  setIssues([]);
+                }}
                 placeholder="123456"
-                className="mt-2 w-full px-4 py-3 rounded-md border focus:outline-none tracking-[0.3em] text-center text-xl"
+                className={fieldControlClass("mt-2 w-full px-4 py-3 rounded-md border focus:outline-none tracking-[0.3em] text-center text-xl", issues.some((issue) => issue.id === "code"))}
                 style={{
                   backgroundColor: "var(--bg-input)",
                   borderColor: "var(--border-input)",
@@ -256,7 +303,9 @@ export default function AdminLoginClient() {
                 required
                 disabled={isLoading}
               />
+              <FieldError message={issues.find((issue) => issue.id === "code")?.message} />
             </label>
+            {issues.length ? <FormErrorSummary issues={issues} /> : null}
             <button
               type="submit"
               disabled={isLoading}

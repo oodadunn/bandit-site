@@ -20,6 +20,7 @@ interface AddressAutofillProps {
   id?: string;
   name?: string;
   autoComplete?: string;
+  invalid?: boolean;
 }
 
 interface Suggestion {
@@ -40,6 +41,7 @@ export default function AddressAutofill({
   id,
   name,
   autoComplete = "street-address",
+  invalid = false,
 }: AddressAutofillProps) {
   const token = getMapboxAccessToken();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -193,7 +195,8 @@ export default function AddressAutofill({
           required={required}
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className={`input-field ${showIcon ? "pl-9" : ""}`}
+          className={`input-field ${showIcon ? "pl-9" : ""} ${invalid ? "input-field-error" : ""}`}
+          aria-invalid={invalid}
           aria-autocomplete={token ? "list" : undefined}
           aria-expanded={token ? open : undefined}
           role={token ? "combobox" : undefined}

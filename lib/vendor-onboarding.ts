@@ -18,10 +18,10 @@ import {
 } from "@/lib/purchase-orders";
 import {
   VENDOR_DEFAULT_PAYMENT_TERMS,
-  VENDOR_LEGACY_ACH_REMITTANCE,
   VENDOR_OTHER_PAYMENT_TERMS,
-  VENDOR_PRODUCT_LINES,
-  VENDOR_REMITTANCE_METHODS,
+  parseProductLines,
+  parseWarehouseZips,
+  vendorApplyFieldIssues,
   normalizeRemittanceMethod,
 } from "@/lib/vendor-onboarding-shared";
 import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
@@ -39,6 +39,8 @@ export {
   isExceptionVendorPaymentTerms,
   vendorApplyUrl,
   vendorRemittanceMethodLabel,
+  parseProductLines,
+  parseWarehouseZips,
 } from "@/lib/vendor-onboarding-shared";
 
 export type VendorApplyInput = {
@@ -51,8 +53,8 @@ export type VendorApplyInput = {
   remit_email: string;
   payment_terms: string;
   remittance_method: string;
-  warehouse_zips: string[];
-  lead_time_days: number;
+  warehouse_zips: string[] | string;
+  lead_time_days: number | string;
   product_lines: string[];
   sms_opt_in?: unknown;
 };
@@ -129,56 +131,23 @@ function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export function parseWarehouseZips(value: unknown): string[] {
-  const raw = Array.isArray(value) ? value.join(",") : String(value ?? "");
-  return Array.from(
-    new Set(
-      raw
-        .split(/[,\s]+/)
-        .map((zip) => zip.trim())
-        .filter((zip) => /^\d{5}(?:-\d{4})?$/.test(zip))
-    )
-  );
-}
-
-function isAcceptedRemittanceMethod(value: string): boolean {
-  return (
-    (VENDOR_REMITTANCE_METHODS as readonly string[]).includes(value) || value === VENDOR_LEGACY_ACH_REMITTANCE
-  );
-}
-
-export function parseProductLines(value: unknown): string[] {
-  const list = Array.isArray(value) ? value : String(value ?? "").split(",");
-  return Array.from(
-    new Set(
-      list
-        .map((item) => cleanText(item, 80))
-        .filter((item) => (VENDOR_PRODUCT_LINES as readonly string[]).includes(item))
-    )
-  );
-}
-
 export function validateVendorApplyInput(input: VendorApplyInput): string | null {
-  if (!cleanText(input.legal_name, 180)) return "Company legal name is required.";
-  if (!cleanText(input.contact_name, 120)) return "Primary contact name is required.";
-  if (!isEmail(cleanEmail(input.email))) return "A valid primary contact email is required.";
-  if (!cleanText(input.phone, 40)) return "Primary contact phone is required.";
-  if (!isEmail(cleanEmail(input.remit_email))) return "A valid accounts receivable / remittance email is required.";
   const paymentTerms = cleanText(input.payment_terms, 80);
-  if (!paymentTerms) return "Payment terms are required.";
-  if (paymentTerms === VENDOR_OTHER_PAYMENT_TERMS) {
-    return "Enter the requested payment terms. Non-standard terms require approval before onboarding is finalized.";
-  }
-  const remittanceMethod = String(input.remittance_method ?? "").trim();
-  if (!isAcceptedRemittanceMethod(remittanceMethod)) {
-    return "Choose ACH (Direct Deposit) or Check as the remittance method.";
-  }
-  if (!parseWarehouseZips(input.warehouse_zips).length) return "Add at least one ship-from warehouse ZIP code.";
-  if (!Number.isFinite(input.lead_time_days) || input.lead_time_days < 0 || input.lead_time_days > 90) {
-    return "Lead time must be a number of business days between 0 and 90.";
-  }
-  if (!parseProductLines(input.product_lines).length) return "Select at least one product or service.";
-  return null;
+  const issues = vendorApplyFieldIssues({
+    legal_name: input.legal_name,
+    contact_name: input.contact_name,
+    email: input.email,
+    phone: input.phone,
+    remit_email: input.remit_email,
+    payment_terms: paymentTerms === VENDOR_OTHER_PAYMENT_TERMS ? VENDOR_OTHER_PAYMENT_TERMS : paymentTerms,
+    requested_payment_terms: paymentTerms === VENDOR_OTHER_PAYMENT_TERMS ? "" : paymentTerms,
+    remittance_method: input.remittance_method,
+    warehouse_zips: input.warehouse_zips,
+    lead_time_days: input.lead_time_days,
+    product_lines: input.product_lines,
+  });
+  if (!issues.length) return null;
+  return issues.map((issue) => issue.message).join(" ");
 }
 
 async function findVendorByToken(token: string): Promise<VendorRecord | null> {
@@ -296,7 +265,7 @@ export async function submitVendorSetupPacket(input: VendorApplyInput): Promise<
     remittance_method: normalizeRemittanceMethod(input.remittance_method),
     remit_mailing_address: invite?.remit_mailing_address ?? null,
     warehouse_zips: parseWarehouseZips(input.warehouse_zips),
-    lead_time_days: Math.round(input.lead_time_days),
+    lead_time_days: Math.round(Number(input.lead_time_days)),
     product_lines: parseProductLines(input.product_lines),
     active: true,
     notes: appendSmsOptInToNotes(

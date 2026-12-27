@@ -68,7 +68,7 @@ export function quoteSubmitIssues(input: {
   if (!company) {
     issues.push({ id: "company", message: "Enter a company name", targetId: "quote-company" });
   }
-  if (!email.includes("@")) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     issues.push({ id: "email", message: "Enter a valid email", targetId: "quote-email" });
   }
   if (input.requireFullAddress && !street) {

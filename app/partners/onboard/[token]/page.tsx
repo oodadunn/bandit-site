@@ -160,6 +160,16 @@ export default function PartnerOnboardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    const firstKey = Object.keys(validationErrors)[0];
+    if (!firstKey) return;
+    const node = document.querySelector('[data-onboard-error="true"]');
+    if (!(node instanceof HTMLElement)) return;
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const field = node.parentElement?.querySelector('input, select, textarea, canvas');
+    if (field instanceof HTMLElement) field.focus({ preventScroll: true });
+  }, [validationErrors]);
+
   // Signature pad ref
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
@@ -686,7 +696,7 @@ export default function PartnerOnboardPage() {
           </span>
         </label>
         {validationErrors.nda_read && (
-          <div style={{ color: '#EF4444', fontSize: '13px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px' }}>
             {validationErrors.nda_read}
           </div>
         )}
@@ -714,7 +724,7 @@ export default function PartnerOnboardPage() {
             }}
           />
           {validationErrors.nda_first && (
-            <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+            <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
               {validationErrors.nda_first}
             </div>
           )}
@@ -740,7 +750,7 @@ export default function PartnerOnboardPage() {
             }}
           />
           {validationErrors.nda_last && (
-            <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+            <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
               {validationErrors.nda_last}
             </div>
           )}
@@ -768,7 +778,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.nda_title && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.nda_title}
           </div>
         )}
@@ -824,7 +834,7 @@ export default function PartnerOnboardPage() {
           Clear
         </button>
         {validationErrors.nda_sig && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '8px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '8px' }}>
             {validationErrors.nda_sig}
           </div>
         )}
@@ -916,7 +926,7 @@ export default function PartnerOnboardPage() {
           </span>
         </label>
         {validationErrors.msa_read && (
-          <div style={{ color: '#EF4444', fontSize: '13px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px' }}>
             {validationErrors.msa_read}
           </div>
         )}
@@ -944,7 +954,7 @@ export default function PartnerOnboardPage() {
             }}
           />
           {validationErrors.msa_first && (
-            <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+            <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
               {validationErrors.msa_first}
             </div>
           )}
@@ -970,7 +980,7 @@ export default function PartnerOnboardPage() {
             }}
           />
           {validationErrors.msa_last && (
-            <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+            <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
               {validationErrors.msa_last}
             </div>
           )}
@@ -998,7 +1008,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.msa_title && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.msa_title}
           </div>
         )}
@@ -1054,7 +1064,7 @@ export default function PartnerOnboardPage() {
           Clear
         </button>
         {validationErrors.msa_sig && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '8px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '8px' }}>
             {validationErrors.msa_sig}
           </div>
         )}
@@ -1119,7 +1129,7 @@ export default function PartnerOnboardPage() {
           Services You Offer
         </h2>
         {validationErrors.services && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '12px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '12px' }}>
             {validationErrors.services}
           </div>
         )}
@@ -1173,7 +1183,7 @@ export default function PartnerOnboardPage() {
               }}
             />
             {validationErrors.general_call_fee && (
-              <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+              <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                 {validationErrors.general_call_fee}
               </div>
             )}
@@ -1200,7 +1210,7 @@ export default function PartnerOnboardPage() {
               }}
             />
             {validationErrors.general_hourly && (
-              <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+              <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                 {validationErrors.general_hourly}
               </div>
             )}
@@ -1227,7 +1237,7 @@ export default function PartnerOnboardPage() {
               }}
             />
             {validationErrors.general_emergency && (
-              <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+              <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                 {validationErrors.general_emergency}
               </div>
             )}
@@ -1255,7 +1265,7 @@ export default function PartnerOnboardPage() {
               }}
             />
             {validationErrors.general_mileage_rate && (
-              <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+              <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                 {validationErrors.general_mileage_rate}
               </div>
             )}
@@ -1282,7 +1292,7 @@ export default function PartnerOnboardPage() {
               }}
             />
             {validationErrors.general_mileage_threshold && (
-              <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+              <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                 {validationErrors.general_mileage_threshold}
               </div>
             )}
@@ -1326,7 +1336,7 @@ export default function PartnerOnboardPage() {
                 }}
               />
               {validationErrors.wire_delivery_ton && (
-                <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+                <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                   {validationErrors.wire_delivery_ton}
                 </div>
               )}
@@ -1353,7 +1363,7 @@ export default function PartnerOnboardPage() {
                 }}
               />
               {validationErrors.wire_delivery_fee && (
-                <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+                <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                   {validationErrors.wire_delivery_fee}
                 </div>
               )}
@@ -1381,7 +1391,7 @@ export default function PartnerOnboardPage() {
                 }}
               />
               {validationErrors.wire_delivery_gauge && (
-                <div style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
+                <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '12px', marginTop: '4px' }}>
                   {validationErrors.wire_delivery_gauge}
                 </div>
               )}
@@ -1395,7 +1405,7 @@ export default function PartnerOnboardPage() {
           Coverage States
         </h2>
         {validationErrors.states && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '12px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '12px' }}>
             {validationErrors.states}
           </div>
         )}
@@ -1629,7 +1639,7 @@ export default function PartnerOnboardPage() {
         )}
 
         {validationErrors.coi_file && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '16px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '16px' }}>
             {validationErrors.coi_file}
           </div>
         )}
@@ -1646,7 +1656,7 @@ export default function PartnerOnboardPage() {
           </span>
         </label>
         {validationErrors.insurance_confirm && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '20px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '20px' }}>
             {validationErrors.insurance_confirm}
           </div>
         )}
@@ -1738,7 +1748,7 @@ export default function PartnerOnboardPage() {
         )}
 
         {validationErrors.w9_file && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '16px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '16px' }}>
             {validationErrors.w9_file}
           </div>
         )}
@@ -1755,7 +1765,7 @@ export default function PartnerOnboardPage() {
           </span>
         </label>
         {validationErrors.w9_confirm && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '20px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '20px' }}>
             {validationErrors.w9_confirm}
           </div>
         )}
@@ -1851,7 +1861,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.bank && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.bank}
           </div>
         )}
@@ -1879,7 +1889,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.routing && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.routing}
           </div>
         )}
@@ -1906,7 +1916,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.account && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.account}
           </div>
         )}
@@ -1963,7 +1973,7 @@ export default function PartnerOnboardPage() {
           }}
         />
         {validationErrors.account_holder && (
-          <div style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
+          <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginTop: '4px' }}>
             {validationErrors.account_holder}
           </div>
         )}
@@ -1995,7 +2005,7 @@ export default function PartnerOnboardPage() {
         </span>
       </label>
       {validationErrors.banking_auth && (
-        <div style={{ color: '#EF4444', fontSize: '13px', marginBottom: '24px' }}>
+        <div data-onboard-error="true" style={{ color: '#EF4444', fontSize: '13px', marginBottom: '24px' }}>
           {validationErrors.banking_auth}
         </div>
       )}

@@ -31,6 +31,8 @@ import { BRAND } from "@/lib/brand";
 import { quoteReferenceFromOrderId, writeQuoteConfirmation } from "@/lib/quote-confirmation";
 import { readLastOrder, writeLastOrder } from "@/lib/last-order";
 import { quoteSubmitHelperText, quoteSubmitIssues } from "@/lib/quote-submit";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue } from "@/lib/form-field-errors";
 import { ActiveLinePrice } from "@/components/RetailPrice";
 import QuantityPresets from "@/components/QuantityPresets";
 import QuantityStepper from "@/components/QuantityStepper";
@@ -116,6 +118,8 @@ export default function WireQuoteBuilder({
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [checkoutAttempted, setCheckoutAttempted] = useState(false);
 
   const selected = useMemo(
     () =>
@@ -134,13 +138,20 @@ export default function WireQuoteBuilder({
   const catalogLines = selected.filter((line) => line.quote);
   const quoteOnlyLines = selected.filter((line) => !line.quote);
   const subtotalCents = catalogLines.reduce((sum, line) => sum + (line.quote?.lineTotalCents ?? 0), 0);
-  const canCheckout = directCheckout && selected.length > 0 && quoteOnlyLines.length === 0;
   const submitIssues = quoteSubmitIssues({
     itemCount: selected.length,
     form,
     requireFullAddress: directCheckout,
   });
-  const submitHelper = quoteSubmitHelperText(submitIssues);
+  const submitHelper = submitAttempted ? quoteSubmitHelperText(submitIssues) : "";
+  const issueMessage = (id: string) =>
+    submitAttempted ? submitIssues.find((issue) => issue.id === id)?.message : undefined;
+  const addressErrors = {
+    street: issueMessage("street"),
+    city: issueMessage("city"),
+    state: issueMessage("state"),
+    zip: issueMessage("zip"),
+  };
 
   function persistLastOrder(nextLines = lines) {
     writeLastOrder({
@@ -277,6 +288,14 @@ export default function WireQuoteBuilder({
   }
 
   async function startCheckout() {
+    setCheckoutAttempted(true);
+    if (selected.length === 0) {
+      setStatus("idle");
+      setMessage("Add at least one wire SKU to your cart to checkout.");
+      const targetId = window.matchMedia("(min-width: 1024px)").matches ? "quote-cart-desktop" : "quote-cart";
+      scrollToFieldIssue({ id: "cart", message: "Add at least one wire SKU to your cart to checkout.", targetId });
+      return;
+    }
     setStatus("checkout");
     setMessage("");
     try {
@@ -316,6 +335,7 @@ export default function WireQuoteBuilder({
       requireFullAddress: directCheckout,
     });
     if (issues.length) {
+      setSubmitAttempted(true);
       setStatus("idle");
       setMessage("");
       const targetId =
@@ -324,9 +344,10 @@ export default function WireQuoteBuilder({
             ? "quote-cart-desktop"
             : "quote-cart"
           : issues[0].targetId;
-      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      scrollToFieldIssue({ ...issues[0], targetId });
       return;
     }
+    setSubmitAttempted(false);
     setStatus("loading");
     try {
       const res = await fetch("/api/quote", {
@@ -403,7 +424,13 @@ export default function WireQuoteBuilder({
   }
 
   const renderCartRail = (id: string) => (
-    <div id={id} className={`card-dark space-y-4 ${selected.length === 0 ? "border border-[#39FF14]" : ""}`}>
+    <div
+      id={id}
+      tabIndex={-1}
+      className={`card-dark space-y-4 ${selected.length === 0 ? "border border-[#39FF14]" : ""} ${
+        submitAttempted && selected.length === 0 ? "border-red-400" : ""
+      }`}
+    >
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-bold text-[var(--text-primary)]">Your order</h3>
         <span className="text-xs text-[var(--text-tertiary)]">
@@ -509,11 +536,13 @@ export default function WireQuoteBuilder({
             <label className="input-label" htmlFor={id}>{label}</label>
             <input
               id={id}
-              className="input-field"
+              className={fieldControlClass("input-field", Boolean(issueMessage(name === "customer_name" ? "name" : name)))}
               type={name === "email" ? "email" : "text"}
               value={form[name as keyof typeof form]}
+              aria-invalid={Boolean(issueMessage(name === "customer_name" ? "name" : name))}
               onChange={(e) => setForm((prev) => ({ ...prev, [name]: e.target.value }))}
             />
+            <FieldError message={issueMessage(name === "customer_name" ? "name" : name)} />
           </div>
         ))}
       </div>
@@ -525,6 +554,7 @@ export default function WireQuoteBuilder({
         stateRequired={directCheckout}
         zipRequired
         zipLabel="Shipping ZIP"
+        errors={addressErrors}
         value={{
           street: form.delivery_address,
           city: form.delivery_city,
@@ -706,15 +736,20 @@ export default function WireQuoteBuilder({
             </div>
           )}
           <p className="text-xs text-gray-400 leading-relaxed">{directCheckout ? FREIGHT_CHECKOUT_NOTE : LTL_FREIGHT_QUOTE_COPY}</p>
-          {canCheckout && (
+          {directCheckout && quoteOnlyLines.length === 0 && (
             <>
               <TaxExemptionFields idPrefix="checkout-tax" value={checkoutTaxExemption} onChange={setCheckoutTaxExemption} />
               <SmsOptInCheckbox id="checkout-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
+              {checkoutAttempted && selected.length === 0 ? (
+                <p className="form-error-summary" role="alert">
+                  Add at least one wire SKU to your cart to checkout.
+                </p>
+              ) : null}
               {status === "error" && <p className="text-sm text-red-400">{message}</p>}
               <button
                 type="button"
                 onClick={startCheckout}
-                disabled={status === "checkout" || selected.length === 0}
+                disabled={status === "checkout"}
                 className="btn-primary w-full justify-center disabled:opacity-60"
               >
                 {status === "checkout" ? "Starting checkout..." : fulfillment === "recurring" ? "Start auto-delivery checkout" : "Checkout with card or ACH"}
@@ -733,11 +768,12 @@ export default function WireQuoteBuilder({
               : "Share the street address, whether you have a loading dock or need liftgate delivery, and your email and company. We quote exact delivered freight so the total is clear before you pay."}
           </p>
           {quoteFields}
-          {submitHelper && (
+          {submitAttempted && submitIssues.length ? <FormErrorSummary issues={submitIssues} /> : null}
+          {submitHelper && !submitIssues.length ? (
             <p className="text-sm text-[#39FF14]" role="status">
               {submitHelper}
             </p>
-          )}
+          ) : null}
           {status === "error" && message && (
             <p className="text-sm text-red-400">{message}</p>
           )}

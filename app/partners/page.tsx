@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import HeroMascot from "@/components/HeroMascot";
 import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 interface PartnerFormState {
   company_name: string;
@@ -40,15 +42,37 @@ export default function PartnersPage() {
   const [smsOptIn, setSmsOptIn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setIssues((prev) => prev.filter((issue) => issue.id !== e.target.name));
   };
+
+  function partnerIssues(): FieldIssue[] {
+    const next: FieldIssue[] = [];
+    if (!form.company_name.trim()) next.push({ id: "company_name", message: "Enter the company name", targetId: "partner-company-name" });
+    if (!form.contact_name.trim()) next.push({ id: "contact_name", message: "Enter the contact name", targetId: "partner-contact-name" });
+    if (!isValidEmail(form.email)) next.push({ id: "email", message: "Enter a valid email", targetId: "partner-email" });
+    if (!form.phone.trim()) next.push({ id: "phone", message: "Enter a phone number", targetId: "partner-phone" });
+    if (!form.states.trim()) next.push({ id: "states", message: "Select the service states", targetId: "partner-states" });
+    if (!form.years_experience.trim()) next.push({ id: "years_experience", message: "Select years of baler experience", targetId: "partner-years" });
+    if (!form.business_description.trim()) next.push({ id: "business_description", message: "Tell us about your business", targetId: "partner-description" });
+    return next;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextIssues = partnerIssues();
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setStatus("idle");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setStatus("loading");
     try {
       const response = await fetch("/api/partner-application", {
@@ -516,58 +540,70 @@ export default function PartnersPage() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="card-dark space-y-6">
+              <form onSubmit={handleSubmit} className="card-dark space-y-6" noValidate>
                 {/* Company Info Row */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="input-label">Company Name *</label>
+                    <label className="input-label" htmlFor="partner-company-name">Company Name *</label>
                     <input
+                      id="partner-company-name"
                       name="company_name"
                       required
                       value={form.company_name}
                       onChange={handleChange}
                       placeholder="ABC Baler Service"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "company_name"))}
+                      aria-invalid={issues.some((issue) => issue.id === "company_name")}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "company_name")?.message} />
                   </div>
                   <div>
-                    <label className="input-label">Contact Name *</label>
+                    <label className="input-label" htmlFor="partner-contact-name">Contact Name *</label>
                     <input
+                      id="partner-contact-name"
                       name="contact_name"
                       required
                       value={form.contact_name}
                       onChange={handleChange}
                       placeholder="John Smith"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "contact_name"))}
+                      aria-invalid={issues.some((issue) => issue.id === "contact_name")}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "contact_name")?.message} />
                   </div>
                 </div>
 
                 {/* Contact Info Row */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="input-label">Email *</label>
+                    <label className="input-label" htmlFor="partner-email">Email *</label>
                     <input
+                      id="partner-email"
                       name="email"
                       type="email"
                       required
                       value={form.email}
                       onChange={handleChange}
                       placeholder="john@company.com"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "email"))}
+                      aria-invalid={issues.some((issue) => issue.id === "email")}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "email")?.message} />
                   </div>
                   <div>
-                    <label className="input-label">Phone *</label>
+                    <label className="input-label" htmlFor="partner-phone">Phone *</label>
                     <input
+                      id="partner-phone"
                       name="phone"
                       type="tel"
                       required
                       value={form.phone}
                       onChange={handleChange}
                       placeholder="(555) 000-0000"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "phone"))}
+                      aria-invalid={issues.some((issue) => issue.id === "phone")}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "phone")?.message} />
                   </div>
                 </div>
 
@@ -576,13 +612,15 @@ export default function PartnersPage() {
                 {/* Service Area Row */}
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="input-label">Service State(s) *</label>
+                    <label className="input-label" htmlFor="partner-states">Service State(s) *</label>
                     <select
+                      id="partner-states"
                       name="states"
                       required
                       value={form.states}
                       onChange={handleChange}
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "states"))}
+                      aria-invalid={issues.some((issue) => issue.id === "states")}
                     >
                       <option value="">Select states...</option>
                       {[
@@ -603,17 +641,20 @@ export default function PartnersPage() {
                         </option>
                       ))}
                     </select>
+                    <FieldError message={issues.find((issue) => issue.id === "states")?.message} />
                   </div>
                   <div>
-                    <label className="input-label">
+                    <label className="input-label" htmlFor="partner-years">
                       Years of Baler Experience *
                     </label>
                     <select
+                      id="partner-years"
                       name="years_experience"
                       required
                       value={form.years_experience}
                       onChange={handleChange}
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "years_experience"))}
+                      aria-invalid={issues.some((issue) => issue.id === "years_experience")}
                     >
                       <option value="">Select experience level...</option>
                       <option value="3-5">3-5 years</option>
@@ -621,24 +662,30 @@ export default function PartnersPage() {
                       <option value="10-15">10-15 years</option>
                       <option value="15+">15+ years</option>
                     </select>
+                    <FieldError message={issues.find((issue) => issue.id === "years_experience")?.message} />
                   </div>
                 </div>
 
                 {/* Business Description */}
                 <div>
-                  <label className="input-label">
+                  <label className="input-label" htmlFor="partner-description">
                     Tell Us About Your Business *
                   </label>
                   <textarea
+                    id="partner-description"
                     name="business_description"
                     required
                     value={form.business_description}
                     onChange={handleChange}
                     placeholder="Describe your current baler service operation, equipment, team size, and why you're interested in partnering with Bandit..."
                     rows={5}
-                    className="input-field resize-none"
+                    className={fieldControlClass("input-field resize-none", issues.some((issue) => issue.id === "business_description"))}
+                    aria-invalid={issues.some((issue) => issue.id === "business_description")}
                   />
+                  <FieldError message={issues.find((issue) => issue.id === "business_description")?.message} />
                 </div>
+
+                {issues.length ? <FormErrorSummary issues={issues} /> : null}
 
                 {/* Error state */}
                 {status === "error" && (

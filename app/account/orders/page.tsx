@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import CreateAccountCard from "@/components/CreateAccountCard";
 import { accountAuthHeaders, readAccountSession } from "@/lib/account-session";
 import { writeLastOrder } from "@/lib/last-order";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 type Order = {
   id: string;
@@ -54,6 +56,7 @@ export default function AccountOrdersPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
+  const [accountIssues, setAccountIssues] = useState<FieldIssue[]>([]);
 
   useEffect(() => {
     const session = readAccountSession();
@@ -111,20 +114,39 @@ export default function AccountOrdersPage() {
             ) : (
               <form
                 className="card-dark space-y-3"
+                noValidate
                 onSubmit={(event) => {
                   event.preventDefault();
                   const form = new FormData(event.currentTarget);
-                  setEmail(String(form.get("email") || "").trim());
+                  const nextEmail = String(form.get("email") || "").trim();
+                  if (!isValidEmail(nextEmail)) {
+                    const nextIssues = [{ id: "email", message: "Enter a valid email", targetId: "account-orders-email" }];
+                    setAccountIssues(nextIssues);
+                    scrollToFieldIssue(nextIssues[0]);
+                    return;
+                  }
+                  setAccountIssues([]);
+                  setEmail(nextEmail);
                 }}
               >
                 <h2 className="text-xl font-bold text-white">Create your Bandit Wire account</h2>
                 <p className="text-sm text-gray-400">
                   Track this quote and past orders, securely save Card/ACH payment info, and set up recurring auto-deliveries.
                 </p>
-                <label className="text-sm">
+                <label className="text-sm" htmlFor="account-orders-email">
                   <span className="input-label">Email</span>
-                  <input name="email" type="email" required className="input-field" placeholder="you@company.com" />
+                  <input
+                    id="account-orders-email"
+                    name="email"
+                    type="email"
+                    required
+                    className={fieldControlClass("input-field", accountIssues.length > 0)}
+                    placeholder="you@company.com"
+                    onChange={() => setAccountIssues([])}
+                  />
+                  <FieldError message={accountIssues[0]?.message} />
                 </label>
+                {accountIssues.length ? <FormErrorSummary issues={accountIssues} /> : null}
                 <button type="submit" className="btn-primary">Continue to sign-in link</button>
               </form>
             )}

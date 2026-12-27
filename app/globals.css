@@ -136,6 +136,17 @@
     color: var(--text-secondary);
     cursor: not-allowed;
   }
+  .input-field-error,
+  .input-field.input-field-error {
+    border-color: #f87171;
+    box-shadow: 0 0 0 1px #f87171;
+  }
+  .field-error {
+    @apply mt-1 block text-xs text-red-400;
+  }
+  .form-error-summary {
+    @apply rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400;
+  }
 
   input::placeholder,
   textarea::placeholder {

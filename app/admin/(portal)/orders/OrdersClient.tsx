@@ -660,10 +660,17 @@ export default function OrdersClient() {
                         <textarea className="input-field text-sm" rows={8} value={freightBody} onChange={(e) => setFreightBody(e.target.value)} />
                       </>
                     )}
+                    {selectedVendorIds.length === 0 ? (
+                      <p className="text-xs text-amber-300">Select at least one vendor to send freight RFQs.</p>
+                    ) : null}
                     <button
-                      disabled={busy || selectedVendorIds.length === 0}
+                      disabled={busy}
                       type="button"
                       onClick={() => {
+                        if (selectedVendorIds.length === 0) {
+                          setError("Select at least one vendor to send freight RFQs.");
+                          return;
+                        }
                         const chosen = vendors.filter((vendor) => selectedVendorIds.includes(vendor.id));
                         const lines = chosen.map((vendor) => `${vendor.name} · ${vendor.email || "no email"}`).join("\n");
                         void (async () => {
@@ -908,10 +915,17 @@ export default function OrdersClient() {
                   )}
                   {pricingDirty ? <p className="text-xs font-semibold text-[var(--text-secondary)]">Unsaved changes</p> : null}
                   <div className="flex flex-wrap gap-2">
+                    {!quoteReadyToSend ? (
+                      <p className="text-xs text-amber-300">Enter vendor costs or a delivered total before emailing the quote.</p>
+                    ) : null}
                     <button
-                      disabled={busy || !quoteReadyToSend}
+                      disabled={busy}
                       type="button"
                       onClick={() => {
+                        if (!quoteReadyToSend) {
+                          setError("Enter vendor costs or a delivered total before emailing the quote.");
+                          return;
+                        }
                         void (async () => {
                           const customerLabel = [selected.customer_name, selected.company].filter(Boolean).join(" · ") || "the customer";
                           if (!(await confirmOutbound({

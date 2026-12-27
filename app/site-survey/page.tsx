@@ -21,6 +21,8 @@ import {
 import UsAddressFields from "@/components/UsAddressFields";
 import PhotoUpload from "@/components/PhotoUpload";
 import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 /* ─── Types ─────────────────────────────────────────────── */
 
@@ -181,6 +183,7 @@ export default function SiteSurveyPage() {
   const [form, setForm] = useState<SurveyForm>(INITIAL_FORM);
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
   const [sessionId] = useState(() => crypto.randomUUID());
 
@@ -194,7 +197,50 @@ export default function SiteSurveyPage() {
 
   const update = (field: keyof SurveyForm, value: unknown) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    setIssues((prev) => prev.filter((issue) => issue.id !== field && issue.id !== "site_address"));
   };
+
+  function surveyIssuesForStep(currentStep: number, values: SurveyForm = form): FieldIssue[] {
+    const next: FieldIssue[] = [];
+    if (currentStep === 0 && !values.service_type.trim()) {
+      next.push({ id: "service_type", message: "Select a service type", targetId: "site-survey-service-type" });
+    }
+    if (currentStep === 1) {
+      if (!values.requestor_name.trim()) next.push({ id: "requestor_name", message: "Enter your name", targetId: "site-survey-requestor-name" });
+      if (!values.requestor_phone.trim()) next.push({ id: "requestor_phone", message: "Enter your phone", targetId: "site-survey-requestor-phone" });
+      if (!values.same_as_requestor && !values.onsite_contact_name.trim()) {
+        next.push({ id: "onsite_contact_name", message: "Enter the on-site contact name", targetId: "site-survey-onsite-name" });
+      }
+      if (!values.same_as_requestor && !values.onsite_contact_phone.trim()) {
+        next.push({ id: "onsite_contact_phone", message: "Enter the on-site contact phone", targetId: "site-survey-onsite-phone" });
+      }
+    }
+    if (currentStep === 2) {
+      if (!values.site_address.trim()) next.push({ id: "site_address", message: "Enter the street address", targetId: "site-street" });
+      if (!values.site_city.trim()) next.push({ id: "site_city", message: "Enter the city", targetId: "site-city" });
+      if (!values.site_state.trim()) next.push({ id: "site_state", message: "Enter the state", targetId: "site-state" });
+      if (!values.site_zip.trim()) next.push({ id: "site_zip", message: "Enter the ZIP code", targetId: "site-zip" });
+    }
+    if (currentStep === STEPS.length - 1 && !values.accuracy_acknowledged) {
+      next.push({
+        id: "accuracy_acknowledged",
+        message: "Acknowledge the accuracy statement before submitting",
+        targetId: "site-survey-accuracy",
+      });
+    }
+    return next;
+  }
+
+  function allSurveyIssues(values: SurveyForm = form): FieldIssue[] {
+    return [0, 1, 2, STEPS.length - 1].flatMap((currentStep) => surveyIssuesForStep(currentStep, values));
+  }
+
+  function stepForIssue(issue: FieldIssue): number {
+    if (issue.id === "service_type") return 0;
+    if (["requestor_name", "requestor_phone", "onsite_contact_name", "onsite_contact_phone"].includes(issue.id)) return 1;
+    if (["site_address", "site_city", "site_state", "site_zip"].includes(issue.id)) return 2;
+    return STEPS.length - 1;
+  }
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -218,14 +264,29 @@ export default function SiteSurveyPage() {
     }
   }, [form.same_as_requestor, form.requestor_name, form.requestor_phone]);
 
-  const nextStep = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  const nextStep = () => {
+    const stepIssues = surveyIssuesForStep(step);
+    if (stepIssues.length) {
+      setIssues(stepIssues);
+      scrollToFieldIssue(stepIssues[0]);
+      return;
+    }
+    setIssues([]);
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
   const prevStep = () => setStep((s) => Math.max(s - 1, 0));
 
   const handleSubmit = async () => {
-    if (!form.accuracy_acknowledged) {
-      setErrorMsg("Please acknowledge the accuracy statement before submitting.");
+    const nextIssues = allSurveyIssues();
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setErrorMsg("");
+      const first = nextIssues[0];
+      setStep(stepForIssue(first));
+      window.setTimeout(() => scrollToFieldIssue(first), 50);
       return;
     }
+    setIssues([]);
     setStatus("loading");
     setErrorMsg("");
 
@@ -360,17 +421,19 @@ export default function SiteSurveyPage() {
                 <div>
                   <label className="input-label">Service Type *</label>
                   <select
+                    id="site-survey-service-type"
                     name="service_type"
                     value={form.service_type}
                     onChange={handleChange}
                     required
-                    className="input-field"
+                    className={fieldControlClass("input-field", issues.some((issue) => issue.id === "service_type"))}
                   >
                     <option value="">Select service type...</option>
                     {SERVICE_TYPES.map((t) => (
                       <option key={t.value} value={t.value}>{t.label}</option>
                     ))}
                   </select>
+                  <FieldError message={issues.find((issue) => issue.id === "service_type")?.message} />
                 </div>
 
                 <div>
@@ -443,13 +506,15 @@ export default function SiteSurveyPage() {
                   <div>
                     <label className="input-label">Name *</label>
                     <input
+                      id="site-survey-requestor-name"
                       name="requestor_name"
                       value={form.requestor_name}
                       onChange={handleChange}
                       required
                       placeholder="John Smith"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "requestor_name"))}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "requestor_name")?.message} />
                   </div>
                   <div>
                     <label className="input-label">Company</label>
@@ -464,14 +529,16 @@ export default function SiteSurveyPage() {
                   <div>
                     <label className="input-label">Phone *</label>
                     <input
+                      id="site-survey-requestor-phone"
                       name="requestor_phone"
                       type="tel"
                       value={form.requestor_phone}
                       onChange={handleChange}
                       required
                       placeholder="(555) 000-0000"
-                      className="input-field"
+                      className={fieldControlClass("input-field", issues.some((issue) => issue.id === "requestor_phone"))}
                     />
+                    <FieldError message={issues.find((issue) => issue.id === "requestor_phone")?.message} />
                   </div>
                   <div className="sm:col-span-2">
                     <SmsOptInCheckbox
@@ -513,23 +580,27 @@ export default function SiteSurveyPage() {
                     <div>
                       <label className="input-label">On-Site Contact Name *</label>
                       <input
+                        id="site-survey-onsite-name"
                         name="onsite_contact_name"
                         value={form.onsite_contact_name}
                         onChange={handleChange}
                         placeholder="Site manager name"
-                        className="input-field"
+                        className={fieldControlClass("input-field", issues.some((issue) => issue.id === "onsite_contact_name"))}
                       />
+                      <FieldError message={issues.find((issue) => issue.id === "onsite_contact_name")?.message} />
                     </div>
                     <div>
                       <label className="input-label">On-Site Contact Phone *</label>
                       <input
+                        id="site-survey-onsite-phone"
                         name="onsite_contact_phone"
                         type="tel"
                         value={form.onsite_contact_phone}
                         onChange={handleChange}
                         placeholder="(555) 000-0000"
-                        className="input-field"
+                        className={fieldControlClass("input-field", issues.some((issue) => issue.id === "onsite_contact_phone"))}
                       />
+                      <FieldError message={issues.find((issue) => issue.id === "onsite_contact_phone")?.message} />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="input-label">Role / Title</label>
@@ -558,6 +629,12 @@ export default function SiteSurveyPage() {
                   cityRequired
                   stateRequired
                   zipRequired
+                  errors={{
+                    street: issues.find((issue) => issue.id === "site_address")?.message,
+                    city: issues.find((issue) => issue.id === "site_city")?.message,
+                    state: issues.find((issue) => issue.id === "site_state")?.message,
+                    zip: issues.find((issue) => issue.id === "site_zip")?.message,
+                  }}
                   value={{
                     street: form.site_address,
                     city: form.site_city,
@@ -1024,6 +1101,7 @@ export default function SiteSurveyPage() {
                 <div className="mt-6 p-4 rounded-lg border border-yellow-600/30 bg-yellow-900/10">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
+                      id="site-survey-accuracy"
                       type="checkbox"
                       name="accuracy_acknowledged"
                       checked={form.accuracy_acknowledged}
@@ -1039,6 +1117,8 @@ export default function SiteSurveyPage() {
                   </label>
                 </div>
 
+                {issues.length ? <FormErrorSummary issues={issues} /> : null}
+
                 {/* Error */}
                 {(status === "error" || errorMsg) && (
                   <div className="flex items-start gap-2 p-3 bg-red-900/20 border border-red-800/40 rounded-lg">
@@ -1051,7 +1131,7 @@ export default function SiteSurveyPage() {
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={status === "loading" || !form.accuracy_acknowledged}
+                  disabled={status === "loading"}
                   className="btn-primary w-full justify-center disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {status === "loading" ? (
@@ -1076,6 +1156,11 @@ export default function SiteSurveyPage() {
           )}
 
           {/* ── Navigation buttons ───────────────────────── */}
+          {issues.length && step < STEPS.length - 1 ? (
+            <div className="mt-6">
+              <FormErrorSummary issues={issues} />
+            </div>
+          ) : null}
           <div className="flex justify-between mt-6 gap-4">
             <button
               type="button"
