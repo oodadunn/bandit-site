@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 import type { VendorRfqPublicView } from "@/lib/vendor-rfq-link";
 
 export default function VendorRfqClient({
@@ -18,15 +20,30 @@ export default function VendorRfqClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialQuote ? "" : "This quote link is invalid or has expired.");
   const [saved, setSaved] = useState(false);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
-  const canSubmit = useMemo(
-    () => Boolean(quote?.quote_open && freightCost.trim() && leadTime.trim()),
-    [quote?.quote_open, freightCost, leadTime]
-  );
+  function rfqIssues(): FieldIssue[] {
+    const next: FieldIssue[] = [];
+    if (!freightCost.trim()) {
+      next.push({ id: "freight_cost", message: "Enter the LTL freight cost in dollars", targetId: "vendor-rfq-freight-cost" });
+    }
+    if (!leadTime.trim()) {
+      next.push({ id: "lead_time", message: "Enter a lead time or ship window", targetId: "vendor-rfq-lead-time" });
+    }
+    return next;
+  }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!quote?.quote_open) return;
+    const nextIssues = rfqIssues();
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setError("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setBusy(true);
     setError("");
     setSaved(false);
@@ -140,34 +157,52 @@ export default function VendorRfqClient({
                 ) : null}
               </section>
             ) : (
-              <form onSubmit={(event) => void onSubmit(event)} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4">
+              <form onSubmit={(event) => void onSubmit(event)} className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-4" noValidate>
                 <div>
                   <h2 className="text-lg font-black">Submit freight quote</h2>
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
                     Enter LTL freight and lead time. You can update this quote until Bandit Wire selects a vendor.
                   </p>
                 </div>
-                <label className="block text-sm font-semibold">
+                <label className="block text-sm font-semibold" htmlFor="vendor-rfq-freight-cost">
                   LTL Freight Cost ($)
                   <input
+                    id="vendor-rfq-freight-cost"
                     required
                     inputMode="decimal"
                     autoComplete="off"
                     value={freightCost}
-                    onChange={(event) => setFreightCost(event.target.value)}
+                    onChange={(event) => {
+                      setFreightCost(event.target.value);
+                      setIssues((prev) => prev.filter((issue) => issue.id !== "freight_cost"));
+                    }}
                     placeholder="185.00"
-                    className="mt-1 w-full rounded-lg border border-[var(--border-input)] bg-[var(--bg-input)] px-3 py-3 text-base"
+                    className={fieldControlClass(
+                      "mt-1 w-full rounded-lg border border-[var(--border-input)] bg-[var(--bg-input)] px-3 py-3 text-base",
+                      issues.some((issue) => issue.id === "freight_cost")
+                    )}
+                    aria-invalid={issues.some((issue) => issue.id === "freight_cost")}
                   />
+                  <FieldError message={issues.find((issue) => issue.id === "freight_cost")?.message} />
                 </label>
-                <label className="block text-sm font-semibold">
+                <label className="block text-sm font-semibold" htmlFor="vendor-rfq-lead-time">
                   Lead Time / Ship Window
                   <input
+                    id="vendor-rfq-lead-time"
                     required
                     value={leadTime}
-                    onChange={(event) => setLeadTime(event.target.value)}
+                    onChange={(event) => {
+                      setLeadTime(event.target.value);
+                      setIssues((prev) => prev.filter((issue) => issue.id !== "lead_time"));
+                    }}
                     placeholder="2-day transit, ships tomorrow"
-                    className="mt-1 w-full rounded-lg border border-[var(--border-input)] bg-[var(--bg-input)] px-3 py-3 text-base"
+                    className={fieldControlClass(
+                      "mt-1 w-full rounded-lg border border-[var(--border-input)] bg-[var(--bg-input)] px-3 py-3 text-base",
+                      issues.some((issue) => issue.id === "lead_time")
+                    )}
+                    aria-invalid={issues.some((issue) => issue.id === "lead_time")}
                   />
+                  <FieldError message={issues.find((issue) => issue.id === "lead_time")?.message} />
                 </label>
                 <label className="block text-sm font-semibold">
                   Origin Warehouse
@@ -188,11 +223,12 @@ export default function VendorRfqClient({
                     className="mt-1 w-full rounded-lg border border-[var(--border-input)] bg-[var(--bg-input)] px-3 py-3 text-base"
                   />
                 </label>
+                {issues.length ? <FormErrorSummary issues={issues} /> : null}
                 {error ? <p className="text-sm text-red-500">{error}</p> : null}
                 {saved ? <p className="text-sm font-semibold text-[var(--green-accent)]">Quote saved. You can update it until the window closes.</p> : null}
                 <button
                   type="submit"
-                  disabled={busy || !canSubmit}
+                  disabled={busy}
                   className="w-full rounded-lg bg-[#39FF14] px-4 py-3 text-base font-black text-black disabled:opacity-50"
                 >
                   {busy ? "Saving…" : quote.submitted ? "Update Freight Quote" : "Submit Freight Quote"}

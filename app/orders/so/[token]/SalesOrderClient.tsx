@@ -10,6 +10,8 @@ import {
 } from "@/lib/commercial-terms";
 import { formatUsdFromCents } from "@/lib/pricing";
 import { SALES_ORDER_LOGO_ALT, SALES_ORDER_LOGO_SRC } from "@/lib/sales-order-brand";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 type SalesOrder = {
   sales_order_number: string | null;
@@ -99,6 +101,7 @@ function AcceptAndPayForm({
   const [createAccount, setCreateAccount] = useState(!accountExists);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   const totalLabel =
     order.customer_delivered_total_cents != null ? formatUsdFromCents(order.customer_delivered_total_cents) : "";
@@ -111,13 +114,21 @@ function AcceptAndPayForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const nextIssues: FieldIssue[] = [];
+    if (!order.signed) {
+      if (!name.trim()) nextIssues.push({ id: "name", message: "Enter the signer full name", targetId: "sales-order-signer-name" });
+      if (!agreed) nextIssues.push({ id: "agreed", message: "Accept the Sales Order and Commercial Terms & Conditions", targetId: "sales-order-agreed" });
+    }
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setError("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setBusy(true);
     setError("");
     try {
-      if (!order.signed) {
-        if (!name.trim()) throw new Error("Signer full name is required.");
-        if (!agreed) throw new Error("Please accept the Sales Order and Commercial Terms & Conditions.");
-      }
 
       if (payNow) {
         if (!stripe || !elements) throw new Error("Payment form is still loading. Please wait a moment and try again.");
@@ -169,17 +180,22 @@ function AcceptAndPayForm({
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 space-y-5 print:hidden">
+    <form onSubmit={submit} className="mt-6 space-y-5 print:hidden" noValidate>
       {!order.signed && (
         <section className="space-y-3 rounded-xl border border-green-100 p-4">
           <h2 className="text-lg font-black text-green-950">Electronic Signature &amp; Acceptance</h2>
           <input
-            className="w-full rounded-lg border border-green-200 px-3 py-2"
+            id="sales-order-signer-name"
+            className={fieldControlClass("w-full rounded-lg border border-green-200 px-3 py-2", issues.some((issue) => issue.id === "name"))}
             placeholder="Signer full name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setIssues((prev) => prev.filter((issue) => issue.id !== "name"));
+            }}
             required
           />
+          <FieldError message={issues.find((issue) => issue.id === "name")?.message} />
           <input
             className="w-full rounded-lg border border-green-200 px-3 py-2"
             placeholder="Signer title (optional)"
@@ -187,7 +203,17 @@ function AcceptAndPayForm({
             onChange={(e) => setTitle(e.target.value)}
           />
           <label className="flex items-start gap-2 text-sm leading-relaxed">
-            <input className="mt-1" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+            <input
+              id="sales-order-agreed"
+              className="mt-1"
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => {
+                setAgreed(e.target.checked);
+                setIssues((prev) => prev.filter((issue) => issue.id !== "agreed"));
+              }}
+              required
+            />
             <span>
               I accept Sales Order {order.sales_order_number} and the Bandit Wire LLC Commercial Terms &amp; Conditions. I
               represent that I am authorized to bind the Buyer named above, agree to the{" "}
@@ -214,6 +240,7 @@ function AcceptAndPayForm({
               ESIGN Act and UETA.
             </span>
           </label>
+          <FieldError message={issues.find((issue) => issue.id === "agreed")?.message} />
         </section>
       )}
 
@@ -248,6 +275,7 @@ function AcceptAndPayForm({
         </p>
       )}
 
+      {issues.length ? <FormErrorSummary issues={issues} /> : null}
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button disabled={busy} className="w-full rounded-lg bg-green-800 px-4 py-3 text-sm font-semibold text-[#FFFFFF] disabled:opacity-50 sm:w-auto">
         {busy ? "Submitting…" : buttonLabel}

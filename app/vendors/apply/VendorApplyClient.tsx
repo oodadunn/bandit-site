@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BRAND } from "@/lib/brand";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { clearIssue, fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 import {
   VENDOR_BANKING_FOLLOW_UP_NOTICE,
   VENDOR_DEFAULT_PAYMENT_TERMS,
@@ -12,6 +14,7 @@ import {
   VENDOR_REMITTANCE_METHODS,
   isStandardVendorPaymentTerms,
   normalizeRemittanceMethod,
+  vendorApplyFieldIssues,
 } from "@/lib/vendor-onboarding-shared";
 import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
 
@@ -34,19 +37,28 @@ function paymentTermsChoice(value: string): string {
   return isStandardVendorPaymentTerms(value) ? value : VENDOR_OTHER_PAYMENT_TERMS;
 }
 
+function issueFor(issues: FieldIssue[], id: string): string | undefined {
+  return issues.find((issue) => issue.id === id)?.message;
+}
+
 export default function VendorApplyClient({ token }: { token: string | null }) {
   const [form, setForm] = useState(emptyForm);
   const [smsOptIn, setSmsOptIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [inviteError, setInviteError] = useState("");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (!token) return;
     void fetch(`/api/vendors/apply?token=${encodeURIComponent(token)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.ok || !data.invite) return;
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok || !data.invite) {
+          setInviteError(data.error || "This setup link is invalid or expired. You can still submit a new packet.");
+          return;
+        }
         const invitedTerms = String(data.invite.payment_terms || VENDOR_DEFAULT_PAYMENT_TERMS);
         setForm((prev) => ({
           ...prev,
@@ -64,25 +76,28 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
           product_lines: Array.isArray(data.invite.product_lines) ? data.invite.product_lines : [],
         }));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        setInviteError("Unable to load this setup link. You can still submit a new packet.");
+      });
   }, [token]);
 
   const selectedOtherTerms = form.payment_terms === VENDOR_OTHER_PAYMENT_TERMS;
 
-  const canSubmit = useMemo(() => {
-    const otherTermsReady = !selectedOtherTerms || Boolean(form.requested_payment_terms.trim());
-    return Boolean(
-      form.legal_name.trim() &&
-        form.contact_name.trim() &&
-        form.email.trim() &&
-        form.phone.trim() &&
-        form.remit_email.trim() &&
-        form.warehouse_zips.trim() &&
-        form.lead_time_days.trim() &&
-        form.product_lines.length &&
-        otherTermsReady
-    );
-  }, [form, selectedOtherTerms]);
+  const currentIssues = useMemo(
+    () =>
+      vendorApplyFieldIssues({
+        ...form,
+        payment_terms: selectedOtherTerms ? VENDOR_OTHER_PAYMENT_TERMS : form.payment_terms,
+        requested_payment_terms: form.requested_payment_terms,
+      }),
+    [form, selectedOtherTerms]
+  );
+
+  function updateField<K extends keyof typeof emptyForm>(key: K, value: (typeof emptyForm)[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setIssues((prev) => clearIssue(prev, String(key)));
+    setError("");
+  }
 
   function toggleLine(line: string) {
     setForm((prev) => ({
@@ -91,12 +106,22 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
         ? prev.product_lines.filter((item) => item !== line)
         : [...prev.product_lines, line],
     }));
+    setIssues((prev) => clearIssue(prev, "product_lines"));
+    setError("");
   }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const nextIssues = currentIssues;
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setError("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
     setBusy(true);
     setError("");
+    setIssues([]);
     const paymentTerms = selectedOtherTerms ? form.requested_payment_terms.trim() : form.payment_terms;
     const body = new FormData();
     if (token) body.set("token", token);
@@ -116,6 +141,14 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!data.ok) {
+      const serverIssues = vendorApplyFieldIssues({
+        ...form,
+        payment_terms: selectedOtherTerms ? VENDOR_OTHER_PAYMENT_TERMS : form.payment_terms,
+      });
+      if (serverIssues.length) {
+        setIssues(serverIssues);
+        scrollToFieldIssue(serverIssues[0]);
+      }
       setError(data.error || "Unable to submit this setup packet.");
       return;
     }
@@ -154,7 +187,7 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
             </p>
           </section>
         ) : (
-          <form onSubmit={(event) => void onSubmit(event)} className="space-y-4">
+          <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
             <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
               <p className="text-sm text-[var(--text-secondary)]">
                 A short packet for industrial baling wire suppliers. No login required. Takes a few minutes.
@@ -162,42 +195,96 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
               <p className="rounded-lg border border-[var(--green-border)] bg-[var(--green-bg)] px-3 py-2 text-sm">
                 {VENDOR_BANKING_FOLLOW_UP_NOTICE}
               </p>
+              {inviteError ? (
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                  {inviteError}
+                </p>
+              ) : null}
             </section>
 
             <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm sm:col-span-2">
+              <label className="text-sm sm:col-span-2" htmlFor="vendor-apply-legal-name">
                 Company legal name *
-                <input className="input-field mt-1 text-sm" value={form.legal_name} onChange={(e) => setForm((prev) => ({ ...prev, legal_name: e.target.value }))} required />
+                <input
+                  id="vendor-apply-legal-name"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "legal_name")))}
+                  value={form.legal_name}
+                  onChange={(e) => updateField("legal_name", e.target.value)}
+                  aria-invalid={Boolean(issueFor(issues, "legal_name"))}
+                  aria-describedby={issueFor(issues, "legal_name") ? "vendor-apply-legal-name-error" : undefined}
+                  required
+                />
+                <FieldError id="vendor-apply-legal-name-error" message={issueFor(issues, "legal_name")} />
               </label>
-              <label className="text-sm sm:col-span-2">
+              <label className="text-sm sm:col-span-2" htmlFor="vendor-apply-dba-name">
                 DBA (optional)
-                <input className="input-field mt-1 text-sm" value={form.dba_name} onChange={(e) => setForm((prev) => ({ ...prev, dba_name: e.target.value }))} />
+                <input
+                  id="vendor-apply-dba-name"
+                  className="input-field mt-1 text-sm"
+                  value={form.dba_name}
+                  onChange={(e) => updateField("dba_name", e.target.value)}
+                />
               </label>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-contact-name">
                 Primary sales / orders contact *
-                <input className="input-field mt-1 text-sm" value={form.contact_name} onChange={(e) => setForm((prev) => ({ ...prev, contact_name: e.target.value }))} required />
+                <input
+                  id="vendor-apply-contact-name"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "contact_name")))}
+                  value={form.contact_name}
+                  onChange={(e) => updateField("contact_name", e.target.value)}
+                  aria-invalid={Boolean(issueFor(issues, "contact_name"))}
+                  required
+                />
+                <FieldError message={issueFor(issues, "contact_name")} />
               </label>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-email">
                 Contact email *
-                <input type="email" className="input-field mt-1 text-sm" value={form.email} onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))} required />
+                <input
+                  id="vendor-apply-email"
+                  type="email"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "email")))}
+                  value={form.email}
+                  onChange={(e) => updateField("email", e.target.value)}
+                  aria-invalid={Boolean(issueFor(issues, "email"))}
+                  required
+                />
+                <FieldError message={issueFor(issues, "email")} />
               </label>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-phone">
                 Contact phone *
-                <input className="input-field mt-1 text-sm" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} required />
+                <input
+                  id="vendor-apply-phone"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "phone")))}
+                  value={form.phone}
+                  onChange={(e) => updateField("phone", e.target.value)}
+                  aria-invalid={Boolean(issueFor(issues, "phone"))}
+                  required
+                />
+                <FieldError message={issueFor(issues, "phone")} />
               </label>
               <div className="sm:col-span-2">
                 <SmsOptInCheckbox id="vendor-apply-sms-opt-in" checked={smsOptIn} onChange={setSmsOptIn} />
               </div>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-remit-email">
                 Accounts receivable / remittance email *
-                <input type="email" className="input-field mt-1 text-sm" value={form.remit_email} onChange={(e) => setForm((prev) => ({ ...prev, remit_email: e.target.value }))} required />
+                <input
+                  id="vendor-apply-remit-email"
+                  type="email"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "remit_email")))}
+                  value={form.remit_email}
+                  onChange={(e) => updateField("remit_email", e.target.value)}
+                  aria-invalid={Boolean(issueFor(issues, "remit_email"))}
+                  required
+                />
+                <FieldError message={issueFor(issues, "remit_email")} />
               </label>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-payment-terms">
                 Standard payment terms
                 <select
-                  className="input-field mt-1 text-sm"
+                  id="vendor-apply-payment-terms"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "payment_terms")))}
                   value={form.payment_terms}
-                  onChange={(e) => setForm((prev) => ({ ...prev, payment_terms: e.target.value }))}
+                  onChange={(e) => updateField("payment_terms", e.target.value)}
                 >
                   {VENDOR_PAYMENT_TERMS.map((term) => (
                     <option key={term} value={term}>
@@ -205,28 +292,36 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                     </option>
                   ))}
                 </select>
+                <FieldError message={issueFor(issues, "payment_terms")} />
               </label>
               {selectedOtherTerms ? (
-                <label className="text-sm sm:col-span-2">
+                <label className="text-sm sm:col-span-2" htmlFor="vendor-apply-requested-payment-terms">
                   Requested payment terms *
                   <input
-                    className="input-field mt-1 text-sm"
+                    id="vendor-apply-requested-payment-terms"
+                    className={fieldControlClass(
+                      "input-field mt-1 text-sm",
+                      Boolean(issueFor(issues, "requested_payment_terms"))
+                    )}
                     value={form.requested_payment_terms}
-                    onChange={(e) => setForm((prev) => ({ ...prev, requested_payment_terms: e.target.value }))}
+                    onChange={(e) => updateField("requested_payment_terms", e.target.value)}
                     placeholder="e.g., Net 15, Prepay"
+                    aria-invalid={Boolean(issueFor(issues, "requested_payment_terms"))}
                     required
                   />
                   <span className="mt-1 block text-xs text-[var(--text-secondary)]">
                     Non-standard payment terms require approval before onboarding is finalized.
                   </span>
+                  <FieldError message={issueFor(issues, "requested_payment_terms")} />
                 </label>
               ) : null}
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-remittance-method">
                 Preferred remittance method
                 <select
-                  className="input-field mt-1 text-sm"
+                  id="vendor-apply-remittance-method"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "remittance_method")))}
                   value={form.remittance_method}
-                  onChange={(e) => setForm((prev) => ({ ...prev, remittance_method: e.target.value }))}
+                  onChange={(e) => updateField("remittance_method", e.target.value)}
                 >
                   {VENDOR_REMITTANCE_METHODS.map((method) => (
                     <option key={method} value={method}>
@@ -234,18 +329,50 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                     </option>
                   ))}
                 </select>
+                <FieldError message={issueFor(issues, "remittance_method")} />
               </label>
-              <label className="text-sm sm:col-span-2">
+              <label className="text-sm sm:col-span-2" htmlFor="vendor-apply-warehouse-zips">
                 Ship-from warehouse ZIP codes *
-                <input className="input-field mt-1 text-sm" value={form.warehouse_zips} onChange={(e) => setForm((prev) => ({ ...prev, warehouse_zips: e.target.value }))} placeholder="60601, 30303, 75201" required />
+                <input
+                  id="vendor-apply-warehouse-zips"
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "warehouse_zips")))}
+                  value={form.warehouse_zips}
+                  onChange={(e) => updateField("warehouse_zips", e.target.value)}
+                  placeholder="60601, 30303, 75201"
+                  aria-invalid={Boolean(issueFor(issues, "warehouse_zips"))}
+                  required
+                />
+                <span className="mt-1 block text-xs text-[var(--text-secondary)]">
+                  Separate multiple ZIP codes with commas.
+                </span>
+                <FieldError message={issueFor(issues, "warehouse_zips")} />
               </label>
-              <label className="text-sm">
+              <label className="text-sm" htmlFor="vendor-apply-lead-time">
                 Typical order-to-ship lead time (business days) *
-                <input type="number" min={0} max={90} className="input-field mt-1 text-sm" value={form.lead_time_days} onChange={(e) => setForm((prev) => ({ ...prev, lead_time_days: e.target.value }))} placeholder="3" required />
+                <input
+                  id="vendor-apply-lead-time"
+                  type="number"
+                  min={0}
+                  max={90}
+                  step={1}
+                  className={fieldControlClass("input-field mt-1 text-sm", Boolean(issueFor(issues, "lead_time_days")))}
+                  value={form.lead_time_days}
+                  onChange={(e) => updateField("lead_time_days", e.target.value)}
+                  placeholder="3"
+                  aria-invalid={Boolean(issueFor(issues, "lead_time_days"))}
+                  required
+                />
+                <FieldError message={issueFor(issues, "lead_time_days")} />
               </label>
             </section>
 
-            <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 space-y-3">
+            <section
+              id="vendor-apply-product-lines"
+              tabIndex={-1}
+              className={`rounded-2xl border bg-[var(--bg-card)] p-5 space-y-3 ${
+                issueFor(issues, "product_lines") ? "border-red-400" : "border-[var(--border-default)]"
+              }`}
+            >
               <p className="text-sm font-semibold">Products & services supplied *</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {VENDOR_PRODUCT_LINES.map((line) => (
@@ -255,16 +382,13 @@ export default function VendorApplyClient({ token }: { token: string | null }) {
                   </label>
                 ))}
               </div>
+              <FieldError message={issueFor(issues, "product_lines")} />
             </section>
 
+            {issues.length ? <FormErrorSummary issues={issues} /> : null}
             {error ? <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p> : null}
 
-            {!canSubmit ? (
-              <p className="text-sm text-[var(--text-secondary)]">
-                Complete the required commercial and logistics fields to submit.
-              </p>
-            ) : null}
-            <button type="submit" disabled={busy || !canSubmit} className="btn-primary w-full justify-center disabled:opacity-50">
+            <button type="submit" disabled={busy} className="btn-primary w-full justify-center disabled:opacity-50">
               {busy ? "Submitting…" : "Submit vendor setup packet"}
             </button>
           </form>

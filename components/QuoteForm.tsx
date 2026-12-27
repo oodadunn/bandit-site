@@ -8,6 +8,8 @@ import { appendTaxExemptionToNotes, parseTaxExemption } from "@/lib/tax-exemptio
 import { formatDeliveryAddress } from "@/lib/quote-confirmation";
 import SmsOptInCheckbox from "./SmsOptInCheckbox";
 import { appendSmsOptInToNotes } from "@/lib/sms-compliance";
+import { FieldError, FormErrorSummary } from "./FormValidation";
+import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 const EQUIPMENT_TYPES = [
   "Vertical Baler",
@@ -51,13 +53,41 @@ export default function QuoteForm({
   const [smsOptIn, setSmsOptIn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setIssues((prev) => prev.filter((issue) => issue.id !== e.target.name && issue.id !== "zip" && issue.id !== "address"));
   };
+
+  function quoteFormIssues(): FieldIssue[] {
+    const next: FieldIssue[] = [];
+    if (!form.name.trim()) next.push({ id: "name", message: "Enter your name", targetId: "lead-name" });
+    if (!form.company.trim()) next.push({ id: "company", message: "Enter a company name", targetId: "lead-company" });
+    if (!form.phone.trim()) next.push({ id: "phone", message: "Enter a phone number", targetId: "lead-phone" });
+    if (form.email.trim() && !isValidEmail(form.email)) {
+      next.push({ id: "email", message: "Enter a valid email", targetId: "lead-email" });
+    }
+    if (!form.address.trim()) next.push({ id: "address", message: "Enter a street address", targetId: "lead-street" });
+    if (!form.city.trim()) next.push({ id: "city", message: "Enter a city", targetId: "lead-city" });
+    if (!form.state.trim()) next.push({ id: "state", message: "Enter a state", targetId: "lead-state" });
+    if (!form.zip.trim()) next.push({ id: "zip", message: "Enter a ZIP code", targetId: "lead-zip" });
+    if (formType === "emergency" && !form.issue_description.trim()) {
+      next.push({ id: "issue_description", message: "Describe the issue", targetId: "lead-issue" });
+    }
+    return next;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextIssues = quoteFormIssues();
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setStatus("idle");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setStatus("loading");
     try {
       const tax = parseTaxExemption({
@@ -126,27 +156,31 @@ export default function QuoteForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className={compact ? "grid grid-cols-1 sm:grid-cols-2 gap-4" : "space-y-4"}>
           <div>
-            <label className="input-label">Name *</label>
-            <input name="name" required value={form.name} onChange={handleChange}
-              placeholder="John Smith" className="input-field" />
+            <label className="input-label" htmlFor="lead-name">Name *</label>
+            <input id="lead-name" name="name" required value={form.name} onChange={handleChange}
+              placeholder="John Smith" className={fieldControlClass("input-field", issues.some((issue) => issue.id === "name"))} />
+            <FieldError message={issues.find((issue) => issue.id === "name")?.message} />
           </div>
           <div>
-            <label className="input-label">Company *</label>
-            <input name="company" required value={form.company} onChange={handleChange}
-              placeholder="ABC Distribution" className="input-field" />
+            <label className="input-label" htmlFor="lead-company">Company *</label>
+            <input id="lead-company" name="company" required value={form.company} onChange={handleChange}
+              placeholder="ABC Distribution" className={fieldControlClass("input-field", issues.some((issue) => issue.id === "company"))} />
+            <FieldError message={issues.find((issue) => issue.id === "company")?.message} />
           </div>
           <div>
-            <label className="input-label">Phone *</label>
-            <input name="phone" required type="tel" value={form.phone} onChange={handleChange}
-              placeholder="(555) 000-0000" className="input-field" />
+            <label className="input-label" htmlFor="lead-phone">Phone *</label>
+            <input id="lead-phone" name="phone" required type="tel" value={form.phone} onChange={handleChange}
+              placeholder="(555) 000-0000" className={fieldControlClass("input-field", issues.some((issue) => issue.id === "phone"))} />
+            <FieldError message={issues.find((issue) => issue.id === "phone")?.message} />
           </div>
           <div>
-            <label className="input-label">Email</label>
-            <input name="email" type="email" value={form.email} onChange={handleChange}
-              placeholder="john@company.com" className="input-field" />
+            <label className="input-label" htmlFor="lead-email">Email</label>
+            <input id="lead-email" name="email" type="email" value={form.email} onChange={handleChange}
+              placeholder="john@company.com" className={fieldControlClass("input-field", issues.some((issue) => issue.id === "email"))} />
+            <FieldError message={issues.find((issue) => issue.id === "email")?.message} />
           </div>
           <div className={compact ? "sm:col-span-2" : ""}>
             <UsAddressFields
@@ -156,21 +190,28 @@ export default function QuoteForm({
               cityRequired
               stateRequired
               zipRequired
+              errors={{
+                street: issues.find((issue) => issue.id === "address")?.message,
+                city: issues.find((issue) => issue.id === "city")?.message,
+                state: issues.find((issue) => issue.id === "state")?.message,
+                zip: issues.find((issue) => issue.id === "zip")?.message,
+              }}
               value={{
                 street: form.address,
                 city: form.city,
                 state: form.state,
                 zip: form.zip,
               }}
-              onChange={(next) =>
+              onChange={(next) => {
                 setForm((prev) => ({
                   ...prev,
                   address: next.street,
                   city: next.city,
                   state: next.state,
                   zip: next.zip,
-                }))
-              }
+                }));
+                setIssues((prev) => prev.filter((issue) => !["address", "city", "state", "zip"].includes(issue.id)));
+              }}
             />
           </div>
           {showEquipment && (
@@ -188,9 +229,10 @@ export default function QuoteForm({
           <label className="input-label">
             {formType === "emergency" ? "Describe the issue *" : "What do you need help with?"}
           </label>
-          <textarea name="issue_description" value={form.issue_description} onChange={handleChange}
+          <textarea id="lead-issue" name="issue_description" value={form.issue_description} onChange={handleChange}
             rows={3} placeholder="Describe your equipment issue or what you need..."
-            className="input-field resize-none" />
+            className={fieldControlClass("input-field resize-none", issues.some((issue) => issue.id === "issue_description"))} />
+          <FieldError message={issues.find((issue) => issue.id === "issue_description")?.message} />
         </div>
 
         <TaxExemptionFields idPrefix="lead-tax" value={taxExemption} onChange={setTaxExemption} />
@@ -207,6 +249,8 @@ export default function QuoteForm({
             </select>
           </div>
         )}
+
+        {issues.length ? <FormErrorSummary issues={issues} /> : null}
 
         {status === "error" && (
           <div className="flex items-start gap-2 p-3 bg-red-900/20 border border-red-800/40 rounded-lg">

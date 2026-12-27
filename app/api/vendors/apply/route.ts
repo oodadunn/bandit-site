@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   loadVendorInvite,
   parseProductLines,
-  parseWarehouseZips,
   submitVendorSetupPacket,
 } from "@/lib/vendor-onboarding";
 import { confirmVendorPacketReceipt, notifyAdminOfVendorPacket } from "@/lib/vendor-onboarding-emails";
@@ -51,8 +50,8 @@ export async function POST(request: NextRequest) {
       remit_email: String(form.get("remit_email") || ""),
       payment_terms: String(form.get("payment_terms") || "Net 45"),
       remittance_method: String(form.get("remittance_method") || "ACH"),
-      warehouse_zips: parseWarehouseZips(String(form.get("warehouse_zips") || "")),
-      lead_time_days: Number(form.get("lead_time_days") || 0),
+      warehouse_zips: String(form.get("warehouse_zips") || ""),
+      lead_time_days: String(form.get("lead_time_days") ?? ""),
       product_lines: parseProductLines(form.getAll("product_lines").map(String)),
       sms_opt_in: String(form.get("sms_opt_in") || ""),
     });

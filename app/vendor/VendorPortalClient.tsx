@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 import { formatUsdFromCents } from "@/lib/pricing";
 import {
   clearVendorPortalSession,
@@ -24,9 +26,31 @@ function TrackingForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const nextIssues: FieldIssue[] = [];
+    if (!carrier.trim()) {
+      nextIssues.push({ id: "carrier", message: "Enter the carrier name", targetId: `vendor-portal-carrier-${order.id}` });
+    }
+    if (!pro.trim()) {
+      nextIssues.push({ id: "pro", message: "Enter the PRO / tracking number", targetId: `vendor-portal-pro-${order.id}` });
+    }
+    if (trackingUrl.trim() && !/^https?:\/\//i.test(trackingUrl.trim())) {
+      nextIssues.push({
+        id: "tracking_url",
+        message: "Tracking URL must start with http:// or https://",
+        targetId: `vendor-portal-url-${order.id}`,
+      });
+    }
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setError("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setBusy(true);
     setError("");
     setSaved(false);
@@ -58,23 +82,58 @@ function TrackingForm({
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-3 sm:grid-cols-2">
-      <label className="text-sm">
+    <form onSubmit={(event) => void onSubmit(event)} className="mt-3 grid gap-3 sm:grid-cols-2" noValidate>
+      <label className="text-sm" htmlFor={`vendor-portal-carrier-${order.id}`}>
         Carrier
-        <input className="input-field mt-1 text-sm" value={carrier} onChange={(e) => setCarrier(e.target.value)} required />
+        <input
+          id={`vendor-portal-carrier-${order.id}`}
+          className={fieldControlClass("input-field mt-1 text-sm", issues.some((issue) => issue.id === "carrier"))}
+          value={carrier}
+          onChange={(e) => {
+            setCarrier(e.target.value);
+            setIssues((prev) => prev.filter((issue) => issue.id !== "carrier"));
+          }}
+          required
+        />
+        <FieldError message={issues.find((issue) => issue.id === "carrier")?.message} />
       </label>
-      <label className="text-sm">
+      <label className="text-sm" htmlFor={`vendor-portal-pro-${order.id}`}>
         PRO / Tracking # / BOL
-        <input className="input-field mt-1 text-sm" value={pro} onChange={(e) => setPro(e.target.value)} required />
+        <input
+          id={`vendor-portal-pro-${order.id}`}
+          className={fieldControlClass("input-field mt-1 text-sm", issues.some((issue) => issue.id === "pro"))}
+          value={pro}
+          onChange={(e) => {
+            setPro(e.target.value);
+            setIssues((prev) => prev.filter((issue) => issue.id !== "pro"));
+          }}
+          required
+        />
+        <FieldError message={issues.find((issue) => issue.id === "pro")?.message} />
       </label>
-      <label className="text-sm">
+      <label className="text-sm" htmlFor={`vendor-portal-url-${order.id}`}>
         Tracking URL (optional)
-        <input className="input-field mt-1 text-sm" value={trackingUrl} onChange={(e) => setTrackingUrl(e.target.value)} placeholder="https://" />
+        <input
+          id={`vendor-portal-url-${order.id}`}
+          className={fieldControlClass("input-field mt-1 text-sm", issues.some((issue) => issue.id === "tracking_url"))}
+          value={trackingUrl}
+          onChange={(e) => {
+            setTrackingUrl(e.target.value);
+            setIssues((prev) => prev.filter((issue) => issue.id !== "tracking_url"));
+          }}
+          placeholder="https://"
+        />
+        <FieldError message={issues.find((issue) => issue.id === "tracking_url")?.message} />
       </label>
       <label className="text-sm">
         Ship date
         <input className="input-field mt-1 text-sm" type="date" value={shipDate} onChange={(e) => setShipDate(e.target.value)} />
       </label>
+      {issues.length ? (
+        <div className="sm:col-span-2">
+          <FormErrorSummary issues={issues} />
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
       {saved ? <p className="text-sm font-semibold text-[var(--green-accent)] sm:col-span-2">Tracking saved.</p> : null}
       <button type="submit" disabled={busy} className="btn-primary sm:col-span-2 justify-center disabled:opacity-50">

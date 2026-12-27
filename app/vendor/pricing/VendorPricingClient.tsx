@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 type CurrentRates = {
   fullPalletPerLb: number | null;
@@ -32,11 +34,20 @@ export default function VendorPricingClient({
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [dragOver, setDragOver] = useState(false);
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
-  const canSubmit = useMemo(
-    () => Boolean(fullPalletPerLb || underPalletPerLb || file),
-    [fullPalletPerLb, underPalletPerLb, file]
-  );
+  function pricingIssues(): FieldIssue[] {
+    if (file || fullPalletPerLb.trim() || underPalletPerLb.trim() || stumpPerSpool.trim() || boxPer100lb.trim()) {
+      return [];
+    }
+    return [
+      {
+        id: "rates",
+        message: "Enter at least one rate or upload a CSV or Excel rate sheet",
+        targetId: "vendor-pricing-full-pallet",
+      },
+    ];
+  }
 
   async function parseFile(next: File) {
     setFile(next);
@@ -69,6 +80,15 @@ export default function VendorPricingClient({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const nextIssues = pricingIssues();
+    if (nextIssues.length) {
+      setIssues(nextIssues);
+      setStatus("idle");
+      setMessage("");
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setStatus("saving");
     setMessage("");
     const form = new FormData();
@@ -106,15 +126,35 @@ export default function VendorPricingClient({
             <p className="text-white font-semibold">{message}</p>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="space-y-5">
+          <form onSubmit={onSubmit} className="space-y-5" noValidate>
             <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block">
+              <label className="block" htmlFor="vendor-pricing-full-pallet">
                 <span className="input-label">Full Pallet $/lb</span>
-                <input className="input-field" inputMode="decimal" value={fullPalletPerLb} onChange={(e) => setFullPalletPerLb(e.target.value)} required={!file} />
+                <input
+                  id="vendor-pricing-full-pallet"
+                  className={fieldControlClass("input-field", issues.some((issue) => issue.id === "rates"))}
+                  inputMode="decimal"
+                  value={fullPalletPerLb}
+                  onChange={(e) => {
+                    setFullPalletPerLb(e.target.value);
+                    setIssues((prev) => prev.filter((issue) => issue.id !== "rates"));
+                  }}
+                />
+                <FieldError message={issues.find((issue) => issue.id === "rates")?.message} />
               </label>
-              <label className="block">
+              <label className="block" htmlFor="vendor-pricing-under-pallet">
                 <span className="input-label">Under-Pallet $/lb</span>
-                <input className="input-field" inputMode="decimal" value={underPalletPerLb} onChange={(e) => setUnderPalletPerLb(e.target.value)} required={!file} />
+                <input
+                  id="vendor-pricing-under-pallet"
+                  className={fieldControlClass("input-field", issues.some((issue) => issue.id === "rates"))}
+                  inputMode="decimal"
+                  value={underPalletPerLb}
+                  onChange={(e) => {
+                    setUnderPalletPerLb(e.target.value);
+                    setIssues((prev) => prev.filter((issue) => issue.id !== "rates"));
+                  }}
+                />
+                <FieldError message={issues.find((issue) => issue.id === "rates")?.message} />
               </label>
               <label className="block">
                 <span className="input-label">Stump / Spool ($/spool)</span>
@@ -158,8 +198,9 @@ export default function VendorPricingClient({
               />
               {preview && <p className="text-xs text-[#39FF14] mt-3">{preview}</p>}
             </div>
+            {issues.length ? <FormErrorSummary issues={issues} /> : null}
             {message && <p className="text-sm text-red-400">{message}</p>}
-            <button className="btn-primary w-full" type="submit" disabled={!canSubmit || status === "saving"}>
+            <button className="btn-primary w-full" type="submit" disabled={status === "saving"}>
               {status === "saving" ? "Submitting…" : "Submit update"}
             </button>
           </form>

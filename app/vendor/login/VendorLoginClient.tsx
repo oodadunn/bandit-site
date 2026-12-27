@@ -1,15 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { FieldError, FormErrorSummary } from "@/components/FormValidation";
+import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
 export default function VendorLoginClient({ initialEmail }: { initialEmail: string }) {
   const [email, setEmail] = useState(initialEmail);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [issues, setIssues] = useState<FieldIssue[]>([]);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!isValidEmail(email)) {
+      const nextIssues = [{ id: "email", message: "Enter a valid email", targetId: "vendor-login-email" }];
+      setIssues(nextIssues);
+      scrollToFieldIssue(nextIssues[0]);
+      return;
+    }
+    setIssues([]);
     setBusy(true);
     setError("");
     const res = await fetch("/api/vendor/magic-link", {
@@ -54,17 +64,23 @@ export default function VendorLoginClient({ initialEmail }: { initialEmail: stri
               Check {email} for your 1-click sign-in link.
             </p>
           ) : (
-            <form onSubmit={(event) => void onSubmit(event)} className="space-y-3">
-              <label className="block text-sm">
+            <form onSubmit={(event) => void onSubmit(event)} className="space-y-3" noValidate>
+              <label className="block text-sm" htmlFor="vendor-login-email">
                 Email
                 <input
+                  id="vendor-login-email"
                   type="email"
-                  className="input-field mt-1 text-sm"
+                  className={fieldControlClass("input-field mt-1 text-sm", issues.length > 0)}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setIssues([]);
+                  }}
                   required
                 />
+                <FieldError message={issues[0]?.message} />
               </label>
+              {issues.length ? <FormErrorSummary issues={issues} /> : null}
               {error ? <p className="text-sm text-red-400">{error}</p> : null}
               <button type="submit" disabled={busy} className="btn-primary w-full justify-center disabled:opacity-50">
                 {busy ? "Sending link…" : "Email me a sign-in link"}

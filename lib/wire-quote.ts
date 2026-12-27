@@ -207,14 +207,17 @@ export async function submitWireQuote(
   const requireFullAddress = options.requireFullAddress ?? false;
   const requireReceiving = options.requireReceiving ?? false;
 
-  if (!company || !emailRaw.includes("@") || !zip || !body.items?.length) {
-    return { ok: false, status: 400, error: "Please add at least one item and complete company, email, and shipping ZIP." };
-  }
-  if (!customerName) {
-    return { ok: false, status: 400, error: "Please include a contact name." };
-  }
-  if (requireFullAddress && (!address || !city || !state)) {
-    return { ok: false, status: 400, error: "Please complete the required fields and add at least one item." };
+  const missing: string[] = [];
+  if (!body.items?.length) missing.push("at least one wire SKU");
+  if (!customerName) missing.push("a contact name");
+  if (!company) missing.push("a company name");
+  if (!emailRaw || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) missing.push("a valid email");
+  if (requireFullAddress && !address) missing.push("a street address");
+  if (requireFullAddress && !city) missing.push("a city");
+  if (requireFullAddress && !state) missing.push("a state");
+  if (!zip) missing.push("a shipping ZIP");
+  if (missing.length) {
+    return { ok: false, status: 400, error: `Please complete ${missing.join(", ")}.` };
   }
   if (requireReceiving && !receiving) {
     return { ok: false, status: 400, error: "Please tell us whether the site has a commercial dock or needs a liftgate." };
@@ -227,7 +230,7 @@ export async function submitWireQuote(
     lineTotal: number;
   }>;
   try {
-    normalizedItems = body.items.map((item) => {
+    normalizedItems = (body.items ?? []).map((item) => {
       const productId = (item.productId || item.sku || "").trim();
       const product = productId ? resolveProduct(productId) : null;
       const quantity = Math.floor(Number(item.quantity));

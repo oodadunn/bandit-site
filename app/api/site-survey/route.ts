@@ -9,14 +9,26 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     // Validate required fields
-    const required = ["service_type", "requestor_name", "requestor_phone", "site_address"];
-    for (const field of required) {
-      if (!body[field]) {
-        return NextResponse.json(
-          { error: `Missing required field: ${field}` },
-          { status: 400 }
-        );
-      }
+    const required: Array<[string, string]> = [
+      ["service_type", "service type"],
+      ["requestor_name", "your name"],
+      ["requestor_phone", "your phone"],
+      ["site_address", "street address"],
+      ["site_city", "city"],
+      ["site_state", "state"],
+      ["site_zip", "ZIP"],
+    ];
+    const missing = required.filter(([field]) => !String(body[field] || "").trim()).map(([, label]) => label);
+    if (!body.same_as_requestor) {
+      if (!String(body.onsite_contact_name || "").trim()) missing.push("on-site contact name");
+      if (!String(body.onsite_contact_phone || "").trim()) missing.push("on-site contact phone");
+    }
+    if (!body.accuracy_acknowledged) missing.push("the accuracy acknowledgment");
+    if (missing.length) {
+      return NextResponse.json(
+        { error: `Please complete ${missing.join(", ")}.` },
+        { status: 400 }
+      );
     }
 
     const sb = getSupabaseAdmin();

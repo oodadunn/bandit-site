@@ -152,7 +152,14 @@ export default function VendorPriceSheetUploader({
   }
 
   async function saveSheet() {
-    if (!vendorId || !file || !preview) return;
+    if (!vendorId || !file || !preview) {
+      setError("Preview a vendor price sheet before saving costs.");
+      return;
+    }
+    if (rows.length === 0) {
+      setError("The preview has no mapped rows to save.");
+      return;
+    }
     setBusy(true);
     setError("");
     const form = new FormData();
@@ -428,7 +435,7 @@ export default function VendorPriceSheetUploader({
           <button
             className="rounded-md bg-[#39FF14] px-3 py-2 text-sm font-bold text-black disabled:opacity-50"
             type="button"
-            disabled={busy || rows.length === 0}
+            disabled={busy}
             onClick={() => void saveSheet()}
           >
             Save vendor costs

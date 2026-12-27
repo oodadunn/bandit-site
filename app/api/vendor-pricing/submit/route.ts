@@ -68,6 +68,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Vendor link is no longer active." }, { status: 403 });
   }
 
+  if (
+    fullPalletPerLb == null &&
+    underPalletPerLb == null &&
+    stumpPerSpool == null &&
+    boxPer100lb == null &&
+    attachments.length === 0
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Enter at least one rate or upload a CSV or Excel rate sheet." },
+      { status: 400 }
+    );
+  }
+
   const submission = await ingestVendorPortalSubmission({
     vendor,
     senderEmail: verified.payload.email,

@@ -24,9 +24,17 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as PartnerFormBody;
 
     // Minimal validation — just require a way to contact them
-    if (!body.company_name || !body.contact_name || (!body.email && !body.phone)) {
+    const missing: string[] = [];
+    if (!String(body.company_name || "").trim()) missing.push("company name");
+    if (!String(body.contact_name || "").trim()) missing.push("contact name");
+    if (!String(body.email || "").trim()) missing.push("email");
+    if (!String(body.phone || "").trim()) missing.push("phone");
+    if (!String(body.states || "").trim()) missing.push("service states");
+    if (!String(body.years_experience || "").trim()) missing.push("years of baler experience");
+    if (!String(body.business_description || "").trim()) missing.push("business description");
+    if (missing.length) {
       return NextResponse.json(
-        { ok: false, error: "Missing required fields" },
+        { ok: false, error: `Please complete ${missing.join(", ")}.` },
         { status: 400 }
       );
     }
