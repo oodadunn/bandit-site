@@ -209,8 +209,8 @@ export default function HomeWireCalculator() {
             <>
               <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)]">{result.sku}</h3>
               <p className="text-sm text-[var(--text-secondary)] mt-2">
-                {result.name} · {result.gauge} ga · {result.finish} · about {result.packageWeightLb.toLocaleString()}{" "}
-                lb {result.kind === "box" ? "box" : "spool"}
+                {result.name} · about {result.packageWeightLb.toLocaleString()} lb{" "}
+                {result.kind === "box" ? "box" : "spool"}
               </p>
             </>
           )}
@@ -312,7 +312,9 @@ export default function HomeWireCalculator() {
         )}
 
         <p className="text-xs text-[var(--text-tertiary)]">
-          Published prices are per bundle and per full pallet, before freight. Delivered totals are confirmed on the quote.
+          {result.kind === "single-loop"
+            ? "Published prices are per bundle and per full pallet, before freight. Delivered totals are confirmed on the quote."
+            : "Box and stump wire are quote-only. We confirm the delivered total, including freight, before you pay."}
         </p>
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-3">

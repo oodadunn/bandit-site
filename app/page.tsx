@@ -157,7 +157,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 bg-[var(--bg-secondary)]" id="wire-calculator">
+      <section className="py-16 lg:py-20 pb-28 lg:pb-20 bg-[var(--bg-secondary)]" id="wire-calculator">
         <div className="container-site">
           <Reveal>
             <p className="badge-green mb-3">Wire calculator</p>
