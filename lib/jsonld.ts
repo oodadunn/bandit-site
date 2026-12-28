@@ -138,6 +138,114 @@ export function chooseWireHowToJsonLd() {
   });
 }
 
+export function collectionPageJsonLd(opts: {
+  name: string;
+  description: string;
+  path: string;
+  items: { name: string; path: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: opts.name,
+    description: opts.description,
+    url: `${BRAND.siteUrl}${opts.path}`,
+    isPartOf: { "@type": "WebSite", name: BRAND.name, url: BRAND.siteUrl },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: opts.items.length,
+      itemListElement: opts.items.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: item.name,
+        url: `${BRAND.siteUrl}${item.path}`,
+      })),
+    },
+  };
+}
+
+export function techArticleJsonLd(opts: {
+  headline: string;
+  description: string;
+  path: string;
+  items?: { name: string; path: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: opts.headline,
+    description: opts.description,
+    datePublished: "2026-12-28",
+    dateModified: "2026-12-28",
+    author: { "@type": "Organization", name: BRAND.name, url: BRAND.siteUrl },
+    publisher: { "@type": "Organization", name: BRAND.name, url: BRAND.siteUrl },
+    mainEntityOfPage: `${BRAND.siteUrl}${opts.path}`,
+    ...(opts.items
+      ? {
+          hasPart: {
+            "@type": "ItemList",
+            numberOfItems: opts.items.length,
+            itemListElement: opts.items.map((item, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: item.name,
+              url: `${BRAND.siteUrl}${item.path}`,
+            })),
+          },
+        }
+      : {}),
+  };
+}
+
+export function industryServiceJsonLd(opts: {
+  name: string;
+  description: string;
+  path: string;
+  serviceType: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        name: opts.name,
+        description: opts.description,
+        url: `${BRAND.siteUrl}${opts.path}`,
+      },
+      {
+        "@type": "Service",
+        name: opts.serviceType,
+        description: opts.description,
+        provider: { "@id": `${BRAND.siteUrl}/#organization` },
+        areaServed: "United States",
+        url: `${BRAND.siteUrl}${opts.path}`,
+      },
+    ],
+  };
+}
+
+export function webApplicationJsonLd(opts: {
+  name: string;
+  description: string;
+  path: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: opts.name,
+    description: opts.description,
+    url: `${BRAND.siteUrl}${opts.path}`,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Any",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+    publisher: { "@id": `${BRAND.siteUrl}/#organization` },
+  };
+}
+
 export function productOfferJsonLd(opts: {
   name: string;
   sku: string;

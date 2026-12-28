@@ -9,6 +9,10 @@ const WIRE = [
   { label: "OEM Compatibility", href: "/resources/oem-baler-compatibility" },
   { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },
   { label: "Find My Wire", href: "/wire/find-my-wire" },
+  { label: "Wire by Gauge", href: "/wire/gauge/14-gauge" },
+  { label: "Industries", href: "/industries" },
+  { label: "Delivery & Freight", href: "/delivery" },
+  { label: "Cost per Bale", href: "/tools/baling-wire-cost-per-bale" },
   { label: "Wire Guides", href: "/resources" },
   { label: "FAQ", href: "/faq" },
 ];

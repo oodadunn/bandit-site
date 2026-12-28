@@ -151,8 +151,7 @@ export default function BalersPage() {
             Ready to order wire or book a service call?
           </h2>
           <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-            Nationwide baler experts — repair, PM, wire supply, and equipment sales. All makes and models.
-            24/7 emergency service available.
+            Match wire to the machine, then request a freight-included quote. Brand compatibility pages cover Max-Pak, Marathon, PTR, Cram-A-Lot, and BACE.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/wire" className="btn-primary">

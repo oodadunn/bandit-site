@@ -60,6 +60,11 @@ export default function OemCompatibilityGuidePage() {
       <OemVerticalTable title="PTR vertical balers" rows={PTR_VERTICALS} />
       <OemHorizontalTable rows={OEM_HORIZONTAL} />
       <div className="flex flex-wrap gap-3">
+        <Link href="/balers/max-pak" className="btn-secondary">Max-Pak</Link>
+        <Link href="/balers/marathon" className="btn-secondary">Marathon</Link>
+        <Link href="/balers/ptr" className="btn-secondary">PTR</Link>
+        <Link href="/balers/cram-a-lot" className="btn-secondary">Cram-A-Lot</Link>
+        <Link href="/balers/bace" className="btn-secondary">BACE</Link>
         <Link href="/wire/find-my-wire" className="btn-primary">Find My Wire</Link>
         <Link href="/wire/by-baler" className="btn-secondary">Wire by baler size</Link>
       </div>
