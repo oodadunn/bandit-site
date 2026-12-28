@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
+import Reveal from "@/components/Reveal";
+import TrustMarquee from "@/components/TrustMarquee";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { GUIDES, SITE_FAQS } from "@/lib/education";
 import { breadcrumbJsonLd, chooseWireHowToJsonLd, faqJsonLd } from "@/lib/jsonld";
@@ -81,25 +83,30 @@ export default function HomePage() {
               fill
               priority
               sizes="100vw"
-              className="object-cover object-center"
+              className="hero-kenburns object-cover object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/88 to-transparent" />
           </div>
-          <div className="relative z-10 container-site pt-10 pb-6 lg:h-full lg:flex lg:items-center lg:py-0">
-            <div className="min-w-0 lg:max-w-[42%]">
-              <p className="badge-green mb-4 lg:mb-5">Bandit Wire</p>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-5xl text-[var(--text-primary)] leading-[0.95] mb-4 lg:mb-5 text-balance">
+          <div className="relative z-10 container-site pt-8 pb-6 lg:h-full lg:flex lg:items-center lg:py-0">
+            <div className="min-w-0 lg:max-w-[44%]">
+              <h1 className="hero-enter hero-enter-1 font-display text-[2.35rem] sm:text-5xl lg:text-[3.15rem] xl:text-[3.45rem] text-[var(--text-primary)] leading-[0.92] mb-4 lg:mb-5 text-balance">
                 The right wire. On the floor when you need it.
               </h1>
-              <p className="text-[var(--text-secondary)] mb-6 lg:mb-8 max-w-xl leading-relaxed">
+              <p className="hero-enter hero-enter-2 text-[var(--text-secondary)] mb-6 lg:mb-8 max-w-xl leading-relaxed text-base sm:text-lg">
                 Galvanized single-loop bale ties matched to your baler, with quick reorder and recurring delivery.
               </p>
-              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+              <div className="hero-enter hero-enter-3 flex flex-col sm:flex-row flex-wrap gap-3">
                 <Link href="/wire/order" className="btn-primary w-full sm:w-auto">
                   {directCheckout ? "Shop single-loop ties" : QUOTE_CTA_LABEL}
+                  <span className="btn-arrow-icon" aria-hidden>
+                    →
+                  </span>
                 </Link>
                 <Link href="/reorder" className="btn-secondary w-full sm:w-auto bg-white/70">
                   Quick Reorder
+                  <span className="btn-arrow-icon" aria-hidden>
+                    →
+                  </span>
                 </Link>
               </div>
             </div>
@@ -111,7 +118,7 @@ export default function HomePage() {
               fill
               priority
               sizes="100vw"
-              className="object-cover object-[72%_center]"
+              className="hero-kenburns object-cover object-[72%_center]"
             />
           </div>
         </div>
@@ -119,101 +126,137 @@ export default function HomePage() {
 
       <section className="py-16 lg:py-20 bg-[var(--bg-primary)]">
         <div className="container-site">
-          <p className="badge-green mb-3">Shop by baler</p>
-          <h2 className="section-heading text-[var(--text-primary)] mb-8">Find the wire that matches the machine</h2>
+          <Reveal>
+            <p className="badge-green mb-3">Shop by baler</p>
+            <h2 className="section-heading text-[var(--text-primary)] mb-8">Find the wire that matches the machine</h2>
+          </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {BALER_CARDS.map((card) => (
-              <Link key={card.href} href={card.href} className="min-w-0 overflow-hidden group">
-                <CoverImage
-                  src={card.photo.src}
-                  alt={card.photo.alt}
-                  sizes="(min-width: 768px) 30vw, 90vw"
-                  className="rounded-xl"
-                  imageClassName="object-cover object-center"
-                />
-                <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>
-              </Link>
+            {BALER_CARDS.map((card, index) => (
+              <Reveal key={card.href} delay={index * 80}>
+                <Link href={card.href} className="media-card group min-w-0 overflow-hidden">
+                  <CoverImage
+                    src={card.photo.src}
+                    alt={card.photo.alt}
+                    sizes="(min-width: 768px) 30vw, 90vw"
+                    className="media-frame rounded-xl"
+                    imageClassName="object-cover object-center"
+                    zoom
+                  />
+                  <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">
+                    {card.title}
+                    <span className="card-arrow" aria-hidden>
+                      →
+                    </span>
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>
+                </Link>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       <section className="border-y border-[var(--border-default)] bg-[var(--bg-secondary)]">
-        <div className="container-site py-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {trust.map((item) => (
-            <div key={item} className="text-center text-xs sm:text-sm uppercase tracking-[0.14em] text-[var(--text-primary)] font-semibold">
-              {item}
-            </div>
-          ))}
-        </div>
+        <TrustMarquee items={trust} />
       </section>
 
       <section className="py-16 lg:py-20 bg-[var(--bg-primary)]">
         <div className="container-site grid lg:grid-cols-2 gap-10 items-center min-w-0">
-          <CoverImage
-            src={BANDIT_PHOTOS.palletShipping.src}
-            alt={BANDIT_PHOTOS.palletShipping.alt}
-            sizes="(min-width: 1024px) 46vw, 90vw"
-            className="rounded-xl"
-          />
-          <div className="min-w-0">
-            <p className="badge-green mb-4">Existing customers</p>
-            <h2 className="section-heading text-[var(--text-primary)] mb-4">Quick Reorder & Recurring Delivery</h2>
-            <p className="text-[var(--text-secondary)] leading-relaxed mb-6">
-              Reload the last SKUs and bundle counts, change quantities, or set Bi-Weekly, Monthly, Quarterly, or Custom auto-delivery.
-              We email you 1 week before every shipment — postpone or skip with one click.
-            </p>
-            <Link href="/reorder" className="btn-primary">
-              Open Quick Reorder
-            </Link>
-          </div>
+          <Reveal>
+            <CoverImage
+              src={BANDIT_PHOTOS.palletShipping.src}
+              alt={BANDIT_PHOTOS.palletShipping.alt}
+              sizes="(min-width: 1024px) 46vw, 90vw"
+              className="media-frame rounded-xl"
+            />
+          </Reveal>
+          <Reveal delay={80}>
+            <div className="min-w-0">
+              <p className="badge-green mb-4">Existing customers</p>
+              <h2 className="section-heading text-[var(--text-primary)] mb-4">Quick Reorder & Recurring Delivery</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed mb-6">
+                Reload the last SKUs and bundle counts, change quantities, or set Bi-Weekly, Monthly, Quarterly, or Custom auto-delivery.
+                We email you 1 week before every shipment — postpone or skip with one click.
+              </p>
+              <Link href="/reorder" className="btn-primary">
+                Open Quick Reorder
+                <span className="btn-arrow-icon" aria-hidden>
+                  →
+                </span>
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       <section className="py-16 lg:py-20 bg-[var(--bg-secondary)]">
         <div className="container-site">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <p className="badge-green mb-3">Educate</p>
-              <h2 className="section-heading text-[var(--text-primary)]">Wire & Baler Guides</h2>
+          <Reveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="badge-green mb-3">Educate</p>
+                <h2 className="section-heading text-[var(--text-primary)]">Wire & Baler Guides</h2>
+              </div>
+              <Link href="/resources" className="group inline-flex items-center text-sm uppercase tracking-[0.12em] text-[var(--green-accent)] font-semibold">
+                All guides
+                <span className="card-arrow" aria-hidden>
+                  →
+                </span>
+              </Link>
             </div>
-            <Link href="/resources" className="text-sm uppercase tracking-[0.12em] text-[var(--green-accent)] font-semibold">
-              All guides
-            </Link>
-          </div>
+          </Reveal>
           <div className="grid md:grid-cols-3 gap-6">
             {HOME_GUIDES.map((guide, index) => (
-              <Link key={guide.href} href={guide.href} className="min-w-0 overflow-hidden">
-                <CoverImage
-                  src={GUIDE_PHOTOS[index].src}
-                  alt={GUIDE_PHOTOS[index].alt}
-                  sizes="(min-width: 768px) 30vw, 90vw"
-                  className="rounded-xl"
-                />
-                <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">{guide.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)] mt-1">{guide.desc}</p>
-              </Link>
+              <Reveal key={guide.href} delay={index * 80}>
+                <Link href={guide.href} className="media-card group min-w-0 overflow-hidden">
+                  <CoverImage
+                    src={GUIDE_PHOTOS[index].src}
+                    alt={GUIDE_PHOTOS[index].alt}
+                    sizes="(min-width: 768px) 30vw, 90vw"
+                    className="media-frame rounded-xl"
+                    zoom
+                  />
+                  <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">
+                    {guide.title}
+                    <span className="card-arrow" aria-hidden>
+                      →
+                    </span>
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] mt-1">{guide.desc}</p>
+                </Link>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       <section className="py-16 bg-[var(--bg-primary)]">
-        <div className="container-site flex flex-col lg:flex-row lg:items-center justify-between gap-6 min-w-0">
-          <div className="min-w-0">
-            <h2 className="section-heading text-[var(--text-primary)] mb-2">Published bundle and pallet prices</h2>
-            <p className="text-sm text-[var(--text-secondary)] max-w-xl">
-              {directCheckout
-                ? "Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders."
-                : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your loading dock, or with liftgate delivery if you don't have a dock or forklift."}
-            </p>
+        <Reveal>
+          <div className="container-site flex flex-col lg:flex-row lg:items-center justify-between gap-6 min-w-0">
+            <div className="min-w-0">
+              <h2 className="section-heading text-[var(--text-primary)] mb-2">Published bundle and pallet prices</h2>
+              <p className="text-sm text-[var(--text-secondary)] max-w-xl">
+                {directCheckout
+                  ? "Single-loop catalog prices are published per bundle and per full pallet, before freight. Checkout with card or ACH, or request a quote for custom freight, stump wire, or multi-pallet orders."
+                  : "Single-loop catalog prices are published per bundle and per full pallet, before freight. Wire ships via LTL freight. Request a fast freight-included quote and we will confirm the delivered total to your loading dock, or with liftgate delivery if you don't have a dock or forklift."}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/wire/order" className="btn-primary">
+                {directCheckout ? "Shop catalog" : QUOTE_CTA_LABEL}
+                <span className="btn-arrow-icon" aria-hidden>
+                  →
+                </span>
+              </Link>
+              <Link href="/quote" className="btn-secondary">
+                {directCheckout ? "Get a Quote" : "Get Freight-Included Quote"}
+                <span className="btn-arrow-icon" aria-hidden>
+                  →
+                </span>
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/wire/order" className="btn-primary">{directCheckout ? "Shop catalog" : QUOTE_CTA_LABEL}</Link>
-            <Link href="/quote" className="btn-secondary">{directCheckout ? "Get a Quote" : "Get Freight-Included Quote"}</Link>
-          </div>
-        </div>
+        </Reveal>
       </section>
     </>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Phone } from "lucide-react";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
+import Reveal from "@/components/Reveal";
 import WireQuoteBuilder from "@/components/WireQuoteBuilder";
 import { BRAND } from "@/lib/brand";
 import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
@@ -66,13 +67,14 @@ export default async function QuotePage({
       />
       <div className="container-site max-w-7xl">
         <div className="grid lg:grid-cols-2 gap-10 items-start mb-10 min-w-0">
+          <Reveal>
           <div className="space-y-4 min-w-0">
             <CoverImage
               src={photo.src}
               alt={photo.alt}
               aspect={photo.aspect}
               sizes="(min-width: 1024px) 46vw, 90vw"
-              className="rounded-xl"
+              className="media-frame rounded-xl"
               priority
             />
             {family === "single-loop" ? (
@@ -81,7 +83,7 @@ export default async function QuotePage({
                 alt={BANDIT_PHOTOS.horizontalAutotie.alt}
                 aspect={BANDIT_PHOTOS.horizontalAutotie.aspect}
                 sizes="(min-width: 1024px) 46vw, 90vw"
-                className="rounded-xl"
+                className="media-frame rounded-xl"
               />
             ) : (
               <CoverImage
@@ -89,36 +91,39 @@ export default async function QuotePage({
                 alt={BANDIT_PHOTOS.palletShipping.alt}
                 aspect={BANDIT_PHOTOS.palletShipping.aspect}
                 sizes="(min-width: 1024px) 46vw, 90vw"
-                className="rounded-xl"
+                className="media-frame rounded-xl"
               />
             )}
             <div className="grid sm:grid-cols-3 gap-3">
               {TRUST_SIGNALS.map((signal) => (
-                <div key={signal.label} className="card-dark">
-                  <div className="font-semibold text-white text-sm">{signal.label}</div>
-                  <div className="text-xs text-gray-500 mt-1">{signal.desc}</div>
+                <div key={signal.label} className="card-dark choice-tile">
+                  <div className="font-semibold text-[var(--text-primary)] text-sm">{signal.label}</div>
+                  <div className="text-xs text-[var(--text-tertiary)] mt-1">{signal.desc}</div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="min-w-0">
-            <p className="badge-green mb-4">Get a Quote</p>
-            <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">
-              Request a freight-included wire quote
-            </h1>
-            <p className="text-[var(--text-secondary)] mb-6">
-              Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
-              Share the street address and whether you have a loading dock or need liftgate delivery. Standard LTL liftgates commonly max out around 2,500 lb, so dock-less buyers with a full pallet near that weight should order bundles, split the pallet, or confirm liftgate capacity.{" "}
-              {directCheckout
-                ? "Then checkout with card or ACH, or request a delivered quote."
-                : "We confirm the delivered total, including LTL freight, before you pay."}{" "}
-              Prefer the catalog view?{" "}
-              <Link href="/wire/order" className="text-[var(--green-accent)] underline">
-                Browse single-loop ties
-              </Link>
-              .
-            </p>
-          </div>
+          </Reveal>
+          <Reveal delay={80}>
+            <div className="min-w-0 lg:sticky lg:top-24">
+              <p className="badge-green mb-4">Get a Quote</p>
+              <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">
+                Request a freight-included wire quote
+              </h1>
+              <p className="text-[var(--text-secondary)] mb-6">
+                Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
+                Share the street address and whether you have a loading dock or need liftgate delivery. Standard LTL liftgates commonly max out around 2,500 lb, so dock-less buyers with a full pallet near that weight should order bundles, split the pallet, or confirm liftgate capacity.{" "}
+                {directCheckout
+                  ? "Then checkout with card or ACH, or request a delivered quote."
+                  : "We confirm the delivered total, including LTL freight, before you pay."}{" "}
+                Prefer the catalog view?{" "}
+                <Link href="/wire/order" className="text-[var(--green-accent)] underline">
+                  Browse single-loop ties
+                </Link>
+                .
+              </p>
+            </div>
+          </Reveal>
         </div>
         <div className="mb-12 min-w-0" id="quote-builder">
           <WireQuoteBuilder

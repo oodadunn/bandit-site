@@ -52,10 +52,10 @@ function BalerCard({ baler }: { baler: Baler }) {
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${TYPE_BADGE_COLORS[baler.type]}`}>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${TYPE_BADGE_COLORS[baler.type]}`}>
               {TYPE_LABELS[baler.type]}
             </span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${TIER_COLORS[baler.tier]}`}>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${TIER_COLORS[baler.tier]}`}>
               {TIER_LABELS[baler.tier]}
             </span>
           </div>
@@ -126,7 +126,7 @@ function BalerCard({ baler }: { baler: Baler }) {
         <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Common Materials</p>
         <div className="flex flex-wrap gap-1.5">
           {baler.commonMaterials.map((m) => (
-            <span key={m} className="text-[10px] text-gray-400 bg-white/5 border border-white/8 px-2 py-0.5 rounded-full">
+            <span key={m} className="text-[10px] text-gray-400 bg-white/5 border border-white/8 px-2 py-0.5 rounded-md">
               {m}
             </span>
           ))}
@@ -141,7 +141,7 @@ function BalerCard({ baler }: { baler: Baler }) {
             <p className="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Typical Users</p>
             <div className="flex flex-wrap gap-1.5">
               {baler.typicalUsers.map((u) => (
-                <span key={u} className="text-[10px] text-gray-300 bg-white/5 border border-white/8 px-2 py-0.5 rounded-full">
+                <span key={u} className="text-[10px] text-gray-300 bg-white/5 border border-white/8 px-2 py-0.5 rounded-md">
                   {u}
                 </span>
               ))}
@@ -281,7 +281,7 @@ export default function BalersClient() {
             <Filter size={14} />
             Filters
             {activeFilters > 0 && (
-              <span className="bg-[#39FF14] text-black text-[10px] font-black px-1.5 rounded-full leading-5">
+              <span className="bg-[#39FF14] text-black text-[10px] font-black px-1.5 rounded-md leading-5">
                 {activeFilters}
               </span>
             )}
@@ -299,7 +299,7 @@ export default function BalersClient() {
                   <button
                     key={t}
                     onClick={() => setTypeFilter(t)}
-                    className={`text-xs px-3 py-1 rounded-full border transition-colors font-medium ${
+                    className={`text-xs px-3 py-1 rounded-md border transition-colors font-medium ${
                       typeFilter === t
                         ? "bg-[#39FF14]/20 text-[#39FF14] border-[#39FF14]/40"
                         : "bg-white/5 text-gray-400 border-white/10 hover:text-white hover:border-white/20"
@@ -319,7 +319,7 @@ export default function BalersClient() {
                   <button
                     key={w}
                     onClick={() => setWireFilter(w)}
-                    className={`text-xs px-3 py-1 rounded-full border transition-colors font-medium ${
+                    className={`text-xs px-3 py-1 rounded-md border transition-colors font-medium ${
                       wireFilter === w
                         ? "bg-[#39FF14]/20 text-[#39FF14] border-[#39FF14]/40"
                         : "bg-white/5 text-gray-400 border-white/10 hover:text-white hover:border-white/20"

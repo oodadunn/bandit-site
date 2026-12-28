@@ -150,7 +150,7 @@ export default function FindMyWireSelector() {
         {["Baler type", "Brand or size", "Recommended wire"].map((label, index) => (
           <li
             key={label}
-            className={`px-3 py-1 rounded-full border ${
+            className={`selector-chip px-3 py-1 ${
               step === index + 1
                 ? "border-[var(--green-accent)] text-[var(--text-primary)]"
                 : "border-[var(--border-default)]"
@@ -162,7 +162,7 @@ export default function FindMyWireSelector() {
       </ol>
 
       {step === 1 && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="step-panel grid sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
           {STEP1.map((card) => (
             <button
               key={card.id}
@@ -174,16 +174,22 @@ export default function FindMyWireSelector() {
                 setExtraDeep(false);
                 setStep(2);
               }}
-              className="min-w-0 overflow-hidden text-left group"
+              className="media-card group flex h-full min-w-0 flex-col overflow-hidden text-left"
             >
               <CoverImage
                 src={card.photo.src}
                 alt={card.photo.alt}
                 sizes="(min-width: 1024px) 22vw, 90vw"
-                className="rounded-xl"
+                className="media-frame rounded-xl"
+                zoom
               />
               <div className="pt-3">
-                <div className="font-display text-xl text-[var(--text-primary)]">{card.title}</div>
+                <div className="font-display text-xl text-[var(--text-primary)]">
+                  {card.title}
+                  <span className="card-arrow" aria-hidden>
+                    →
+                  </span>
+                </div>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>
               </div>
             </button>
@@ -192,7 +198,7 @@ export default function FindMyWireSelector() {
       )}
 
       {step === 2 && kind && (
-        <div className="space-y-6">
+        <div className="step-panel space-y-6">
           <p className="text-sm text-[var(--text-secondary)]">
             Pick an OEM brand and model, or continue with bale size only.
           </p>
@@ -205,7 +211,7 @@ export default function FindMyWireSelector() {
                   setBrand(name);
                   setModel("");
                 }}
-                className={`px-3 py-1.5 rounded-full text-sm border ${
+                className={`selector-chip ${
                   brand === name
                     ? "border-[var(--green-accent)] text-[var(--green-accent)]"
                     : "border-[var(--border-default)] text-[var(--text-secondary)]"
@@ -229,7 +235,7 @@ export default function FindMyWireSelector() {
                     if (row.models.includes("MP7242")) setExtraDeep(true);
                     else setExtraDeep(false);
                   }}
-                  className={`min-w-0 rounded-xl border p-4 text-left ${
+                  className={`choice-tile min-w-0 rounded-xl border p-4 text-left ${
                     model === row.models ? "border-[var(--green-accent)]" : "border-[var(--border-default)]"
                   }`}
                 >
@@ -259,14 +265,14 @@ export default function FindMyWireSelector() {
               <button
                 type="button"
                 onClick={() => setHorizontalKind("auto-tie")}
-                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                className={`selector-chip ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
                 Auto-tie / two-ram
               </button>
               <button
                 type="button"
                 onClick={() => setHorizontalKind("closed-end")}
-                className={`px-3 py-1.5 rounded-full text-sm border ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                className={`selector-chip ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
                 Closed-end manual tie
               </button>
@@ -284,7 +290,7 @@ export default function FindMyWireSelector() {
       )}
 
       {step === 3 && recommendation && (
-        <div className="grid lg:grid-cols-2 gap-8 items-start min-w-0">
+        <div className="step-panel grid lg:grid-cols-2 gap-8 items-start min-w-0">
           <CoverImage
             src={
               kind === "horizontal" && horizontalKind === "auto-tie"
@@ -308,7 +314,7 @@ export default function FindMyWireSelector() {
                   : BANDIT_PHOTOS.palletShipping.aspect
             }
             sizes="(min-width: 1024px) 40vw, 90vw"
-            className="rounded-xl"
+            className="media-frame rounded-xl"
           />
           <div className="space-y-4 min-w-0">
             <div className="badge-green">Recommended match</div>
@@ -332,6 +338,9 @@ export default function FindMyWireSelector() {
             <div className="flex flex-wrap gap-3">
               <Link href={recommendation.href} className="btn-primary">
                 {recommendation.sku ? "Order matching bundles" : "View stump wire"}
+                <span className="btn-arrow-icon" aria-hidden>
+                  →
+                </span>
               </Link>
               {recommendation.quoteHref && (
                 <Link href={recommendation.quoteHref} className="btn-secondary">

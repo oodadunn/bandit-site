@@ -89,7 +89,7 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
         </div>
         <div>
           <div className="badge-green mb-4">Galvanized single-loop bale tie</div>
-          <h1 className="text-4xl font-black text-white mb-2">
+          <h1 className="font-display text-4xl text-[var(--text-primary)] mb-2">
             {product.gaugeLabel} gauge. {product.lengthLabel}.
           </h1>
           <p className="text-gray-400 mb-6">

@@ -139,7 +139,7 @@ function FilterRow({
         <button
           type="button"
           onClick={() => onChange(null)}
-          className={`px-3 py-1.5 rounded-full text-xs border ${value == null ? "border-[#39FF14] text-[#39FF14]" : "border-[#1F2937] text-gray-400"}`}
+          className={`selector-chip text-xs ${value == null ? "border-[#39FF14] text-[#39FF14]" : "border-[#1F2937] text-gray-400"}`}
         >
           All
         </button>
@@ -148,7 +148,7 @@ function FilterRow({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`px-3 py-1.5 rounded-full text-xs border ${
+            className={`selector-chip text-xs ${
               value === opt.value
                 ? "border-[#39FF14] text-[#39FF14] bg-[#39FF14]/10"
                 : highlight.includes(opt.value)

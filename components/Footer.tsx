@@ -51,9 +51,9 @@ export default function Footer() {
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed mb-4">
               {BRAND.legalName}. Galvanized single-loop bale ties, stump wire, and recurring delivery for baling operations.
             </p>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--green-bg)] border border-[var(--green-border)] rounded-full">
-              <span className="w-2 h-2 rounded-full bg-[var(--green-accent)]" />
-              <span className="text-xs uppercase tracking-[0.12em] text-[var(--green-accent)]">Nationwide wire supply</span>
+            <div className="inline-flex items-center gap-2.5">
+              <span className="inline-block h-[2px] w-5 bg-[var(--green-accent)]" />
+              <span className="text-xs uppercase tracking-[0.16em] text-[var(--text-primary)] font-semibold">Nationwide wire supply</span>
             </div>
           </div>
 
@@ -108,6 +108,9 @@ export default function Footer() {
             <div className="mt-6">
               <Link href="/quote" className="btn-primary text-xs px-4 py-2 w-full justify-center">
                 Get a Quote
+                <span className="btn-arrow-icon" aria-hidden>
+                  →
+                </span>
               </Link>
             </div>
           </div>

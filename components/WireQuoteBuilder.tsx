@@ -636,7 +636,7 @@ export default function WireQuoteBuilder({
                   key={option.id}
                   type="button"
                   onClick={() => setFamily(option.id)}
-                  className={`rounded-xl border p-3 text-left ${family === option.id ? "border-[#39FF14]" : "border-[#1F2937]"}`}
+                  className={`choice-tile rounded-xl border p-3 text-left ${family === option.id ? "border-[#39FF14]" : "border-[#1F2937]"}`}
                 >
                   <div className="text-sm font-semibold text-white">{option.label}</div>
                   <div className="text-xs text-gray-400 mt-1">{option.hint}</div>
@@ -654,7 +654,7 @@ export default function WireQuoteBuilder({
                   key={spool.id}
                   type="button"
                   onClick={() => addLine(spool.id, 1)}
-                  className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+                  className="choice-tile rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
                 >
                   <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{spool.id}</div>
                   <div className="text-sm font-semibold text-white mt-1">{spool.name}</div>
@@ -672,7 +672,7 @@ export default function WireQuoteBuilder({
                   key={box.id}
                   type="button"
                   onClick={() => addLine(box.id, 1)}
-                  className="rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
+                  className="choice-tile rounded-xl border border-[#1F2937] p-4 text-left hover:border-[#39FF14]"
                 >
                   <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{box.id}</div>
                   <div className="text-sm font-semibold text-white mt-1">{box.name}</div>
@@ -690,7 +690,7 @@ export default function WireQuoteBuilder({
         <div className="card-dark space-y-4">
           <h3 className="text-lg font-bold text-white">2. One-time or recurring delivery</h3>
           <div className="grid sm:grid-cols-2 gap-3">
-            <button type="button" onClick={() => setFulfillment("one_time")} className={`rounded-xl border p-4 text-left ${fulfillment === "one_time" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
+            <button type="button" onClick={() => setFulfillment("one_time")} className={`choice-tile rounded-xl border p-4 text-left ${fulfillment === "one_time" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
               <div className="text-white font-semibold">One-time order</div>
               <div className="text-xs text-gray-400 mt-1">
                 {directCheckout
@@ -698,7 +698,7 @@ export default function WireQuoteBuilder({
                   : "Tell us the bundle, spool, or box quantity. We confirm the delivered total, including LTL freight, before payment."}
               </div>
             </button>
-            <button type="button" onClick={() => setFulfillment("recurring")} className={`rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
+            <button type="button" onClick={() => setFulfillment("recurring")} className={`choice-tile rounded-xl border p-4 text-left ${fulfillment === "recurring" ? "border-[#39FF14]" : "border-[#1F2937]"}`}>
               <div className="text-white font-semibold">Recurring auto-delivery</div>
               <div className="text-xs text-gray-400 mt-1">
                 {directCheckout

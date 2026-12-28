@@ -186,7 +186,7 @@ export default function QuoteThankYou({ fallbackReference }: { fallbackReference
                   <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--green-bg)] text-[var(--green-accent)]">
                     {item.icon}
                   </span>
-                  <span className="inline-flex rounded-full bg-[var(--green-accent)] px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[var(--green-dark)]">
+                  <span className="inline-flex rounded-md bg-[var(--green-accent)] px-2.5 py-1 text-xs font-black uppercase tracking-wide text-[var(--green-dark)]">
                     Step {item.step}
                   </span>
                 </div>
