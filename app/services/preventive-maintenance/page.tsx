@@ -51,8 +51,8 @@ const PLANS = [
     badge: "Best for High Volume",
     features: [
       "Everything in Bi-Monthly",
-      "Priority emergency dispatch",
-      "Dedicated technician",
+      "Baler-down requests reviewed first",
+      "Scheduled maintenance visits",
       "Parts pre-stocking on-site",
       "Quarterly performance review",
       "10% discount on all repairs",

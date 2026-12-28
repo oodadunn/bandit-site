@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone, CheckCircle, ChevronRight, Wrench, Shield, Package, Zap } from "lucide-react";
+import { Phone, ChevronRight, Wrench, Shield, Package, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "About Bandit Wire — Why a Raccoon Runs a Recycling Company",
   description:
-    "Meet Bandit — the recycling-obsessed raccoon behind America's fastest nationwide baler repair and maintenance service. Our story, mission, and why we exist.",
+    "Meet Bandit — the raccoon behind Bandit Wire, a nationwide supplier of single-loop bale ties and quoted auto-tie wire. Our story, mission, and why we exist.",
   alternates: { canonical: "/about" },
 };
 
@@ -34,7 +34,7 @@ const VALUES = [
 
 const SERVICES_QUICK = [
   { name: "Baler Repair", href: "/services/baler-repair", desc: "All makes & models, on-site" },
-  { name: "Emergency Repair", href: "/services/emergency-repair", desc: "24/7 dispatch" },
+  { name: "Emergency Repair", href: "/services/emergency-repair", desc: "Baler-down requests" },
   { name: "Preventive Maintenance", href: "/services/preventive-maintenance", desc: "Monthly, bi-monthly, quarterly" },
   { name: "Vertical Baler Service", href: "/services/vertical-baler-repair", desc: "Retail, grocery, distribution" },
   { name: "Horizontal Baler Service", href: "/services/horizontal-baler-repair", desc: "Industrial, MRF, fulfillment" },
@@ -139,7 +139,7 @@ export default function AboutPage() {
                   We&apos;re a B2B baler lifecycle service company. That means we repair broken balers, prevent future breakdowns through scheduled maintenance, supply the bale wire you need to keep running, and sell or lease equipment to operations that need to start baling or upgrade.
                 </p>
                 <p className="text-gray-400 text-sm leading-relaxed mb-3">
-                  We operate across all 50 states with local technicians dispatched from within your region — not from a hub across the country. Whether you&apos;re in Atlanta or Anchorage, Bandit gets someone on-site fast.
+                  Bandit Wire ships catalog wire nationwide from regional warehouses. Baler service requests are taken for sites across the United States; availability is confirmed after you submit the machine and site details.
                 </p>
                 <p className="text-gray-400 text-sm leading-relaxed">
                   Our customers are retail distribution centers, grocery chains, manufacturing plants, fulfillment centers, recycling facilities, and any other operation that produces significant recyclable waste and depends on baling equipment to manage it.
@@ -229,12 +229,12 @@ export default function AboutPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <div className="badge-green mb-4">Where We Operate</div>
-              <h2 className="section-heading text-white mb-4">All 50 States. Local Technicians Everywhere.</h2>
+              <h2 className="section-heading text-white mb-4">Nationwide wire supply</h2>
               <p className="text-gray-400 mb-6 leading-relaxed">
-                Bandit maintains a nationwide network of local technicians in every state. When you call for emergency service, we dispatch from within your region — not from across the country.
+                Bandit Wire ships galvanized single-loop bale ties and quoted auto-tie wire nationwide by LTL freight. Delivery details, liftgate limits, and freight quotes are on the delivery page.
               </p>
               <p className="text-gray-400 mb-8 leading-relaxed">
-                From our roots in the Southeast to coast-to-coast coverage, we&apos;ve built the technician depth and parts inventory to show up fast everywhere we operate.
+                Service requests are confirmed against the machine, site, and current availability.
               </p>
               <div className="grid grid-cols-4 gap-2">
                 {["SE", "NE", "MW", "W"].map((r) => (

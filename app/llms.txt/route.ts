@@ -1,4 +1,5 @@
 import { BRAND } from "@/lib/brand";
+import { SEO_PAGES } from "@/lib/seo-pages";
 import {
   BACE_V72HD_NOTE,
   MARATHON_VERTICALS,
@@ -47,6 +48,9 @@ export function GET() {
 - [Wire by baler type](${BRAND.siteUrl}/resources/wire-by-baler-type)
 - [Glossary](${BRAND.siteUrl}/resources/glossary)
 - [FAQ](${BRAND.siteUrl}/faq)
+
+## High-intent SEO pages
+${SEO_PAGES.map((page) => `- [${page.h1}](${BRAND.siteUrl}${page.path}): ${page.directAnswer}`).join("\n")}
 
 ## Ordering
 - Single-loop wire, 11–15 ga galvanized including half gauges 12.5, 13.5, and 14.5, is sold by bundle (5-bundle minimum) or full pallet.

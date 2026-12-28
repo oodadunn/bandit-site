@@ -7,7 +7,7 @@ import HeroMascot from "@/components/HeroMascot";
 export const metadata: Metadata = {
   title: "Baler Services — Repair, Maintenance & More | Bandit Wire",
   description:
-    "Nationwide baler repair, emergency service, and preventive maintenance. Vertical and horizontal balers. 24/7 emergency dispatch across all 50 states.",
+    "Baler repair, emergency service requests, and preventive maintenance for vertical and horizontal balers. Availability is confirmed after you submit the machine and site details.",
   keywords: ["baler services", "baler repair", "emergency repair", "preventive maintenance", "baler maintenance"],
   alternates: { canonical: "/services" },
 };
@@ -25,7 +25,7 @@ const SERVICES = [
     id: "emergency-repair",
     icon: AlertTriangle,
     title: "Emergency Repair",
-    short_desc: "24/7 emergency dispatch",
+    short_desc: "Baler-down requests",
     href: "/services/emergency-repair",
     full_desc: "Baler down? We dispatch as fast as we can get a qualified tech rolling. No callbacks, no delays — just fast expert repair.",
   },
@@ -86,7 +86,7 @@ export default function ServicesPage() {
                 <span className="text-[#39FF14]">Repair, Maintenance & More</span>
               </h1>
               <p className="text-lg text-gray-400 mb-10 leading-relaxed max-w-xl">
-                From emergency repair to preventive maintenance, we keep your baling equipment running nationwide. All makes & models. 24/7 emergency dispatch available.
+                From emergency repair requests to preventive maintenance, Bandit takes baler service requests nationwide. All makes and models. Timing is confirmed after you submit the request.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <a href="tel:+18574226348" className="btn-primary">
@@ -153,7 +153,7 @@ export default function ServicesPage() {
               {
                 icon: CheckCircle,
                 title: "All 50 States",
-                desc: "Nationwide network with local technicians in every region.",
+                desc: "Service requests are taken nationwide. Availability is confirmed per site.",
               },
               {
                 icon: Shield,
@@ -215,7 +215,7 @@ export default function ServicesPage() {
                 {[
                   "Repair • Maintenance • Emergency Service",
                   "All makes & models • All 50 states",
-                  "24/7 emergency dispatch available",
+                  "Baler-down requests are escalated first",
                   "Free diagnostic • Written estimates • No surprises",
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-3">

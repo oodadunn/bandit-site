@@ -6,7 +6,7 @@ import QuoteForm from "@/components/QuoteForm";
 export const metadata: Metadata = {
   title: "Baler Repair Service — All Makes & Models | Nationwide",
   description:
-    "Professional baler repair for vertical and horizontal balers nationwide. Hydraulic, electrical, and structural repairs. 24/7 emergency dispatch available.",
+    "Baler repair requests for vertical and horizontal balers. Hydraulic, electrical, and structural issues. Availability is confirmed after you submit the machine and site details.",
   keywords: ["baler repair", "baler repair nationwide", "vertical baler repair", "horizontal baler repair", "hydraulic baler repair", "baler service"],
   alternates: { canonical: "/services/baler-repair" },
 };
@@ -36,7 +36,7 @@ const REPAIR_TYPES = [
   {
     icon: AlertTriangle,
     title: "Emergency Repairs",
-    items: ["24/7 emergency dispatch", "Rapid technician arrival", "All makes & models", "Parts sourcing & expediting", "Temporary fix while parts arrive"],
+    items: ["Baler-down requests escalated first", "Availability confirmed per site", "All makes & models", "Parts sourcing & expediting", "Temporary fix while parts arrive"],
   },
 ];
 
@@ -70,7 +70,7 @@ export default function BalerRepairPage() {
                 <span className="text-[#39FF14]">Any Make or Model.</span>
               </h1>
               <p className="text-lg text-gray-400 mb-8 max-w-xl leading-relaxed">
-                Hydraulic failures, electrical faults, structural damage — our certified technicians fix it right the first time. Serving all 50 states with 24/7 emergency response.
+                Hydraulic failures, electrical faults, and structural damage can be submitted as repair requests. Include the make, model, and site details so availability can be confirmed.
               </p>
               <div className="flex flex-wrap gap-3 mb-10">
                 <a href="tel:+18574226348" className="btn-primary">
@@ -81,7 +81,7 @@ export default function BalerRepairPage() {
                 </Link>
               </div>
               <div className="flex flex-wrap gap-4">
-                {["All Makes & Models", "24/7 Emergency", "On-Site Service", "Licensed & Insured"].map((t) => (
+                {["All Makes & Models", "Baler-down requests", "On-site service requests", "Written estimates"].map((t) => (
                   <div key={t} className="flex items-center gap-1.5 text-xs text-gray-400">
                     <CheckCircle size={13} className="text-[#39FF14]" />
                     {t}

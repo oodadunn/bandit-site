@@ -23,6 +23,11 @@ const PUBLIC_SURFACES = [
   "lib/jsonld.ts",
   "lib/oem-compatibility.ts",
   "lib/education.ts",
+  "lib/seo-pages.ts",
+  "lib/gauge-specs.ts",
+  "app/service-area/page.tsx",
+  "app/delivery/page.tsx",
+  "app/industries/page.tsx",
 ];
 
 const FORBIDDEN = [
@@ -50,6 +55,9 @@ describe("technical SEO and agentic search files", () => {
       const disallow = Array.isArray(rule.disallow) ? rule.disallow : [rule.disallow];
       assert.ok(disallow.some((path) => path === "/admin" || path === "/admin/"));
       assert.ok(disallow.some((path) => path === "/api" || path === "/api/"));
+      assert.ok(disallow.some((path) => path === "/vendor$" || path === "/vendor/"));
+      assert.ok(!disallow.includes("/vendor"));
+      assert.ok(!disallow.includes("/vendors"));
     }
     assert.equal(config.sitemap, "https://www.banditwire.com/sitemap.xml");
   });
@@ -60,6 +68,11 @@ describe("technical SEO and agentic search files", () => {
     assert.match(sitemap, /BRAND\.siteUrl/);
     assert.match(sitemap, /\/faq/);
     assert.match(sitemap, /\/llms-full\.txt/);
+    assert.match(sitemap, /SEO_PAGES/);
+    assert.match(sitemap, /baler-repair-request-checklist/);
+    assert.doesNotMatch(sitemap, /new Date\(\)/);
+    assert.doesNotMatch(sitemap, /\/reorder/);
+    assert.doesNotMatch(sitemap, /\/get-it-handled/);
     assert.doesNotMatch(sitemap, /banditrecycling\.com/);
     for (const guide of GUIDES) {
       assert.ok(guide.href.startsWith("/"));

@@ -1,30 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone, AlertTriangle, CheckCircle, Clock, Zap, MapPin } from "lucide-react";
+import { Phone, AlertTriangle, CheckCircle, Clock, Zap } from "lucide-react";
 import QuoteForm from "@/components/QuoteForm";
 
 export const metadata: Metadata = {
-  title: "Emergency Baler Repair — 24/7 Dispatch | Nationwide",
+  title: "Emergency Baler Repair Requests | Nationwide",
   description:
-    "24/7 emergency baler repair nationwide. Rapid technician dispatch when your baler goes down. All makes and models. Call 857-422-6348.",
-  keywords: ["emergency baler repair", "baler down", "24 hour baler service", "emergency baler service nationwide"],
+    "Submit a baler-down repair request with the machine make, model, and site details. Availability is confirmed after the request. Call 857-422-6348.",
+  keywords: ["emergency baler repair", "baler down", "emergency baler service request", "baler repair nationwide"],
   alternates: { canonical: "/services/emergency-repair" },
 };
 
-const SE_STATES = [
-  { state: "Georgia", code: "GA", metros: "Atlanta, Savannah, Augusta, Macon" },
-  { state: "Florida", code: "FL", metros: "Jacksonville, Tampa, Miami, Orlando" },
-  { state: "Alabama", code: "AL", metros: "Birmingham, Huntsville, Montgomery, Mobile" },
-  { state: "South Carolina", code: "SC", metros: "Columbia, Charleston, Greenville, Spartanburg" },
-  { state: "North Carolina", code: "NC", metros: "Charlotte, Raleigh, Greensboro, Winston-Salem" },
-  { state: "Tennessee", code: "TN", metros: "Nashville, Memphis, Knoxville, Chattanooga" },
-];
-
 const WHAT_HAPPENS = [
-  { step: "01", time: "Step 1", title: "You Call or Submit", desc: "Call 857-422-6348 or submit the emergency form below. A real person answers 24/7." },
-  { step: "02", time: "Step 2", title: "Dispatch Confirmed", desc: "We confirm the nearest available technician and provide an ETA. You'll get a text update." },
-  { step: "03", time: "Step 3", title: "Technician On-Site", desc: "Our tech arrives with a fully stocked service vehicle and begins diagnosis immediately." },
-  { step: "04", time: "Step 4", title: "Back Online", desc: "We work to get you back online as quickly as possible, and test the full cycle before leaving." },
+  { step: "01", time: "Step 1", title: "You Call or Submit", desc: "Call 857-422-6348 or submit the emergency form below with the baler make, model, and site details." },
+  { step: "02", time: "Step 2", title: "Availability Confirmed", desc: "We confirm whether a technician can take the job and share timing when it is known." },
+  { step: "03", time: "Step 3", title: "On-Site Diagnosis", desc: "If a visit is scheduled, the technician diagnoses the fault and quotes the repair before work proceeds." },
+  { step: "04", time: "Step 4", title: "Repair and Test", desc: "After the repair, the baler is run through a test cycle when it is safe to do so." },
 ];
 
 const COMMON_EMERGENCIES = [
@@ -60,7 +51,7 @@ export default function EmergencyRepairPage() {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-900/30 border border-red-600/40 text-red-400 text-xs font-mono font-medium mb-6">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                24/7 Emergency Dispatch Active
+                Baler-down request
               </div>
 
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-white leading-none tracking-tight mb-6">
@@ -69,10 +60,10 @@ export default function EmergencyRepairPage() {
               </h1>
 
               <p className="text-xl text-gray-300 mb-4 font-semibold">
-                24/7 emergency repair nationwide.
+                Baler-down repair requests.
               </p>
               <p className="text-lg text-gray-400 mb-8 max-w-xl leading-relaxed">
-                Every hour your baler is offline, you&apos;re losing money. Our technicians are on-call around the clock — call us and we&apos;ll escalate and dispatch as fast as we can.
+                Every hour your baler is offline costs production. Call or submit the form with the machine and site details. Availability and timing are confirmed after the request.
               </p>
 
               {/* Emergency phone CTA */}
@@ -84,13 +75,13 @@ export default function EmergencyRepairPage() {
                   <Phone size={24} className="text-[#0A0A0A]" />
                 </div>
                 <div>
-                  <div className="text-[#0A0A0A] text-xs font-semibold uppercase tracking-wider">Emergency Line — 24/7</div>
+                  <div className="text-[#0A0A0A] text-xs font-semibold uppercase tracking-wider">Service line</div>
                   <div className="text-[#0A0A0A] text-2xl font-black font-mono tracking-tight">857-422-6348</div>
                 </div>
               </a>
 
               <div className="flex flex-wrap gap-4">
-                {["24/7 Real-Person Answer", "Rapid Dispatch", "All 50 States", "All Makes & Models"].map((t) => (
+                {["Phone or form request", "Availability confirmed", "Nationwide requests", "All Makes & Models"].map((t) => (
                   <div key={t} className="flex items-center gap-1.5 text-xs text-gray-400">
                     <CheckCircle size={13} className="text-[#39FF14]" />
                     {t}
@@ -171,9 +162,9 @@ export default function EmergencyRepairPage() {
                 </div>
                 <div className="space-y-3">
                   {[
-                    { label: "Emergency Dispatch", value: "ASAP", sub: "Baler down calls are escalated first", color: "text-[#39FF14]" },
-                    { label: "24/7 Line", value: "Live", sub: "A real person answers any hour", color: "text-[#39FF14]" },
-                    { label: "After-Hours Premium", value: "$0", sub: "No extra charge for nights/weekends", color: "text-gray-300" },
+                    { label: "Baler-down requests", value: "First", sub: "Baler-down requests are reviewed first", color: "text-[#39FF14]" },
+                    { label: "How to start", value: "Call", sub: "Phone or the form on this page", color: "text-[#39FF14]" },
+                    { label: "Pricing", value: "Quote", sub: "Written estimate before repair work", color: "text-gray-300" },
                   ].map((r) => (
                     <div key={r.label} className="flex justify-between items-center py-3 border-b border-[#1F2937] last:border-0">
                       <div>
@@ -208,32 +199,15 @@ export default function EmergencyRepairPage() {
         </div>
       </section>
 
-      {/* ── SERVICE STATES ────────────────────────────────────────────── */}
+      {/* ── COVERAGE ──────────────────────────────────────────────────── */}
       <section className="py-20 bg-[#050505]">
-        <div className="container-site">
-          <div className="text-center mb-10">
-            <div className="badge-green mb-4">Coverage Area</div>
-            <h2 className="section-heading text-white mb-4">Emergency Coverage by State</h2>
-            <p className="text-gray-400 max-w-xl mx-auto">
-              We dispatch from within your state — not from a central hub hundreds of miles away.
-            </p>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {SE_STATES.map((s) => (
-              <Link
-                key={s.code}
-                href={`/service-area/${s.state.toLowerCase().replace(" ", "-")}`}
-                className="card-dark hover:border-[#39FF14]/40 transition-all group"
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <MapPin size={14} className="text-[#39FF14]" />
-                  <div className="text-xs font-mono font-bold text-[#39FF14]">{s.code}</div>
-                  <div className="font-semibold text-white text-sm">{s.state}</div>
-                </div>
-                <div className="text-xs text-gray-500">{s.metros}</div>
-              </Link>
-            ))}
-          </div>
+        <div className="container-site max-w-3xl text-center">
+          <div className="badge-green mb-4">Coverage</div>
+          <h2 className="section-heading text-white mb-4">Nationwide service requests</h2>
+          <p className="text-gray-400 max-w-xl mx-auto mb-6">
+            Submit the site address with the request. Availability is confirmed per location. Wire delivery coverage is on the nationwide delivery page.
+          </p>
+          <Link href="/service-area" className="btn-secondary">Nationwide coverage</Link>
         </div>
       </section>
 
@@ -251,7 +225,7 @@ export default function EmergencyRepairPage() {
             <a href="tel:+18574226348" className="btn-primary text-base px-10 py-4">
               <Phone size={18} /> 857-422-6348
             </a>
-            <p className="text-xs text-gray-600 mt-4">Available 24 hours a day, 7 days a week</p>
+            <p className="text-xs text-gray-600 mt-4">Include the baler make, model, and site address with the request.</p>
           </div>
         </div>
       </section>

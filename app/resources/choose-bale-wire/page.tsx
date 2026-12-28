@@ -44,6 +44,8 @@ export default function ChooseBaleWirePage() {
         <Link href="/wire/by-baler" className="btn-primary">Wire by baler size</Link>
         <Link href="/wire/find-my-wire" className="btn-secondary">Find My Wire</Link>
         <Link href="/wire/order" className="btn-ghost-green">Shop single-loop ties</Link>
+        <Link href="/resources/bale-ties-vs-box-wire-vs-stump-wire" className="btn-secondary">Ties vs box vs stump</Link>
+        <Link href="/tools/baling-wire-cost-per-bale" className="btn-secondary">Cost per bale</Link>
       </div>
     </GuideShell>
   );

@@ -43,6 +43,14 @@ export default function GaugeChartPage() {
       </div>
       <p>Published galvanized single-loop break-strength ranges vary by maker. Typical cited ranges include about 850–1,050 lb for 11 ga, 600–800 lb for 12 ga, 450–600 lb for 13 ga, and 300–450 lb for 14 ga. Treat these as industry ranges until a supplier certificate is published for a specific SKU.</p>
       <p>Tensile strength is measured in psi of the steel. Break or load strength is pounds of force on the wire. AWG charts are a different diameter system and should not be used to identify baling-wire gauge.</p>
+      <p>
+        Open a gauge hub for catalog SKUs:{" "}
+        <a href="/wire/gauge/11-gauge">11 ga</a>,{" "}
+        <a href="/wire/gauge/12-gauge">12 ga</a>,{" "}
+        <a href="/wire/gauge/13-gauge">13 ga</a>,{" "}
+        <a href="/wire/gauge/14-gauge">14 ga</a>. Compare the four primary gauges on the{" "}
+        <a href="/resources/11-vs-12-vs-13-vs-14-gauge-baling-wire">11 vs 12 vs 13 vs 14 gauge guide</a>.
+      </p>
     </GuideShell>
   );
 }

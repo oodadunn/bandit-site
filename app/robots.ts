@@ -1,7 +1,20 @@
 import { MetadataRoute } from "next";
 import { BRAND } from "@/lib/brand";
 
-const DISALLOW = ["/admin", "/admin/", "/api", "/api/", "/account", "/vendor", "/vendor-rfq", "/vendor-rfq/"];
+const DISALLOW = [
+  "/admin",
+  "/admin/",
+  "/api",
+  "/api/",
+  "/account",
+  "/account/",
+  "/vendor$",
+  "/vendor/",
+  "/vendor-rfq",
+  "/vendor-rfq/",
+  "/vendor-tracking",
+  "/vendor-tracking/",
+];
 
 export default function robots(): MetadataRoute.Robots {
   const aiAgents = [
@@ -17,10 +30,10 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: DISALLOW },
+      { userAgent: "*", allow: ["/", "/vendors", "/vendors/"], disallow: DISALLOW },
       ...aiAgents.map((userAgent) => ({
         userAgent,
-        allow: "/",
+        allow: ["/", "/vendors", "/vendors/"],
         disallow: DISALLOW,
       })),
     ],

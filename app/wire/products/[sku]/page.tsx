@@ -9,6 +9,9 @@ import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
+import { gaugeHubPath } from "@/lib/gauge-specs";
+import { oemBrandPathsForSku } from "@/lib/oem-brand";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +111,38 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
             ))}
           </dl>
           <ProductOrderPanel product={product} />
+          <div className="mt-8 space-y-3 text-sm text-gray-400">
+            {gaugeHubPath(product.gauge) && (
+              <p>
+                Gauge hub:{" "}
+                <Link href={gaugeHubPath(product.gauge)!} className="text-[var(--green-accent)] underline">
+                  {product.gaugeLabel} gauge baling wire
+                </Link>
+              </p>
+            )}
+            {oemBrandPathsForSku(product.sku).length > 0 && (
+              <p>
+                Compatible baler pages:{" "}
+                {oemBrandPathsForSku(product.sku).map((item, index) => (
+                  <span key={item.href}>
+                    {index > 0 ? " · " : ""}
+                    <Link href={item.href} className="text-[var(--green-accent)] underline">
+                      {item.label}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            )}
+            <p>
+              <Link href="/tools/baling-wire-cost-per-bale" className="text-[var(--green-accent)] underline">
+                Estimate cost per bale
+              </Link>
+              {" · "}
+              <Link href="/delivery" className="text-[var(--green-accent)] underline">
+                Delivery and freight
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

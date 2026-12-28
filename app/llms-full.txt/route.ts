@@ -12,6 +12,7 @@ import {
   formatOemVerticalLine,
 } from "@/lib/oem-compatibility";
 import { formatUsdFromCents, retailQuoteForSku } from "@/lib/pricing";
+import { SEO_PAGES } from "@/lib/seo-pages";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 
@@ -121,6 +122,9 @@ ${OEM_HORIZONTAL.map((r) => `${r.manufacturer} ${r.models}: ${r.balerType}; ${r.
 
 ## FAQ
 ${SITE_FAQS.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
+
+## High-intent SEO pages
+${SEO_PAGES.map((page) => `${page.path}: ${page.directAnswer}`).join("\n")}
 
 ## Ordering and delivery
 - Published single-loop prices are per bundle (5-bundle minimum) and per pallet, before freight.
