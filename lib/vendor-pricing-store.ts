@@ -39,6 +39,14 @@ export type VendorPriceSubmission = {
   reviewed_at: string | null;
   notes: string | null;
   created_at: string;
+  magic_link_id?: string | null;
+  packaging_specs?: unknown;
+  warehouse_zips?: string[];
+  uploaded_file_url?: string | null;
+  canonical_vendor_id?: string | null;
+  lead_time_days?: number | null;
+  confirm_on_file?: boolean;
+  adjustment_note?: string | null;
 };
 
 export type PublishedRetailRow = {
@@ -122,6 +130,14 @@ function mapSubmission(row: Record<string, unknown>): VendorPriceSubmission {
     reviewed_at: (row.reviewed_at as string) ?? null,
     notes: (row.notes as string) ?? null,
     created_at: String(row.created_at ?? new Date().toISOString()),
+    magic_link_id: row.magic_link_id ? String(row.magic_link_id) : null,
+    packaging_specs: row.packaging_specs ?? [],
+    warehouse_zips: Array.isArray(row.warehouse_zips) ? row.warehouse_zips.map(String) : [],
+    uploaded_file_url: (row.uploaded_file_url as string) ?? null,
+    canonical_vendor_id: row.canonical_vendor_id ? String(row.canonical_vendor_id) : null,
+    lead_time_days: asNumber(row.lead_time_days),
+    confirm_on_file: Boolean(row.confirm_on_file),
+    adjustment_note: (row.adjustment_note as string) ?? null,
   };
 }
 

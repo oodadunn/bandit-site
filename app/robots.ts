@@ -14,6 +14,8 @@ const DISALLOW = [
   "/vendor-rfq/",
   "/vendor-tracking",
   "/vendor-tracking/",
+  "/vendors/pricing",
+  "/vendors/pricing/",
 ];
 
 export default function robots(): MetadataRoute.Robots {

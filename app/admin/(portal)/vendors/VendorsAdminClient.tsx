@@ -9,6 +9,7 @@ import {
   isExceptionVendorPaymentTerms,
   vendorRemittanceMethodLabel,
 } from "@/lib/vendor-onboarding-shared";
+import PricingMagicLinkPanel, { type PricingMagicLinkSummary } from "./PricingMagicLinkPanel";
 
 type MercurySync = {
   configured: boolean;
@@ -44,6 +45,7 @@ type Vendor = {
   approved_at: string | null;
   notes: string | null;
   active: boolean;
+  pricing_magic_link?: PricingMagicLinkSummary | null;
 };
 
 function statusBadge(status: Vendor["onboarding_status"]) {
@@ -261,6 +263,12 @@ export default function VendorsAdminClient() {
         {!canApprove ? (
           <p className="text-xs text-amber-300">Approve Vendor stays locked until both W-9 on file (Mercury) and Mercury remittance ready are checked.</p>
         ) : null}
+        <PricingMagicLinkPanel
+          vendorId={vendor.id}
+          vendorName={vendor.name}
+          summary={vendor.pricing_magic_link}
+          onUpdated={() => load({ sync: false })}
+        />
       </article>
     );
   }
@@ -325,9 +333,15 @@ export default function VendorsAdminClient() {
               vendor.onboarding_submitted_at ? (
                 <PacketCard key={vendor.id} vendor={vendor} />
               ) : (
-                <article key={vendor.id} className="rounded-xl border border-white/10 bg-[#111] p-4">
+                <article key={vendor.id} className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
                   <p className="font-semibold">{vendor.name}</p>
                   <p className="text-sm text-gray-400">Invite sent to {vendor.email || "vendor"}. Waiting for the setup packet.</p>
+                  <PricingMagicLinkPanel
+                    vendorId={vendor.id}
+                    vendorName={vendor.name}
+                    summary={vendor.pricing_magic_link}
+                    onUpdated={() => load({ sync: false })}
+                  />
                 </article>
               )
             )
@@ -413,6 +427,23 @@ export default function VendorsAdminClient() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className="mt-10 space-y-3">
+          <h2 className="text-xl font-black">Pricing magic links</h2>
+          <p className="text-sm text-gray-400">
+            Generate a personalized pricing URL for each vendor. They can fill missing SKUs and LTL pallet specs online, or upload a sheet.
+          </p>
+          {vendors.map((vendor) => (
+            <article key={`pricing-${vendor.id}`} className="rounded-xl border border-white/10 bg-[#111] p-4">
+              <PricingMagicLinkPanel
+                vendorId={vendor.id}
+                vendorName={vendor.name}
+                summary={vendor.pricing_magic_link}
+                onUpdated={() => load({ sync: false })}
+              />
+            </article>
+          ))}
         </section>
       </div>
       {dialog}
