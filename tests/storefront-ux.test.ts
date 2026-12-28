@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 const HOME = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const CSS = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 const FINDER = readFileSync(new URL("../components/FindMyWireSelector.tsx", import.meta.url), "utf8");
+const CALCULATOR = readFileSync(new URL("../components/HomeWireCalculator.tsx", import.meta.url), "utf8");
 const CATALOG = readFileSync(new URL("../components/WireCatalog.tsx", import.meta.url), "utf8");
 const FOOTER = readFileSync(new URL("../components/Footer.tsx", import.meta.url), "utf8");
 
@@ -30,6 +31,9 @@ describe("storefront UX polish", () => {
   it("keeps buyer-flow selectors on rounded rectangular chips", () => {
     assert.doesNotMatch(FINDER, /rounded-full/);
     assert.match(FINDER, /selector-chip/);
+    assert.doesNotMatch(CALCULATOR, /rounded-full/);
+    assert.match(CALCULATOR, /selector-chip/);
+    assert.match(CALCULATOR, /choice-tile/);
     assert.doesNotMatch(CATALOG, /rounded-full/);
     assert.doesNotMatch(FOOTER, /rounded-full[\s\S]{0,80}Nationwide wire supply/);
   });
