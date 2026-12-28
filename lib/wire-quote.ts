@@ -13,6 +13,12 @@ import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 import { randomUUID } from "crypto";
 import { appendSmsOptInToNotes, parseSmsOptIn } from "@/lib/sms-compliance";
+import {
+  formatDestinationAccessorialsNote,
+  parseDestinationAccessorials,
+  type DestinationAccessorials,
+} from "@/lib/freight/accessorials";
+import { runShadowFreightQuotesBestEffort } from "@/lib/freight/shadow-quotes";
 
 export type QuoteItemInput = { productId?: string; sku?: string; quantity?: number };
 
@@ -32,6 +38,10 @@ export type WireQuoteBody = TaxExemptionInput & {
   receiving?: string;
   receiving_access?: string;
   dock_or_liftgate?: string;
+  residential_delivery?: boolean | string | null;
+  limited_access?: boolean | string | null;
+  delivery_appointment?: boolean | string | null;
+  inside_delivery?: boolean | string | null;
   equipment_make?: string;
   equipment_model?: string;
   customer_notes?: string;
@@ -109,6 +119,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
   company: string;
   zip: string;
   receiving: ReceivingAccess | null;
+  accessorials?: DestinationAccessorials | null;
   summary: string;
   fulfillment: string;
   cadence?: string | null;
@@ -120,6 +131,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
   cards: Array<{ title: string; rows: Array<{ label: string; value: string | null | undefined }> }>;
 } {
   const receiving = receivingAccessLabel(input.receiving);
+  const accessorialNote = formatDestinationAccessorialsNote(input.accessorials ?? parseDestinationAccessorials({}));
   const fulfillment = formatQuoteCadenceLabel(input.fulfillment) || input.fulfillment;
   const cadence = formatQuoteCadenceLabel(input.cadence);
   const lines = [
@@ -132,6 +144,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     `Company: ${input.company}`,
     `Ship-to ZIP: ${input.zip}`,
     `Receiving: ${receiving}`,
+    accessorialNote,
     `Items:\n${input.summary}`,
     `Fulfillment: ${fulfillment}`,
     cadence ? `Cadence: ${cadence}` : null,
@@ -159,6 +172,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
           { label: "Company", value: input.company },
           { label: "Ship-to ZIP", value: input.zip },
           { label: "Receiving", value: receiving },
+          { label: "Delivery accessorials", value: accessorialNote?.replace(/^Delivery accessorials:\s*/, "") ?? null },
           { label: "Fulfillment", value: fulfillment },
           { label: "Cadence", value: cadence },
           { label: "Request ID", value: input.orderId },
@@ -201,6 +215,8 @@ export async function submitWireQuote(
   const city = (body.delivery_city || "").trim();
   const state = (body.delivery_state || "").trim();
   const receiving = parseReceivingAccess(body.receiving_access || body.receiving || body.dock_or_liftgate);
+  const accessorials = parseDestinationAccessorials(body);
+  const accessorialNote = formatDestinationAccessorialsNote(accessorials);
   const smsOptIn = parseSmsOptIn(body.sms_opt_in);
   const notes = appendSmsOptInToNotes((body.customer_notes || body.notes || "").trim(), smsOptIn);
   const customCadence = body.custom_cadence || body.customCadence || null;
@@ -262,36 +278,54 @@ export async function submitWireQuote(
   let orderId: string | null = null;
   let createdAt: string | null = null;
 
-  const { data: order, error: orderError } = await sb
+  const orderInsert = {
+    customer_id: user?.id ?? null,
+    customer_name: customerName,
+    company,
+    email,
+    phone: body.phone?.trim() || null,
+    delivery_address: shipAddress,
+    delivery_city: shipCity,
+    delivery_state: shipState,
+    delivery_zip: zip,
+    residential_delivery: accessorials.residential_delivery,
+    limited_access: accessorials.limited_access,
+    delivery_appointment: accessorials.delivery_appointment,
+    inside_delivery: accessorials.inside_delivery,
+    equipment_make: body.equipment_make?.trim() || null,
+    equipment_model: body.equipment_model?.trim() || null,
+    customer_notes: appendTaxExemptionToNotes(
+      [
+        notes || null,
+        receivingNote,
+        accessorialNote,
+        body.fulfillment ? `Fulfillment: ${body.fulfillment}` : null,
+        body.cadence ? `Cadence: ${body.cadence}${customCadence ? ` (${customCadence})` : ""}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n") || null,
+      taxExemption
+    ),
+    product_subtotal: productSubtotal,
+    freight_status: "quoted_separately",
+  };
+
+  let { data: order, error: orderError } = await sb
     .from("wire_orders")
-    .insert({
-      customer_id: user?.id ?? null,
-      customer_name: customerName,
-      company,
-      email,
-      phone: body.phone?.trim() || null,
-      delivery_address: shipAddress,
-      delivery_city: shipCity,
-      delivery_state: shipState,
-      delivery_zip: zip,
-      equipment_make: body.equipment_make?.trim() || null,
-      equipment_model: body.equipment_model?.trim() || null,
-      customer_notes: appendTaxExemptionToNotes(
-        [
-          notes || null,
-          receivingNote,
-          body.fulfillment ? `Fulfillment: ${body.fulfillment}` : null,
-          body.cadence ? `Cadence: ${body.cadence}${customCadence ? ` (${customCadence})` : ""}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n") || null,
-        taxExemption
-      ),
-      product_subtotal: productSubtotal,
-      freight_status: "quoted_separately",
-    })
+    .insert(orderInsert)
     .select("id, created_at")
     .single();
+
+  if (orderError && /residential_delivery|limited_access|delivery_appointment|inside_delivery/i.test(orderError.message || "")) {
+    const {
+      residential_delivery: _residential,
+      limited_access: _limited,
+      delivery_appointment: _appointment,
+      inside_delivery: _inside,
+      ...legacyInsert
+    } = orderInsert;
+    ({ data: order, error: orderError } = await sb.from("wire_orders").insert(legacyInsert).select("id, created_at").single());
+  }
 
   if (!orderError && order) {
     orderId = order.id;
@@ -334,6 +368,10 @@ export async function submitWireQuote(
         delivery_state: shipState,
         delivery_zip: zip,
         receiving_access: receiving,
+        residential_delivery: accessorials.residential_delivery,
+        limited_access: accessorials.limited_access,
+        delivery_appointment: accessorials.delivery_appointment,
+        inside_delivery: accessorials.inside_delivery,
         equipment_make: body.equipment_make?.trim() || null,
         equipment_model: body.equipment_model?.trim() || null,
         customer_notes: notes || null,
@@ -380,7 +418,7 @@ export async function submitWireQuote(
       quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
       issue_description: appendSmsOptInToNotes(
         appendTaxExemptionToNotes(
-          `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nZIP: ${zip}${receivingNote ? `\n${receivingNote}` : ""}\nFreight: quoted separately${notes ? `\nNotes: ${notes}` : ""}`,
+          `Wire quote ${orderId ?? "pending"}\n${summary}\nFulfillment: ${body.fulfillment ?? "one_time"}${body.cadence ? `\nCadence: ${body.cadence}` : ""}\nZIP: ${zip}${receivingNote ? `\n${receivingNote}` : ""}${accessorialNote ? `\n${accessorialNote}` : ""}\nFreight: quoted separately${notes ? `\nNotes: ${notes}` : ""}`,
           taxExemption
         ),
         smsOptIn
@@ -404,6 +442,10 @@ export async function submitWireQuote(
           fulfillment: body.fulfillment ?? "one_time",
           cadence: body.cadence ?? null,
           receiving: receiving,
+          residential_delivery: accessorials.residential_delivery,
+          limited_access: accessorials.limited_access,
+          delivery_appointment: accessorials.delivery_appointment,
+          inside_delivery: accessorials.inside_delivery,
           sms_opt_in: smsOptIn,
           source: BRAND.domain,
           items: normalizedItems.map(({ product, quantity, unitPrice }) => ({
@@ -429,6 +471,7 @@ export async function submitWireQuote(
       body.phone ? `Phone: ${body.phone}` : null,
       `Ship to: ${[shipAddress, shipCity, shipState, zip].filter(Boolean).join(", ")}`,
       receivingNote,
+      accessorialNote,
       body.equipment_make || body.equipment_model
         ? `Baler: ${[body.equipment_make, body.equipment_model].filter(Boolean).join(" ")}`
         : null,
@@ -456,6 +499,7 @@ export async function submitWireQuote(
               { label: "Phone", value: body.phone },
               { label: "Ship to", value: [shipAddress, shipCity, shipState, zip].filter(Boolean).join(", ") },
               { label: "Receiving", value: receivingNote },
+              { label: "Delivery accessorials", value: accessorialNote },
               { label: "Fulfillment", value: body.fulfillment ?? "one_time" },
             ],
           },
@@ -473,6 +517,7 @@ export async function submitWireQuote(
     company,
     zip,
     receiving,
+    accessorials,
     summary,
     fulfillment: body.fulfillment ?? "one_time",
     cadence: body.cadence,
@@ -506,7 +551,7 @@ export async function submitWireQuote(
         balerType: [body.equipment_make, body.equipment_model].filter(Boolean).join(" ") || null,
         wireSpecs: summary,
         quantity: `${normalizedItems.reduce((sum, item) => sum + item.quantity, 0)} packages`,
-        notes: [notes || null, receivingNote, `ZIP ${zip}`].filter(Boolean).join(" · ") || null,
+        notes: [notes || null, receivingNote, accessorialNote, `ZIP ${zip}`].filter(Boolean).join(" · ") || null,
         taxExemption,
         customerName,
         customerEmail: email,
@@ -521,6 +566,15 @@ export async function submitWireQuote(
   }
 
   if (orderId) {
+    void runShadowFreightQuotesBestEffort({
+      orderId,
+      destinationZip: zip,
+      destinationCity: city || null,
+      destinationState: state || null,
+      receivingAccess: receiving,
+      accessorials,
+      items: normalizedItems.map(({ product, quantity }) => ({ sku: product.id, quantity })),
+    });
     try {
       const ops = await getOpsOrder(orderId);
       await syncOpsOrderDealBestEffort(
@@ -559,7 +613,7 @@ export async function listWireQuotesForUser(request: NextRequest) {
     await linkWireOrdersToCustomer(user.id, user.email);
     const sb = getSupabaseAdmin();
     const columns =
-      "id, created_at, status, ops_status, sales_order_number, customer_name, company, email, phone, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, receiving_access, equipment_make, equipment_model, carrier_name, pro_bol_number, tracking_url, pickup_date, estimated_delivery_date, delivered_at, shipped_notified_at, customer_delivered_total_cents, sales_order_signed_at, paid_at, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
+      "id, created_at, status, ops_status, sales_order_number, customer_name, company, email, phone, product_subtotal, freight_status, delivery_address, delivery_city, delivery_state, delivery_zip, receiving_access, residential_delivery, limited_access, delivery_appointment, inside_delivery, equipment_make, equipment_model, carrier_name, pro_bol_number, tracking_url, pickup_date, estimated_delivery_date, delivered_at, shipped_notified_at, customer_delivered_total_cents, sales_order_signed_at, paid_at, wire_order_items(id, product_id, product_name, package_label, unit_price, quantity, line_total)";
     const [{ data: accountOrders }, { data: emailOrders }] = await Promise.all([
       sb.from("wire_orders").select(columns).eq("customer_id", user.id),
       sb.from("wire_orders").select(columns).eq("email", user.email.toLowerCase()),

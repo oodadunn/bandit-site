@@ -6,6 +6,8 @@ import { syncOpsOrderDealBestEffort } from "@/lib/attio-order-sync";
 import { buildVendorFreightRequestDraft } from "@/lib/order-to-cash-emails";
 import { listVendors } from "@/lib/purchase-orders";
 import { listVendorRfqViews } from "@/lib/vendor-rfqs";
+import { isPriority1Configured } from "@/lib/freight/priority1";
+import { listPriority1FreightQuotes } from "@/lib/freight/shadow-quotes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +32,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const rfqs = await listVendorRfqViews(order);
   const activity = await listOpsOrderActivity(order.id);
   const trackingLink = order.vendor_tracking_token ? vendorTrackingUrl(order.vendor_tracking_token) : null;
+  const priority1Quotes = await listPriority1FreightQuotes(order.id);
   const savedBody = order.vendor_freight_email_body || "";
   const staleDraft = /Hello Amanda|wire \+ freight|delivered pricing/i.test(savedBody);
   const useSavedDraft = !requestedVendorId || requestedVendorId === order.vendor_id;
@@ -40,6 +43,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     rfqs,
     activity,
     trackingLink,
+    priority1: {
+      configured: isPriority1Configured(),
+      quotes: priority1Quotes,
+    },
     freightDraft: {
       subject: useSavedDraft && !staleDraft ? order.vendor_freight_email_subject || draft.subject : draft.subject,
       text: useSavedDraft && !staleDraft ? savedBody || draft.text : draft.text,
