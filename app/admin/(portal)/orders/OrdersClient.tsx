@@ -77,6 +77,13 @@ type Activity = {
   detail: string | null;
 };
 
+type MercurySync = {
+  configured: boolean;
+  ok: boolean;
+  message: string;
+  status: "synced" | "not_configured" | "error";
+};
+
 type Vendor = {
   id: string;
   name: string;
@@ -183,6 +190,7 @@ function liveQuoteMath(input: {
 export default function OrdersClient() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [mercury, setMercury] = useState<MercurySync | null>(null);
   const [summary, setSummary] = useState<Record<string, number> | null>(null);
   const [status, setStatus] = useState("");
   const [stageFilter, setStageFilter] = useState<StageFilter>("");
@@ -265,6 +273,7 @@ export default function OrdersClient() {
     }
     setOrders(data.orders);
     setVendors(data.vendors);
+    setMercury(data.mercury ?? null);
     setSummary(data.summary);
     setLoading(false);
   }
@@ -462,6 +471,11 @@ export default function OrdersClient() {
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#39FF14]">Order to cash</p>
             <h1 className="text-2xl font-black text-white">Orders</h1>
+            {mercury?.message ? (
+              <p className={`mt-1 text-xs ${mercury.ok ? "text-gray-400" : "text-amber-300"}`} role="status">
+                {mercury.message}
+              </p>
+            ) : null}
           </div>
           <div className="flex gap-2">
             <Link href="/admin/purchase-orders" className="rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white">
