@@ -38,7 +38,6 @@ export default function ServiceAreaPage() {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div>
               <div className="badge-green mb-4">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#39FF14] mr-2" />
                 Ships nationwide
               </div>
               <h1 className="text-5xl sm:text-6xl font-black text-white leading-tight mb-6 tracking-tight">

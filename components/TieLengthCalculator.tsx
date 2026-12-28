@@ -51,7 +51,7 @@ export default function TieLengthCalculator() {
       <p className="text-xs text-gray-500 mb-4">Confirm with your baler manual or current bundle label.</p>
       <div className="flex flex-wrap gap-2">
         {result.matches.map((p) => (
-          <Link key={p.sku} href={`/wire/products/${p.sku}`} className="text-xs font-mono text-[#39FF14] border border-[#39FF14]/30 rounded-full px-3 py-1">
+          <Link key={p.sku} href={`/wire/products/${p.sku}`} className="selector-chip text-xs font-mono text-[#39FF14] border-[#39FF14]/30">
             {p.sku}
           </Link>
         ))}

@@ -139,7 +139,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </Link>
 
           <div className="flex flex-wrap items-center gap-3 mb-5">
-            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${catColor(post.category)}`}>
+            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider ${catColor(post.category)}`}>
               {post.category}
             </span>
             <span className="text-xs text-gray-500 flex items-center gap-1">
@@ -156,7 +156,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-gray-600">By {post.author}</span>
             {post.tags.map((t) => (
-              <span key={t} className="text-[10px] text-gray-500 bg-white/5 border border-white/8 px-2 py-0.5 rounded-full flex items-center gap-1">
+              <span key={t} className="text-[10px] text-gray-500 bg-white/5 border border-white/8 px-2 py-0.5 rounded-md flex items-center gap-1">
                 <Tag size={9} /> {t}
               </span>
             ))}
@@ -176,7 +176,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           {/* Tags */}
           <div className="mt-12 pt-8 border-t border-white/8 flex flex-wrap gap-2">
             {post.tags.map((t) => (
-              <span key={t} className="text-xs text-gray-400 bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+              <span key={t} className="text-xs text-gray-400 bg-white/5 border border-white/10 px-3 py-1 rounded-md">
                 #{t}
               </span>
             ))}
@@ -210,7 +210,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                       {!r.image_url && <span className="text-2xl opacity-30">🦝</span>}
                     </div>
                     <div className="p-4">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider mb-2 inline-block ${catColor(r.category)}`}>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border uppercase tracking-wider mb-2 inline-block ${catColor(r.category)}`}>
                         {r.category}
                       </span>
                       <h3 className="text-sm font-bold text-white group-hover:text-[#39FF14] transition-colors leading-snug mb-2">

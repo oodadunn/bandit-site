@@ -383,7 +383,7 @@ export default function SiteSurveyPage() {
                   key={s.id}
                   type="button"
                   onClick={() => setStep(i)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                     isActive
                       ? "bg-[#39FF14]/10 text-[#39FF14] border border-[#39FF14]/30"
                       : isDone

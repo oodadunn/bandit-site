@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
+import Reveal from "@/components/Reveal";
 import { BALER_SIZES } from "@/lib/baler-match";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
@@ -45,40 +46,67 @@ export default function WirePage() {
             {WIRE_CATALOG.length} galvanized single-loop SKUs, stump wire for auto-tie balers, and a guided path if you only know your baler size.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/wire/order" className="btn-primary">Browse single-loop ties</Link>
-            <Link href="/reorder" className="btn-ghost-green">Quick Reorder</Link>
+            <Link href="/wire/order" className="btn-primary">
+              Browse single-loop ties
+              <span className="btn-arrow-icon" aria-hidden>
+                →
+              </span>
+            </Link>
+            <Link href="/reorder" className="btn-ghost-green">
+              Quick Reorder
+              <span className="btn-arrow-icon" aria-hidden>
+                →
+              </span>
+            </Link>
           </div>
         </div>
       </section>
 
       <section className="py-16 bg-[var(--bg-secondary)]">
         <div className="container-site grid md:grid-cols-3 gap-6">
-          {CARDS.map((card) => (
-            <Link key={card.href} href={card.href} className="min-w-0 overflow-hidden">
-              <CoverImage src={card.photo.src} alt={card.photo.alt} sizes="(min-width: 768px) 30vw, 90vw" className="rounded-xl" />
-              <h2 className="font-display text-xl text-[var(--text-primary)] mt-4">{card.title}</h2>
-              <p className="text-sm text-[var(--text-secondary)] mt-2">{card.desc}</p>
-            </Link>
+          {CARDS.map((card, index) => (
+            <Reveal key={card.href} delay={index * 80}>
+              <Link href={card.href} className="media-card group min-w-0 overflow-hidden">
+                <CoverImage src={card.photo.src} alt={card.photo.alt} sizes="(min-width: 768px) 30vw, 90vw" className="media-frame rounded-xl" zoom />
+                <h2 className="font-display text-xl text-[var(--text-primary)] mt-4">
+                  {card.title}
+                  <span className="card-arrow" aria-hidden>
+                    →
+                  </span>
+                </h2>
+                <p className="text-sm text-[var(--text-secondary)] mt-2">{card.desc}</p>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>
 
       <section className="py-16 bg-[var(--bg-primary)]">
         <div className="container-site">
-          <h2 className="section-heading text-[var(--text-primary)] mb-6">Vertical baler wire finder</h2>
+          <Reveal>
+            <h2 className="section-heading text-[var(--text-primary)] mb-6">Vertical baler wire finder</h2>
+          </Reveal>
           <div className="grid md:grid-cols-3 gap-6">
-            {BALER_SIZES.map((baler) => (
-              <Link key={baler.id} href={`/wire/by-baler/${baler.id}`} className="min-w-0 overflow-hidden">
-                <CoverImage
-                  src={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.src : BANDIT_PHOTOS.baler60x30.src}
-                  alt={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.alt : BANDIT_PHOTOS.baler60x30.alt}
-                  sizes="(min-width: 768px) 45vw, 90vw"
-                  className="rounded-xl"
-                />
-                <div className="font-display text-3xl text-[var(--green-accent)] mt-4">{baler.label}</div>
-                <h3 className="text-[var(--text-primary)] font-semibold mt-1">{baler.title}</h3>
-                <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
-              </Link>
+            {BALER_SIZES.map((baler, index) => (
+              <Reveal key={baler.id} delay={index * 80}>
+                <Link href={`/wire/by-baler/${baler.id}`} className="media-card group min-w-0 overflow-hidden">
+                  <CoverImage
+                    src={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.src : BANDIT_PHOTOS.baler60x30.src}
+                    alt={baler.id === "72x30" ? BANDIT_PHOTOS.baler72x30.alt : BANDIT_PHOTOS.baler60x30.alt}
+                    sizes="(min-width: 768px) 45vw, 90vw"
+                    className="media-frame rounded-xl"
+                    zoom
+                  />
+                  <div className="font-display text-3xl text-[var(--green-accent)] mt-4">{baler.label}</div>
+                  <h3 className="text-[var(--text-primary)] font-semibold mt-1">
+                    {baler.title}
+                    <span className="card-arrow" aria-hidden>
+                      →
+                    </span>
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
+                </Link>
+              </Reveal>
             ))}
           </div>
           <p className="text-sm text-[var(--text-tertiary)] mt-6">

@@ -8,6 +8,7 @@ export default function CoverImage({
   priority = false,
   className = "",
   imageClassName = "object-cover",
+  zoom = false,
 }: {
   src: string;
   alt: string;
@@ -16,11 +17,19 @@ export default function CoverImage({
   priority?: boolean;
   className?: string;
   imageClassName?: string;
+  zoom?: boolean;
 }) {
   const aspectClass = aspect === "16/9" ? "aspect-[16/9]" : "aspect-[4/3]";
   return (
     <div className={`relative ${aspectClass} overflow-hidden min-w-0 ${className}`}>
-      <Image src={src} alt={alt} fill priority={priority} sizes={sizes} className={imageClassName} />
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        priority={priority}
+        sizes={sizes}
+        className={`${imageClassName} ${zoom ? "media-zoom" : ""}`.trim()}
+      />
     </div>
   );
 }

@@ -56,6 +56,12 @@
     scroll-behavior: smooth;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
@@ -71,13 +77,34 @@
 @layer components {
   /* Primary CTA — Electric Green */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-bold rounded-md text-sm tracking-wide transition-all duration-200 active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-bold rounded-md text-sm tracking-wide;
     background-color: var(--green-accent);
     color: var(--green-dark);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease, box-shadow 160ms ease;
   }
   .btn-primary:hover {
     filter: brightness(0.85);
     box-shadow: 0 0 20px var(--green-glow);
+  }
+  .btn-primary:hover .btn-arrow-icon,
+  .btn-secondary:hover .btn-arrow-icon,
+  .btn-ghost-green:hover .btn-arrow-icon {
+    transform: translateX(4px);
+  }
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-ghost-green:active {
+    transform: scale(0.98);
+  }
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .btn-ghost-green:focus-visible {
+    outline: 2px solid var(--green-accent);
+    outline-offset: 3px;
+  }
+  .btn-arrow-icon {
+    display: inline-block;
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .btn-primary:disabled,
   .btn-secondary:disabled {
@@ -90,9 +117,10 @@
 
   /* Secondary CTA — outlined */
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold rounded-md text-sm tracking-wide transition-all duration-200 active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold rounded-md text-sm tracking-wide;
     border: 1px solid var(--text-primary);
     color: var(--text-primary);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease;
   }
   .btn-secondary:hover {
     background-color: var(--text-primary);
@@ -101,9 +129,10 @@
 
   /* Ghost green outlined */
   .btn-ghost-green {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold rounded-md text-sm tracking-wide transition-all duration-200 active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold rounded-md text-sm tracking-wide;
     border: 1px solid var(--green-accent);
     color: var(--green-accent);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, color 160ms ease;
   }
   .btn-ghost-green:hover {
     background-color: var(--green-accent);
@@ -177,12 +206,161 @@
     color: var(--text-primary);
   }
 
-  /* Green accent badge */
+  /* Industrial section eyebrow — tracked label + short green rule */
   .badge-green {
-    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-medium;
-    background-color: var(--green-bg);
+    @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em];
+    background: transparent;
+    color: var(--text-primary);
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .badge-green::before {
+    content: "";
+    display: inline-block;
+    width: 1.35rem;
+    height: 2px;
+    background-color: var(--green-accent);
+    flex-shrink: 0;
+  }
+
+  .selector-chip {
+    @apply inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-sm;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .selector-chip:hover {
+    border-color: var(--green-accent);
+  }
+  .selector-chip:active {
+    transform: scale(0.98);
+  }
+  .selector-chip:focus-visible {
+    outline: 2px solid var(--green-accent);
+    outline-offset: 2px;
+  }
+
+  .choice-tile {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .choice-tile:hover {
+    transform: translateY(-2px);
+    border-color: var(--green-accent);
+  }
+  .choice-tile:active {
+    transform: translateY(0) scale(0.99);
+  }
+  .choice-tile:focus-visible {
+    outline: 2px solid var(--green-accent);
+    outline-offset: 2px;
+  }
+
+  .media-card {
+    display: block;
+    min-width: 0;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .media-card:hover {
+    transform: translateY(-4px);
+  }
+  .media-card:focus-visible {
+    outline: 2px solid var(--green-accent);
+    outline-offset: 4px;
+  }
+  .media-frame {
+    border: 1px solid var(--border-default);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .media-card:hover .media-frame,
+  .group:hover .media-frame {
+    border-color: var(--green-accent);
+  }
+  .media-zoom {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: scale(1);
+  }
+  .media-card:hover .media-zoom,
+  .group:hover .media-zoom {
+    transform: scale(1.045);
+  }
+  .card-arrow {
+    display: inline-block;
+    margin-left: 0.35rem;
     color: var(--green-accent);
-    border: 1px solid var(--green-border);
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .media-card:hover .card-arrow,
+  .group:hover .card-arrow {
+    transform: translateX(5px);
+  }
+
+  .hero-kenburns {
+    transform: scale(1);
+    animation: hero-kenburns 22s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .hero-enter {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: hero-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .hero-enter-1 { animation-delay: 40ms; }
+  .hero-enter-2 { animation-delay: 120ms; }
+  .hero-enter-3 { animation-delay: 200ms; }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-armed:not(.reveal-in) {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .reveal-armed {
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .step-panel {
+    animation: step-enter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .trust-marquee {
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+  .trust-marquee-track {
+    display: flex;
+    width: max-content;
+    gap: 2.5rem;
+    animation: trust-marquee 28s linear infinite;
+  }
+  .trust-marquee:hover .trust-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .site-header {
+    transition: box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, backdrop-filter 180ms ease;
+  }
+  .site-header.is-scrolled {
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
+    backdrop-filter: blur(12px);
+  }
+
+  .nav-link {
+    position: relative;
+  }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+    width: 0;
+    height: 2px;
+    background-color: var(--green-accent);
+    transition: width 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    width: 100%;
   }
 
   .font-display {
@@ -353,4 +531,74 @@ html.light .focus\:ring-\[\#39FF14\]\/20:focus  { --tw-ring-color: rgba(22, 163,
 html.light *,
 html:not(.light) * {
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+@keyframes hero-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes trust-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-kenburns,
+  .hero-enter,
+  .step-panel,
+  .trust-marquee-track,
+  .media-zoom,
+  .media-card,
+  .card-arrow,
+  .btn-arrow-icon,
+  .choice-tile,
+  .selector-chip,
+  .reveal-armed {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .hero-enter,
+  .reveal-armed:not(.reveal-in) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .trust-marquee {
+    mask-image: none;
+  }
+  .trust-marquee-track {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem 1.75rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .trust-marquee-track > [aria-hidden="true"] {
+    display: none;
+  }
 }

@@ -34,9 +34,14 @@ export default function ResourcesPage() {
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {GUIDES.map((g) => (
-            <Link key={g.href} href={g.href} className="card-dark">
-              <h2 className="text-white font-bold mb-2">{g.title}</h2>
-              <p className="text-sm text-gray-400">{g.desc}</p>
+            <Link key={g.href} href={g.href} className="card-dark choice-tile group">
+              <h2 className="text-[var(--text-primary)] font-bold mb-2">
+                {g.title}
+                <span className="card-arrow" aria-hidden>
+                  →
+                </span>
+              </h2>
+              <p className="text-sm text-[var(--text-secondary)]">{g.desc}</p>
             </Link>
           ))}
         </div>

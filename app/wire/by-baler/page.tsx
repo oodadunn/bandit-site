@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
+import Reveal from "@/components/Reveal";
 import { OemTablesForBaler } from "@/components/OemCompatibilityTable";
 import JsonLd from "@/components/JsonLd";
 import { BALER_SIZES } from "@/lib/baler-match";
@@ -41,20 +42,28 @@ export default function WireByBalerPage() {
           </p>
         </div>
         <div className="grid md:grid-cols-3 gap-6">
-          {BALER_SIZES.map((baler) => (
-            <Link key={baler.id} href={`/wire/by-baler/${baler.id}`} className="min-w-0 overflow-hidden">
-              <CoverImage
-                src={PHOTOS[baler.id].src}
-                alt={PHOTOS[baler.id].alt}
-                sizes="(min-width: 768px) 45vw, 90vw"
-                className="rounded-xl"
-              />
-              <div className="pt-4">
-                <div className="font-display text-3xl text-[var(--green-accent)]">{baler.label}</div>
-                <h2 className="text-xl font-semibold text-[var(--text-primary)] mt-1">{baler.title}</h2>
-                <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
-              </div>
-            </Link>
+          {BALER_SIZES.map((baler, index) => (
+            <Reveal key={baler.id} delay={index * 80}>
+              <Link href={`/wire/by-baler/${baler.id}`} className="media-card group min-w-0 overflow-hidden">
+                <CoverImage
+                  src={PHOTOS[baler.id].src}
+                  alt={PHOTOS[baler.id].alt}
+                  sizes="(min-width: 768px) 45vw, 90vw"
+                  className="media-frame rounded-xl"
+                  zoom
+                />
+                <div className="pt-4">
+                  <div className="font-display text-3xl text-[var(--green-accent)]">{baler.label}</div>
+                  <h2 className="text-xl font-semibold text-[var(--text-primary)] mt-1">
+                    {baler.title}
+                    <span className="card-arrow" aria-hidden>
+                      →
+                    </span>
+                  </h2>
+                  <p className="text-sm text-[var(--text-secondary)] mt-2">{baler.summary}</p>
+                </div>
+              </Link>
+            </Reveal>
           ))}
         </div>
         <OemTablesForBaler size="all" />

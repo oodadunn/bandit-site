@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import FindMyWireSelector from "@/components/FindMyWireSelector";
 import JsonLd from "@/components/JsonLd";
+import Reveal from "@/components/Reveal";
 import { breadcrumbJsonLd, chooseWireHowToJsonLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
@@ -24,7 +25,9 @@ export default function FindMyWirePage() {
         <p className="text-[var(--text-secondary)] max-w-2xl mb-10">
           Start with the machine, confirm the OEM model or bale size, then order the recommended gauge and length. Max-Pak 48 in verticals typically use 13–14 ft single-loop ties, 4 per bale. Standard 60×30×48 vertical bales typically use 14 ft ties and 4–6 strands depending on the machine. Standard 72×30×48 vertical bales typically use 14 ft ties and 5–6 strands per bale. Max-Pak MP7242 extra-deep chambers use 15–16 ft ties. Vertical ties wrap in one direction only.
         </p>
-        <FindMyWireSelector />
+        <Reveal>
+          <FindMyWireSelector />
+        </Reveal>
         <p className="text-sm text-[var(--text-secondary)] mt-10">
           Prefer to browse every SKU?{" "}
           <Link href="/wire/order" className="text-[var(--green-accent)] underline">

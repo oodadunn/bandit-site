@@ -314,7 +314,7 @@ export default function MaterialsClient() {
                   setActiveCategory(cat);
                   setActiveSubcategory(null);
                 }}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
                   activeCategory === cat
                     ? "bg-[#39FF14] text-[#0A0A0A]"
                     : "bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white border border-white/10"
@@ -335,7 +335,7 @@ export default function MaterialsClient() {
                     onClick={() =>
                       setActiveSubcategory(activeSubcategory === sub ? null : sub)
                     }
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                       activeSubcategory === sub
                         ? "bg-white/20 text-white border border-white/30"
                         : "bg-white/5 text-gray-500 hover:text-gray-300 border border-white/8"

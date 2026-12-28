@@ -192,7 +192,7 @@ export default function PreventiveMaintenancePage() {
               >
                 {plan.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="px-3 py-1 bg-[#39FF14] text-[#0A0A0A] text-xs font-bold rounded-full whitespace-nowrap">
+                    <span className="px-3 py-1 bg-[#39FF14] text-[#0A0A0A] text-xs font-bold rounded-md whitespace-nowrap">
                       {plan.badge}
                     </span>
                   </div>

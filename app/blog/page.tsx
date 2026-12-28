@@ -120,7 +120,7 @@ export default async function BlogPage() {
                       </div>
                       <div className="p-8">
                         <div className="flex flex-wrap items-center gap-3 mb-4">
-                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border uppercase tracking-wider ${categoryColor(featured.category)}`}>
+                          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider ${categoryColor(featured.category)}`}>
                             {featured.category}
                           </span>
                           <span className="text-xs text-gray-600 flex items-center gap-1">
@@ -137,7 +137,7 @@ export default async function BlogPage() {
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex flex-wrap gap-1.5">
                             {featured.tags.slice(0, 4).map((t) => (
-                              <span key={t} className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded-full border border-white/8">
+                              <span key={t} className="text-[10px] text-gray-500 bg-white/5 px-2 py-0.5 rounded-md border border-white/8">
                                 {t}
                               </span>
                             ))}
@@ -171,7 +171,7 @@ export default async function BlogPage() {
                           </div>
                           <div className="p-5 flex flex-col flex-1">
                             <div className="flex flex-wrap items-center gap-2 mb-3">
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${categoryColor(post.category)}`}>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border uppercase tracking-wider ${categoryColor(post.category)}`}>
                                 {post.category}
                               </span>
                               <span className="text-[10px] text-gray-600 flex items-center gap-1">

@@ -49,8 +49,8 @@ export default function EmergencyRepairPage() {
         <div className="container-site relative py-24">
           <div className="grid lg:grid-cols-2 gap-12 items-start">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-900/30 border border-red-600/40 text-red-400 text-xs font-mono font-medium mb-6">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+              <div className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-red-400 mb-6">
+                <span className="inline-block h-[2px] w-5 bg-red-500" />
                 Baler-down request
               </div>
 
