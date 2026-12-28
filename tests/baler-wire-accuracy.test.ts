@@ -5,7 +5,7 @@ import { BALERS } from "../app/balers/data";
 import { GAUGE_DIAMETERS, SITE_FAQS } from "../lib/education";
 import { OEM_SKU_MAP } from "../lib/oem-compatibility";
 import { ALL_GAUGES } from "../lib/wire-catalog";
-import { BALER_WIRE_PRESETS } from "../lib/wire-selector";
+import { getBalerSize } from "../lib/baler-match";
 
 const FORMER_DOUBLE_LOOP_IDS = [
   "harmony-45",
@@ -95,15 +95,22 @@ describe("gauge chart, catalog range, and selector defaults", () => {
     assert.match(orderFaq?.a ?? "", /12\.5, 13\.5, and 14\.5/);
   });
 
-  it("keeps selector presets aligned with 14 / 13 / 12 ga guide copy", () => {
-    assert.deepEqual(
-      BALER_WIRE_PRESETS.map((preset) => [preset.id, preset.gauge]),
-      [
-        ["60x30-standard", 14],
-        ["72x30-heavy", 13],
-        ["extra-heavy-plastics", 12],
-      ]
-    );
+  it("keeps baler-size pages on gauge and length ranges instead of a single SKU preset", () => {
+    const sizePage = readFileSync(new URL("../app/wire/by-baler/[size]/page.tsx", import.meta.url), "utf8");
+    const selector = readFileSync(new URL("../components/WireSkuSelector.tsx", import.meta.url), "utf8");
+    assert.doesNotMatch(sizePage, /BALER_WIRE_PRESETS|Quick baler presets|60×30 Standard OCC|72×30 \/ Heavy OCC|Extra-Heavy \/ Plastics/);
+    assert.doesNotMatch(sizePage, /orderPreset/);
+    assert.doesNotMatch(sizePage, /sku=\$\{/);
+    assert.match(sizePage, /\/wire\/order/);
+    assert.match(sizePage, /typicalLengthsFt/);
+    assert.doesNotMatch(selector, /Quick baler presets|BALER_WIRE_PRESETS/);
+
+    const sixty = getBalerSize("60x30");
+    const seventyTwo = getBalerSize("72x30");
+    assert.deepEqual(sixty?.typicalGauges, [12, 13, 13.5, 14, 14.5]);
+    assert.deepEqual(sixty?.typicalLengthsFt, [14]);
+    assert.deepEqual(seventyTwo?.typicalGauges, [12, 12.5, 13, 13.5, 14]);
+    assert.deepEqual(seventyTwo?.typicalLengthsFt, [14, 15, 16]);
   });
 });
 
