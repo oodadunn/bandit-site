@@ -17,40 +17,6 @@ export type WireSelectorQuery = {
   tiesPerBundle?: number | null;
 };
 
-export type BalerWirePreset = {
-  id: "60x30-standard" | "72x30-heavy" | "extra-heavy-plastics";
-  label: string;
-  detail: string;
-  sku: string;
-  gauge: number;
-  lengthFt: number;
-  tiesPerBundle: number;
-};
-
-const PRESET_CANDIDATES: Omit<BalerWirePreset, "sku" | "tiesPerBundle">[] = [
-  {
-    id: "60x30-standard",
-    label: "60×30 Standard OCC",
-    detail: "14 ga · 14 ft",
-    gauge: 14,
-    lengthFt: 14,
-  },
-  {
-    id: "72x30-heavy",
-    label: "72×30 / Heavy OCC",
-    detail: "13 ga · 14 ft",
-    gauge: 13,
-    lengthFt: 14,
-  },
-  {
-    id: "extra-heavy-plastics",
-    label: "Extra-Heavy / Plastics",
-    detail: "12 ga · 14 ft",
-    gauge: 12,
-    lengthFt: 14,
-  },
-];
-
 function uniqueSorted(values: number[]): number[] {
   return Array.from(new Set(values)).sort((a, b) => a - b);
 }
@@ -188,25 +154,6 @@ export function resolveInitialSelection(query: WireSelectorQuery = {}): WireSele
     tiesPerBundle: WIRE_CATALOG[0]?.tiesPerBundle ?? 125,
   };
 }
-
-function standardSkuFor(gauge: number, lengthFt: number): WireSku | undefined {
-  const counts = bundleCountsFor(gauge, lengthFt);
-  const ties = preferBundleCount(counts, STANDARD_TIES_PER_BUNDLE);
-  if (ties == null) return undefined;
-  return findSkuForSelection({ gauge, lengthFt, tiesPerBundle: ties });
-}
-
-export const BALER_WIRE_PRESETS: BalerWirePreset[] = PRESET_CANDIDATES.flatMap((preset) => {
-  const product = standardSkuFor(preset.gauge, preset.lengthFt);
-  if (!product) return [];
-  return [
-    {
-      ...preset,
-      sku: product.sku,
-      tiesPerBundle: product.tiesPerBundle,
-    },
-  ];
-});
 
 export function searchWireSkus(query: string, limit = 5): WireSku[] {
   const q = query.trim().toLowerCase();

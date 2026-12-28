@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { getWireSku } from "../lib/wire-catalog";
+import * as wireSelector from "../lib/wire-selector";
 import {
-  BALER_WIRE_PRESETS,
   applyGaugeChange,
   bundleCountsFor,
   findSkuForSelection,
@@ -12,29 +12,32 @@ import {
   snapLengthForGauge,
 } from "../lib/wire-selector";
 
-describe("baler wire presets", () => {
-  it("resolves the three common presets to real catalog SKUs", () => {
-    assert.deepEqual(
-      BALER_WIRE_PRESETS.map((preset) => preset.sku),
-      ["1414GV125", "1413GV125", "1412GV125"]
-    );
-    for (const preset of BALER_WIRE_PRESETS) {
-      const product = getWireSku(preset.sku);
-      assert.ok(product, preset.sku);
-      assert.equal(product?.gauge, preset.gauge);
-      assert.equal(product?.lengthFt, preset.lengthFt);
-      assert.equal(product?.tiesPerBundle, 125);
-    }
+const SELECTOR = readFileSync(new URL("../components/WireSkuSelector.tsx", import.meta.url), "utf8");
+const QUOTE_BUILDER = readFileSync(new URL("../components/WireQuoteBuilder.tsx", import.meta.url), "utf8");
+const WIRE_ORDER = readFileSync(new URL("../app/wire/order/page.tsx", import.meta.url), "utf8");
+const QUOTE_PAGE = readFileSync(new URL("../app/quote/page.tsx", import.meta.url), "utf8");
+const REORDER_PAGE = readFileSync(new URL("../app/reorder/page.tsx", import.meta.url), "utf8");
+
+describe("quick baler presets removal", () => {
+  it("does not export single-SKU baler presets from the selector library", () => {
+    assert.equal("BALER_WIRE_PRESETS" in wireSelector, false);
+    assert.equal("BalerWirePreset" in wireSelector, false);
   });
 
-  it("matches guide gauges: 14 ga standard OCC, 13 ga heavy OCC, 12 ga plastics", () => {
-    const byId = Object.fromEntries(BALER_WIRE_PRESETS.map((preset) => [preset.id, preset]));
-    assert.equal(byId["60x30-standard"]?.gauge, 14);
-    assert.equal(byId["60x30-standard"]?.detail, "14 ga · 14 ft");
-    assert.equal(byId["72x30-heavy"]?.gauge, 13);
-    assert.equal(byId["72x30-heavy"]?.detail, "13 ga · 14 ft");
-    assert.equal(byId["extra-heavy-plastics"]?.gauge, 12);
-    assert.equal(byId["extra-heavy-plastics"]?.detail, "12 ga · 14 ft");
+  it("keeps the cascading selector, SKU search, and quantity buttons without Quick baler presets", () => {
+    assert.doesNotMatch(SELECTOR, /Quick baler presets/);
+    assert.doesNotMatch(SELECTOR, /BALER_WIRE_PRESETS/);
+    assert.doesNotMatch(SELECTOR, /60×30 Standard OCC|72×30 \/ Heavy OCC|Extra-Heavy \/ Plastics/);
+    assert.match(SELECTOR, /legend className="input-label">Gauge/);
+    assert.match(SELECTOR, /legend className="input-label">Tie length/);
+    assert.match(SELECTOR, /legend className="input-label">Ties per bundle/);
+    assert.match(SELECTOR, /Know your SKU\?/);
+    assert.match(SELECTOR, /Add \{MIN_BUNDLES_PER_SKU\} bundles/);
+    assert.match(SELECTOR, /Add 1 pallet/);
+    assert.match(QUOTE_BUILDER, /WireSkuSelector/);
+    assert.match(WIRE_ORDER, /WireQuoteBuilder/);
+    assert.match(QUOTE_PAGE, /WireQuoteBuilder/);
+    assert.match(REORDER_PAGE, /WireQuoteBuilder/);
   });
 });
 

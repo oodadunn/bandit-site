@@ -5,7 +5,6 @@ import { RetailPriceStack } from "@/components/RetailPrice";
 import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
 import type { WireSku } from "@/lib/wire-catalog";
 import {
-  BALER_WIRE_PRESETS,
   STANDARD_TIE_LENGTH_FT,
   applyBundleChange,
   applyGaugeChange,
@@ -56,9 +55,6 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
   );
   const product = findSkuForSelection(selection);
   const searchResults = useMemo(() => searchWireSkus(searchQuery, 5), [searchQuery]);
-  const matchingPresetId = BALER_WIRE_PRESETS.find(
-    (preset) => preset.gauge === selection.gauge && preset.lengthFt === selection.lengthFt
-  )?.id;
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -80,35 +76,6 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
 
   return (
     <div className="space-y-5 min-w-0">
-      <div>
-        <div className="text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)] mb-2">Quick baler presets</div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {BALER_WIRE_PRESETS.map((preset) => {
-            const active = matchingPresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  onSelectionChange({
-                    gauge: preset.gauge,
-                    lengthFt: preset.lengthFt,
-                    tiesPerBundle: preset.tiesPerBundle,
-                  })
-                }
-                className={`min-h-[44px] min-w-0 rounded-xl border px-4 py-3 text-left transition-colors ${tileClass(active)}`}
-              >
-                <span className="block text-sm font-semibold leading-snug">{preset.label}</span>
-                <span className={`mt-1 block text-xs leading-snug ${active ? "opacity-80" : "text-[var(--text-tertiary)]"}`}>
-                  {preset.detail} · {preset.sku}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       <fieldset className="min-w-0">
         <legend className="input-label">Gauge</legend>
         <p className="text-xs text-[var(--text-tertiary)] mb-2">Lower gauge = thicker, stronger wire</p>

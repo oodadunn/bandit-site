@@ -7,7 +7,6 @@ import JsonLd from "@/components/JsonLd";
 import FaqList from "@/components/FaqList";
 import { OemTablesForBaler } from "@/components/OemCompatibilityTable";
 import { BALER_SIZES, getBalerSize, matchTiesForBaler, type BalerSizeId } from "@/lib/baler-match";
-import { BALER_WIRE_PRESETS } from "@/lib/wire-selector";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { OEM_48X30, OEM_60X30, OEM_72X30 } from "@/lib/oem-compatibility";
@@ -41,9 +40,8 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
   const matches = matchTiesForBaler(baler.id as BalerSizeId);
   const photo = PHOTOS[baler.id];
   const oemRows = baler.id === "48x30" ? OEM_48X30 : baler.id === "72x30" ? OEM_72X30 : OEM_60X30;
-  const orderPreset = BALER_WIRE_PRESETS.find((preset) =>
-    baler.id === "72x30" ? preset.id === "72x30-heavy" : preset.id === "60x30-standard"
-  );
+  const typicalLength = baler.typicalLengthsFt.length === 1 ? baler.typicalLengthsFt[0] : null;
+  const orderHref = typicalLength != null ? `/wire/order?length=${typicalLength}` : "/wire/order";
   const faqs = [
     {
       q: `What size bale tie do I need for a ${baler.label} vertical baler?`,
@@ -113,15 +111,11 @@ export default async function BalerSizePage({ params }: { params: Promise<{ size
         <WireCatalog skus={matches} />
         <FaqList faqs={faqs} />
         <div className="flex flex-wrap gap-3">
-          {orderPreset && (
-            <Link
-              href={`/wire/order?sku=${orderPreset.sku}&gauge=${orderPreset.gauge}&length=${orderPreset.lengthFt}`}
-              className="btn-primary"
-            >
-              Order {orderPreset.detail} ties
-            </Link>
-          )}
-          <Link href="/resources/how-to-measure-baling-wire" className="btn-secondary">Measure tie length</Link>
+          <Link href={orderHref} className="btn-primary">
+            {typicalLength != null ? `Order ${typicalLength} ft ties` : "Choose gauge and length"}
+          </Link>
+          <Link href="/wire/find-my-wire" className="btn-secondary">Find my wire</Link>
+          <Link href="/resources/how-to-measure-baling-wire" className="btn-ghost-green">Measure tie length</Link>
           <Link href="/wire/order" className="btn-ghost-green">Browse the full catalog</Link>
         </div>
       </div>
