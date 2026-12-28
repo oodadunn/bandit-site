@@ -49,6 +49,13 @@ type PurchaseOrder = {
   notes: string | null;
 };
 
+type MercurySync = {
+  configured: boolean;
+  ok: boolean;
+  message: string;
+  status: "synced" | "not_configured" | "error";
+};
+
 type Vendor = {
   id: string;
   name: string;
@@ -111,6 +118,7 @@ const emptyForm = {
 export default function PurchaseOrdersClient() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [mercury, setMercury] = useState<MercurySync | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [status, setStatus] = useState("");
   const [vendor, setVendor] = useState("");
@@ -141,6 +149,7 @@ export default function PurchaseOrdersClient() {
     }
     setOrders(data.orders);
     setVendors(data.vendors);
+    setMercury(data.mercury ?? null);
     setSummary(data.summary);
     setLoading(false);
   }
@@ -292,6 +301,11 @@ export default function PurchaseOrdersClient() {
             <p className="mt-2 max-w-2xl text-sm text-gray-400">
               Create draft vendor POs from signed Sales Orders, email the vendor PDF, then track Mercury Bill Pay through paid.
             </p>
+            {mercury?.message ? (
+              <p className={`mt-2 text-xs ${mercury.ok ? "text-gray-400" : "text-amber-300"}`} role="status">
+                {mercury.message}
+              </p>
+            ) : null}
           </div>
           <div className="flex gap-2">
             <a

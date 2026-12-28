@@ -10,6 +10,7 @@ import {
 } from "@/lib/purchase-orders";
 import { generatePurchaseOrderPdf } from "@/lib/po-pdf";
 import { archivePurchaseOrderPdf } from "@/lib/po-drive";
+import { syncVendorsWithMercury } from "@/lib/mercury-vendor-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
   try {
     const status = request.nextUrl.searchParams.get("status");
     const vendor = request.nextUrl.searchParams.get("vendor");
+    const mercury = await syncVendorsWithMercury({ force: true });
     const [orders, allOrders, vendors] = await Promise.all([
       listPurchaseOrders({ status, vendor }),
       listPurchaseOrders(),
@@ -32,6 +34,7 @@ export async function GET(request: NextRequest) {
       ok: true,
       orders,
       vendors,
+      mercury,
       summary: summarizePurchaseOrders(allOrders),
     });
   } catch (error) {

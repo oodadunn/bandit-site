@@ -10,6 +10,17 @@ import {
   vendorRemittanceMethodLabel,
 } from "@/lib/vendor-onboarding-shared";
 
+type MercurySync = {
+  configured: boolean;
+  ok: boolean;
+  synced_at: string | null;
+  status: "synced" | "not_configured" | "error";
+  message: string;
+  matched: number;
+  updated: number;
+  waiting: number;
+};
+
 type Vendor = {
   id: string;
   name: string;
@@ -43,6 +54,7 @@ function statusBadge(status: Vendor["onboarding_status"]) {
 
 export default function VendorsAdminClient() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [mercury, setMercury] = useState<MercurySync | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -50,10 +62,11 @@ export default function VendorsAdminClient() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const { prompt, dialog } = useConfirmDialog();
 
-  async function load() {
+  async function load(options?: { sync?: boolean }) {
     setLoading(true);
     setError("");
-    const res = await fetch("/api/admin/vendors", { credentials: "include" });
+    const sync = options?.sync === false ? "0" : "1";
+    const res = await fetch(`/api/admin/vendors?sync=${sync}`, { credentials: "include" });
     if (res.status === 401) {
       window.location.href = "/admin";
       return;
@@ -65,11 +78,12 @@ export default function VendorsAdminClient() {
       return;
     }
     setVendors(data.vendors);
+    setMercury(data.mercury ?? null);
     setLoading(false);
   }
 
   useEffect(() => {
-    void load();
+    void load({ sync: true });
   }, []);
 
   const pending = useMemo(
@@ -96,7 +110,7 @@ export default function VendorsAdminClient() {
       setError(data.error || "Update failed.");
       return;
     }
-    await load();
+    await load({ sync: false });
   }
 
   async function copyLink() {
@@ -129,13 +143,14 @@ export default function VendorsAdminClient() {
       return;
     }
     setInviteEmail("");
-    await load();
+    await load({ sync: true });
   }
 
   function PacketCard({ vendor }: { vendor: Vendor }) {
     const w9OnFile = Boolean(vendor.w9_received_at);
     const mercuryReady = Boolean(vendor.mercury_remittance_verified_at);
     const canApprove = w9OnFile && mercuryReady;
+    const autoSync = Boolean(mercury?.configured && mercury.ok);
     const w9Href = vendor.w9_signed_url || (vendor.w9_storage_path ? `/api/admin/vendors/${vendor.id}?w9=1` : null);
     return (
       <article className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
@@ -204,6 +219,10 @@ export default function VendorsAdminClient() {
             Mercury remittance ready
           </label>
         </div>
+        {autoSync && !canApprove ? <p className="text-xs text-gray-400">Waiting on Mercury</p> : null}
+        {autoSync && canApprove && vendor.onboarding_status === "pending" ? (
+          <p className="text-xs font-semibold text-[#39FF14]">W-9 and remittance confirmed in Mercury.</p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <a
             href={`/admin/pricing?vendor=${encodeURIComponent(vendor.id)}&upload=1`}
@@ -274,13 +293,22 @@ export default function VendorsAdminClient() {
             </button>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => void load({ sync: true })}
               className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#111] px-3 py-2 text-sm font-semibold text-white"
             >
               <RefreshCw size={15} /> Refresh
             </button>
           </div>
         </div>
+
+        {mercury?.message ? (
+          <p
+            className={`mt-4 text-xs ${mercury.ok ? "text-gray-400" : "text-amber-300"}`}
+            role="status"
+          >
+            {mercury.message}
+          </p>
+        ) : null}
 
         {error && <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">{error}</p>}
 

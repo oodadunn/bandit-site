@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { listAllVendors } from "@/lib/purchase-orders";
+
 import {
   createVendorInvite,
   listPendingVendors,
@@ -9,6 +10,7 @@ import {
   vendorApprovalGate,
 } from "@/lib/vendor-onboarding";
 import { emailVendorSetupInvite, remindAdminOfPendingVendors } from "@/lib/vendor-onboarding-emails";
+import { currentMercurySyncStatus, syncVendorsWithMercury, type MercurySyncStatus } from "@/lib/mercury-vendor-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,10 +19,24 @@ function unauthorized() {
   return NextResponse.json({ ok: false, error: "Unauthorized." }, { status: 401 });
 }
 
+async function vendorPayload(mercury: MercurySyncStatus) {
+  const vendors = await listAllVendors();
+  const withLinks = await Promise.all(
+    vendors.map(async (vendor) => ({
+      ...vendor,
+      w9_signed_url: await signedVendorW9Url(vendor),
+      approval: vendorApprovalGate(vendor),
+    }))
+  );
+  return { vendors: withLinks, mercury };
+}
+
 export async function GET(request: NextRequest) {
   if (!isAdminAuthenticated(request)) return unauthorized();
   try {
-    const vendors = await listAllVendors();
+    const syncParam = request.nextUrl.searchParams.get("sync");
+    const mercury =
+      syncParam === "0" ? await currentMercurySyncStatus() : await syncVendorsWithMercury({ force: syncParam === "1" });
     const pending = await listPendingVendors();
     const due = pending.filter((vendor) => {
       if (!vendor.onboarding_reminder_sent_at) {
@@ -32,14 +48,8 @@ export async function GET(request: NextRequest) {
       await remindAdminOfPendingVendors(due).catch((error) => console.error("vendor reminder email failed", error));
       await Promise.all(due.map((vendor) => markVendorReminderSent(vendor.id)));
     }
-    const withLinks = await Promise.all(
-      vendors.map(async (vendor) => ({
-        ...vendor,
-        w9_signed_url: await signedVendorW9Url(vendor),
-        approval: vendorApprovalGate(vendor),
-      }))
-    );
-    return NextResponse.json({ ok: true, vendors: withLinks });
+    const payload = await vendorPayload(mercury);
+    return NextResponse.json({ ok: true, ...payload });
   } catch (error) {
     console.error("list vendors failed", error);
     return NextResponse.json(
@@ -58,6 +68,11 @@ export async function POST(request: NextRequest) {
       name?: string;
       contact_name?: string;
     };
+    if (body.action === "sync_mercury") {
+      const mercury = await syncVendorsWithMercury({ force: true });
+      const payload = await vendorPayload(mercury);
+      return NextResponse.json({ ok: true, ...payload });
+    }
     if (body.action === "invite") {
       const vendor = await createVendorInvite({
         email: body.email || "",
