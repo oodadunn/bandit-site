@@ -35,6 +35,10 @@ type Order = {
   delivery_state: string | null;
   delivery_zip: string | null;
   receiving_access: string | null;
+  residential_delivery?: boolean | null;
+  limited_access?: boolean | null;
+  delivery_appointment?: boolean | null;
+  inside_delivery?: boolean | null;
   customer_notes: string | null;
   product_subtotal: number | null;
   vendor_id: string | null;
@@ -112,6 +116,19 @@ type VendorRfq = {
   suggested_customer_total_cents: number | null;
   gross_margin_cents: number | null;
   gross_margin_pct: number | null;
+};
+
+type Priority1Quote = {
+  id: string;
+  vendor_id: string | null;
+  origin_zip: string | null;
+  destination_zip: string | null;
+  lowest_rate_cents: number | null;
+  selected_carrier: string | null;
+  transit_days: number | null;
+  quote_id: string | null;
+  error_message: string | null;
+  created_at: string;
 };
 
 type StageFilter = "" | "new" | "vendor" | "customer" | "signed" | "paid";
@@ -226,6 +243,8 @@ export default function OrdersClient() {
   const [copiedVendorId, setCopiedVendorId] = useState<string | null>(null);
   const [copiedTracking, setCopiedTracking] = useState(false);
   const [winnerBanner, setWinnerBanner] = useState("");
+  const [priority1Configured, setPriority1Configured] = useState(false);
+  const [priority1Quotes, setPriority1Quotes] = useState<Priority1Quote[]>([]);
   const { confirm, dialog } = useConfirmDialog();
 
   const visibleOrders = useMemo(() => {
@@ -313,6 +332,8 @@ export default function OrdersClient() {
         setFreightBody(data.freightDraft?.text || "");
         setTrackingLink(data.trackingLink || "");
         setActivity((data.activity || []) as Activity[]);
+        setPriority1Configured(Boolean(data.priority1?.configured));
+        setPriority1Quotes((data.priority1?.quotes || []) as Priority1Quote[]);
         const nextRfqs = (data.rfqs || []) as VendorRfq[];
         setRfqs(nextRfqs);
         setRfqDrafts(
@@ -582,6 +603,16 @@ export default function OrdersClient() {
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
                       {selected.sales_order_number || "Sales Order not issued yet"} · {skuSummary}
                       {destination ? ` · ${destination}` : ""}
+                      {selected.receiving_access === "liftgate" ? " · Liftgate" : selected.receiving_access === "commercial_dock" ? " · Dock" : ""}
+                      {[
+                        selected.residential_delivery ? "residential" : null,
+                        selected.limited_access ? "limited access" : null,
+                        selected.delivery_appointment ? "appointment" : null,
+                        selected.inside_delivery ? "inside delivery" : null,
+                      ]
+                        .filter(Boolean)
+                        .map((label) => ` · ${label}`)
+                        .join("")}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -847,6 +878,77 @@ export default function OrdersClient() {
                     )}
                   </section>
                 </div>
+              )}
+
+              {tab === "rfqs" && selected && (
+                <section className="rounded-xl border border-white/10 bg-[#111] p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-black text-white">Priority1 shadow freight</h3>
+                      <p className="text-sm text-gray-400">
+                        Compare Priority1 LTL rates against vendor freight quotes. Live storefront quoting stays off until the API key is configured and mill pallet specs are verified.
+                      </p>
+                    </div>
+                    <button
+                      disabled={busy || !priority1Configured}
+                      type="button"
+                      onClick={() => {
+                        void (async () => {
+                          const succeeded = await runAction("run_priority1_shadow_quote", { vendor_id: selected.vendor_id });
+                          if (!succeeded || !selected) return;
+                          const res = await fetch(`/api/admin/orders/${selected.id}`, { credentials: "include" });
+                          const data = await res.json();
+                          if (data.ok) {
+                            setPriority1Configured(Boolean(data.priority1?.configured));
+                            setPriority1Quotes((data.priority1?.quotes || []) as Priority1Quote[]);
+                          }
+                        })();
+                      }}
+                      className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Run shadow quote
+                    </button>
+                  </div>
+                  {!priority1Configured ? (
+                    <p className="text-sm text-amber-300">Priority1 quoting is disabled until PRIORITY1_API_KEY is configured.</p>
+                  ) : null}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg border border-white/10 px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-gray-500">Vendor freight</p>
+                      <p className="text-sm font-bold text-white">{money(winningFreight)}</p>
+                    </div>
+                    <div className="rounded-lg border border-white/10 px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-gray-500">Lowest Priority1 rate</p>
+                      <p className="text-sm font-bold text-white">
+                        {money(priority1Quotes.find((quote) => quote.lowest_rate_cents != null)?.lowest_rate_cents ?? null)}
+                      </p>
+                    </div>
+                  </div>
+                  {priority1Quotes.length ? (
+                    <div className="space-y-2">
+                      {priority1Quotes.map((quote) => (
+                        <div key={quote.id} className="rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300">
+                          <p className="font-semibold text-white">
+                            {quote.selected_carrier || "No carrier"} · {money(quote.lowest_rate_cents)}
+                          </p>
+                          <p className="text-xs text-gray-400">
+                            {[
+                              quote.origin_zip ? `Origin ${quote.origin_zip}` : null,
+                              quote.destination_zip ? `Dest ${quote.destination_zip}` : null,
+                              quote.transit_days != null ? `${quote.transit_days} transit days` : null,
+                              quote.quote_id ? `Quote ${quote.quote_id}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          {quote.error_message ? <p className="mt-1 text-xs text-amber-300">{quote.error_message}</p> : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-gray-500">No Priority1 shadow quotes logged for this order yet.</p>
+                  )}
+                </section>
               )}
 
               {tab === "customer" && (

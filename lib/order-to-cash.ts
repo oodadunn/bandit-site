@@ -70,6 +70,10 @@ export type WireOpsOrder = {
   delivery_state: string | null;
   delivery_zip: string | null;
   receiving_access: ReceivingAccess | null;
+  residential_delivery: boolean;
+  limited_access: boolean;
+  delivery_appointment: boolean;
+  inside_delivery: boolean;
   equipment_make: string | null;
   equipment_model: string | null;
   customer_notes: string | null;
@@ -172,6 +176,10 @@ export type QuoteOpsSeed = {
   delivery_state: string;
   delivery_zip: string;
   receiving_access?: ReceivingAccess | null;
+  residential_delivery?: boolean;
+  limited_access?: boolean;
+  delivery_appointment?: boolean;
+  inside_delivery?: boolean;
   equipment_make?: string | null;
   equipment_model?: string | null;
   customer_notes?: string | null;
@@ -384,6 +392,10 @@ function mapOrder(row: Record<string, unknown>, items: WireOrderItemRecord[] = [
     delivery_state: row.delivery_state == null ? null : String(row.delivery_state),
     delivery_zip: row.delivery_zip == null ? null : String(row.delivery_zip),
     receiving_access: receiving,
+    residential_delivery: Boolean(row.residential_delivery),
+    limited_access: Boolean(row.limited_access),
+    delivery_appointment: Boolean(row.delivery_appointment),
+    inside_delivery: Boolean(row.inside_delivery),
     equipment_make: row.equipment_make == null ? null : String(row.equipment_make),
     equipment_model: row.equipment_model == null ? null : String(row.equipment_model),
     customer_notes: row.customer_notes == null ? null : String(row.customer_notes),
@@ -701,6 +713,10 @@ function blankOpsOrder(seed: QuoteOpsSeed): WireOpsOrder {
     delivery_state: seed.delivery_state,
     delivery_zip: seed.delivery_zip,
     receiving_access: seed.receiving_access ?? null,
+    residential_delivery: Boolean(seed.residential_delivery),
+    limited_access: Boolean(seed.limited_access),
+    delivery_appointment: Boolean(seed.delivery_appointment),
+    inside_delivery: Boolean(seed.inside_delivery),
     equipment_make: seed.equipment_make ?? null,
     equipment_model: seed.equipment_model ?? null,
     customer_notes: seed.customer_notes ?? null,
@@ -777,6 +793,10 @@ export async function upsertOpsFromQuote(seed: QuoteOpsSeed): Promise<WireOpsOrd
         delivery_state: seed.delivery_state,
         delivery_zip: seed.delivery_zip,
         receiving_access: seed.receiving_access ?? existing.receiving_access,
+        residential_delivery: seed.residential_delivery ?? existing.residential_delivery,
+        limited_access: seed.limited_access ?? existing.limited_access,
+        delivery_appointment: seed.delivery_appointment ?? existing.delivery_appointment,
+        inside_delivery: seed.inside_delivery ?? existing.inside_delivery,
         customer_notes: seed.customer_notes ?? existing.customer_notes,
         items: seed.items.length ? blankOpsOrder(seed).items : existing.items,
         updated_at: new Date().toISOString(),
@@ -795,12 +815,28 @@ export async function upsertOpsFromQuote(seed: QuoteOpsSeed): Promise<WireOpsOrd
   const patch = {
     ops_status: next.ops_status,
     receiving_access: next.receiving_access,
+    residential_delivery: next.residential_delivery,
+    limited_access: next.limited_access,
+    delivery_appointment: next.delivery_appointment,
+    inside_delivery: next.inside_delivery,
     payment_terms: next.payment_terms,
     target_margin_pct: next.target_margin_pct,
     updated_at: next.updated_at,
   };
   const { error } = await client.from("wire_orders").update(patch).eq("id", seed.orderId);
-  if (error) {
+  if (error && /residential_delivery|limited_access|delivery_appointment|inside_delivery/i.test(error.message || "")) {
+    const { error: legacyError } = await client
+      .from("wire_orders")
+      .update({
+        ops_status: next.ops_status,
+        receiving_access: next.receiving_access,
+        payment_terms: next.payment_terms,
+        target_margin_pct: next.target_margin_pct,
+        updated_at: next.updated_at,
+      })
+      .eq("id", seed.orderId);
+    if (legacyError) console.error("wire order ops upsert failed", legacyError);
+  } else if (error) {
     console.error("wire order ops upsert failed", error);
   }
   return (await getOpsOrder(seed.orderId)) ?? next;

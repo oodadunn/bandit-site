@@ -20,6 +20,10 @@ export type LastOrderSnapshot = {
   equipment_model?: string;
   customer_notes?: string;
   receiving?: "commercial_dock" | "liftgate" | string;
+  residential_delivery?: boolean;
+  limited_access?: boolean;
+  delivery_appointment?: boolean;
+  inside_delivery?: boolean;
   savedAt?: string;
 };
 

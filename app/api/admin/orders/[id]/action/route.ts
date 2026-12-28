@@ -30,6 +30,8 @@ import {
   upsertVendorRfq,
   vendorRfqQuoteUrl,
 } from "@/lib/vendor-rfqs";
+import { parseDestinationAccessorials } from "@/lib/freight/accessorials";
+import { runShadowFreightQuotesForOrder } from "@/lib/freight/shadow-quotes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -350,6 +352,20 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (action === "archive_order" || action === "unarchive_order") {
       const updated = await setOpsOrderArchived(order.id, action === "archive_order");
       return NextResponse.json({ ok: true, order: updated });
+    }
+
+    if (action === "run_priority1_shadow_quote") {
+      const result = await runShadowFreightQuotesForOrder({
+        orderId: order.id,
+        destinationZip: order.delivery_zip || "",
+        destinationCity: order.delivery_city,
+        destinationState: order.delivery_state,
+        receivingAccess: order.receiving_access,
+        accessorials: parseDestinationAccessorials(order),
+        items: order.items.map((item) => ({ sku: item.product_id, quantity: item.quantity })),
+        vendorId: typeof body.vendor_id === "string" ? body.vendor_id : order.vendor_id,
+      });
+      return NextResponse.json({ ok: true, priority1: result });
     }
 
     if (action === "ensure_tracking_link") {

@@ -40,6 +40,12 @@ import TaxExemptionFields, { EMPTY_TAX_EXEMPTION, type TaxExemptionFormValue } f
 import UsAddressFields from "@/components/UsAddressFields";
 import WireSkuSelector from "@/components/WireSkuSelector";
 import SmsOptInCheckbox from "@/components/SmsOptInCheckbox";
+import DeliveryAccessorials from "@/components/DeliveryAccessorials";
+import {
+  EMPTY_DESTINATION_ACCESSORIALS,
+  parseDestinationAccessorials,
+  type DestinationAccessorials,
+} from "@/lib/freight/accessorials";
 
 type Line = { sku: string; quantity: number };
 type ReceivingAccess = "commercial_dock" | "liftgate";
@@ -114,6 +120,7 @@ export default function WireQuoteBuilder({
   const [status, setStatus] = useState<"idle" | "loading" | "checkout" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [receiving, setReceiving] = useState<ReceivingAccess>("commercial_dock");
+  const [accessorials, setAccessorials] = useState<DestinationAccessorials>(EMPTY_DESTINATION_ACCESSORIALS);
   const [form, setForm] = useState(EMPTY_FORM);
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
@@ -172,6 +179,10 @@ export default function WireQuoteBuilder({
       equipment_model: form.equipment_model,
       customer_notes: form.customer_notes,
       receiving,
+      residential_delivery: accessorials.residential_delivery,
+      limited_access: accessorials.limited_access,
+      delivery_appointment: accessorials.delivery_appointment,
+      inside_delivery: accessorials.inside_delivery,
     });
   }
 
@@ -234,6 +245,7 @@ export default function WireQuoteBuilder({
     if (saved.receiving === "liftgate" || saved.receiving === "commercial_dock") {
       setReceiving(saved.receiving);
     }
+    setAccessorials(parseDestinationAccessorials(saved));
     if (saved.fulfillment === "recurring" || saved.fulfillment === "one_time") {
       setFulfillment(saved.fulfillment);
     }
@@ -356,6 +368,10 @@ export default function WireQuoteBuilder({
         body: JSON.stringify({
           ...form,
           receiving_access: receiving,
+          residential_delivery: accessorials.residential_delivery,
+          limited_access: accessorials.limited_access,
+          delivery_appointment: accessorials.delivery_appointment,
+          inside_delivery: accessorials.inside_delivery,
           fulfillment,
           cadence: fulfillment === "recurring" ? cadence : null,
           custom_cadence:
@@ -525,6 +541,7 @@ export default function WireQuoteBuilder({
           <div className="text-xs text-gray-400 mt-1">No loading dock or forklift. The carrier lowers the pallet to ground level with a truck liftgate.</div>
         </button>
       </div>
+      <DeliveryAccessorials idPrefix="quote-accessorial" value={accessorials} onChange={setAccessorials} />
       <div className="grid sm:grid-cols-2 gap-4">
         {[
           ["customer_name", "Name *", "quote-customer-name"],

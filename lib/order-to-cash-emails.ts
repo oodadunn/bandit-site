@@ -45,9 +45,19 @@ function itemLines(order: WireOpsOrder): string {
 }
 
 function receivingLabel(order: WireOpsOrder): string {
-  if (order.receiving_access === "liftgate") return "Liftgate needed";
-  if (order.receiving_access === "commercial_dock") return "Commercial dock";
-  return "Receiving access not specified";
+  const base =
+    order.receiving_access === "liftgate"
+      ? "Liftgate needed"
+      : order.receiving_access === "commercial_dock"
+        ? "Commercial dock"
+        : "Receiving access not specified";
+  const extras = [
+    order.residential_delivery ? "residential delivery" : null,
+    order.limited_access ? "limited access" : null,
+    order.delivery_appointment ? "delivery appointment" : null,
+    order.inside_delivery ? "inside delivery" : null,
+  ].filter(Boolean);
+  return extras.length ? `${base}; ${extras.join(", ")}` : base;
 }
 
 export function vendorGreeting(contactName?: string | null): string {
