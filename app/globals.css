@@ -239,6 +239,51 @@
     outline-offset: 2px;
   }
 
+  .burn-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+  }
+  .burn-slider::-webkit-slider-runnable-track {
+    height: 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--border-default);
+  }
+  .burn-slider::-moz-range-track {
+    height: 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--border-default);
+  }
+  .burn-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: -0.5rem;
+    border-radius: 0.4rem;
+    background: var(--green-accent);
+    border: 2px solid var(--bg-card);
+    cursor: pointer;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .burn-slider::-moz-range-thumb {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.4rem;
+    background: var(--green-accent);
+    border: 2px solid var(--bg-card);
+    cursor: pointer;
+  }
+  .burn-slider:focus-visible {
+    outline: 2px solid var(--green-accent);
+    outline-offset: 4px;
+  }
+
   .choice-tile {
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
   }
@@ -576,6 +621,7 @@ html:not(.light) * {
   .btn-arrow-icon,
   .choice-tile,
   .selector-chip,
+  .burn-slider::-webkit-slider-thumb,
   .reveal-armed {
     animation: none !important;
     transition: none !important;

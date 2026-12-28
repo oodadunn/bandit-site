@@ -4,6 +4,7 @@ import Image from "next/image";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import Reveal from "@/components/Reveal";
+import HomeWireCalculator from "@/components/HomeWireCalculator";
 import TrustMarquee from "@/components/TrustMarquee";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { GUIDES, SITE_FAQS } from "@/lib/education";
@@ -153,6 +154,21 @@ export default function HomePage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="py-16 lg:py-20 pb-28 lg:pb-20 bg-[var(--bg-secondary)]" id="wire-calculator">
+        <div className="container-site">
+          <Reveal>
+            <p className="badge-green mb-3">Wire calculator</p>
+            <h2 className="section-heading text-[var(--text-primary)] mb-3">Match the wire and monthly burn in three steps</h2>
+            <p className="text-[var(--text-secondary)] max-w-2xl mb-8">
+              Pick the baler, confirm the machine class, and set weekly bale count. The panel recommends a live catalog SKU, monthly bundle burn, and a delivered-quote quantity before freight.
+            </p>
+          </Reveal>
+          <Reveal delay={80}>
+            <HomeWireCalculator />
+          </Reveal>
         </div>
       </section>
 
