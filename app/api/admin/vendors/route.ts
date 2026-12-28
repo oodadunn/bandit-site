@@ -11,6 +11,7 @@ import {
 } from "@/lib/vendor-onboarding";
 import { emailVendorSetupInvite, remindAdminOfPendingVendors } from "@/lib/vendor-onboarding-emails";
 import { currentMercurySyncStatus, syncVendorsWithMercury, type MercurySyncStatus } from "@/lib/mercury-vendor-sync";
+import { attachMagicLinkSummaries } from "@/lib/vendor-pricing-magic-link";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ async function vendorPayload(mercury: MercurySyncStatus) {
       approval: vendorApprovalGate(vendor),
     }))
   );
-  return { vendors: withLinks, mercury };
+  return { vendors: await attachMagicLinkSummaries(withLinks), mercury };
 }
 
 export async function GET(request: NextRequest) {

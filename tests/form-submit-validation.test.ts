@@ -11,6 +11,10 @@ const QUOTE_FORM = readFileSync(new URL("../components/QuoteForm.tsx", import.me
 const VENDOR_PRICING = readFileSync(new URL("../app/vendor/pricing/VendorPricingClient.tsx", import.meta.url), "utf8");
 const VENDOR_RFQ = readFileSync(new URL("../app/vendor-rfq/[token]/VendorRfqClient.tsx", import.meta.url), "utf8");
 const VENDOR_TRACKING = readFileSync(new URL("../app/vendor-tracking/[token]/VendorTrackingClient.tsx", import.meta.url), "utf8");
+const VENDOR_PRICING_MAGIC = readFileSync(
+  new URL("../app/vendors/pricing/[token]/VendorPricingMagicClient.tsx", import.meta.url),
+  "utf8"
+);
 const SITE_SURVEY = readFileSync(new URL("../app/site-survey/page.tsx", import.meta.url), "utf8");
 
 const filledPacket = {
@@ -75,7 +79,7 @@ describe("vendor apply submit validation", () => {
 
 describe("site-wide submit validation", () => {
   it("keeps matching forms clickable and validates on submit", () => {
-    for (const source of [QUOTE_BUILDER, QUOTE_FORM, VENDOR_PRICING, VENDOR_RFQ, VENDOR_TRACKING, SITE_SURVEY]) {
+    for (const source of [QUOTE_BUILDER, QUOTE_FORM, VENDOR_PRICING, VENDOR_RFQ, VENDOR_TRACKING, SITE_SURVEY, VENDOR_PRICING_MAGIC]) {
       assert.match(source, /scrollToFieldIssue|FormErrorSummary/);
     }
     assert.doesNotMatch(VENDOR_PRICING, /disabled=\{!canSubmit/);

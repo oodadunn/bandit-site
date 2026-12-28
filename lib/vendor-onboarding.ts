@@ -383,6 +383,22 @@ export async function updateVendorOnboarding(
   return persistVendor(next, existing.id);
 }
 
+export async function updateVendorLogistics(
+  id: string,
+  patch: { warehouse_zips?: string[]; lead_time_days?: number | null }
+): Promise<VendorRecord> {
+  const existing = await getVendor(id);
+  if (!existing) throw new Error("Vendor not found.");
+  return persistVendor(
+    {
+      ...existing,
+      warehouse_zips: patch.warehouse_zips ?? existing.warehouse_zips,
+      lead_time_days: patch.lead_time_days === undefined ? existing.lead_time_days : patch.lead_time_days,
+    },
+    existing.id
+  );
+}
+
 export async function listPendingVendors(): Promise<VendorRecord[]> {
   const vendors = await listAllVendors();
   return vendors.filter((vendor) => vendor.onboarding_status === "pending" && vendor.onboarding_submitted_at);

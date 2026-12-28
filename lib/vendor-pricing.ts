@@ -275,13 +275,25 @@ export function submissionApprovalBlockReason(submission: VendorPriceSubmission)
   const meta = decodeSubmissionNotes(submission.notes);
   const skuCount = Object.keys(submission.parsed_sku_overrides || {}).length;
   const genericCount = Array.isArray(submission.parsed_line_items) ? submission.parsed_line_items.length : 0;
-  if (meta.spreadsheetAttached && skuCount === 0 && genericCount === 0) {
+  const packagingCount = Array.isArray(submission.packaging_specs) ? submission.packaging_specs.length : 0;
+  const hasPortalExtras =
+    packagingCount > 0 ||
+    Boolean(submission.warehouse_zips?.length) ||
+    Boolean(submission.uploaded_file_url) ||
+    Boolean(submission.confirm_on_file);
+  if (meta.spreadsheetAttached && skuCount === 0 && genericCount === 0 && !hasPortalExtras) {
     return "Zero SKUs were parsed from the attached spreadsheet.";
   }
-  if (submission.parsed_full_pallet_per_lb == null && submission.parsed_under_pallet_per_lb == null && skuCount === 0 && genericCount === 0) {
+  if (
+    submission.parsed_full_pallet_per_lb == null &&
+    submission.parsed_under_pallet_per_lb == null &&
+    skuCount === 0 &&
+    genericCount === 0 &&
+    !hasPortalExtras
+  ) {
     return "Parsed vendor costs are missing.";
   }
-  if (meta.parseError) {
+  if (meta.parseError && !hasPortalExtras) {
     return `Attached spreadsheet failed to parse: ${meta.parseError}`;
   }
   return null;

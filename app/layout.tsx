@@ -56,15 +56,17 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   noStore();
   const pathname = (await headers()).get("x-bandit-pathname") || "";
-  const hidePublishedRetail = pathname.startsWith("/vendor") || pathname.startsWith("/admin/pricing");
+  const hidePublishedRetail =
+    pathname.startsWith("/vendor") || pathname.startsWith("/vendors/pricing") || pathname.startsWith("/admin/pricing");
   const hidePublicChrome =
     pathname.startsWith("/orders/so") ||
     pathname.startsWith("/vendor-rfq") ||
     pathname.startsWith("/vendors/apply") ||
+    pathname.startsWith("/vendors/pricing") ||
     pathname === "/vendor" ||
     pathname.startsWith("/vendor/login") ||
     pathname.startsWith("/vendor/callback");
-  const hideRetailProvider = pathname.startsWith("/vendor-rfq");
+  const hideRetailProvider = pathname.startsWith("/vendor-rfq") || pathname.startsWith("/vendors/pricing");
   const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
     <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>
