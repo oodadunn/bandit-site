@@ -21,21 +21,24 @@ const PATH_BY_CODE = new Map(US_STATE_PATHS.map((path) => [path.code, path]));
 const SMALL_LABEL_STATES = new Set(["CT", "DC", "DE", "MA", "MD", "NH", "NJ", "RI", "VT"]);
 
 const LABEL_NUDGE: Record<string, { dx: number; dy: number }> = {
-  CT: { dx: 20, dy: 18 },
-  DC: { dx: 18, dy: 16 },
-  DE: { dx: 18, dy: 6 },
   FL: { dx: 10, dy: 8 },
-  HI: { dx: 28, dy: 22 },
   ID: { dx: 0, dy: 12 },
   LA: { dx: -8, dy: 10 },
-  MA: { dx: 26, dy: -10 },
-  MD: { dx: 22, dy: 18 },
   MI: { dx: 16, dy: 10 },
-  NH: { dx: 18, dy: 2 },
-  NJ: { dx: 18, dy: 6 },
-  RI: { dx: 18, dy: 12 },
-  VT: { dx: -18, dy: 0 },
   WV: { dx: 4, dy: 6 },
+};
+
+const LABEL_POS: Record<string, { x: number; y: number }> = {
+  CT: { x: 872, y: 226 },
+  DC: { x: 848, y: 304 },
+  DE: { x: 852, y: 268 },
+  HI: { x: 338, y: 578 },
+  MA: { x: 908, y: 176 },
+  MD: { x: 868, y: 286 },
+  NH: { x: 902, y: 140 },
+  NJ: { x: 858, y: 246 },
+  RI: { x: 896, y: 204 },
+  VT: { x: 798, y: 132 },
 };
 
 function fillForState(code: string, selected: string, hovered: string | null): string {
@@ -153,15 +156,16 @@ export default function NationwideCoverageMap() {
               {US_STATE_PATHS.map((path) => {
                 if (!labelVisible(path.code, selected.code, hovered)) return null;
                 const nudge = LABEL_NUDGE[path.code] ?? { dx: 0, dy: 0 };
+                const fixed = LABEL_POS[path.code];
                 return (
                   <text
                     key={`${path.code}-label`}
-                    x={path.cx + nudge.dx}
-                    y={path.cy + nudge.dy}
+                    x={fixed?.x ?? path.cx + nudge.dx}
+                    y={fixed?.y ?? path.cy + nudge.dy}
                     textAnchor="middle"
                     dominantBaseline="middle"
                     className="nationwide-coverage-label"
-                    fill={SMALL_LABEL_STATES.has(path.code) ? "#111827" : "#F8FAF5"}
+                    fill={SMALL_LABEL_STATES.has(path.code) || path.code === "HI" ? "#111827" : "#F8FAF5"}
                     aria-hidden="true"
                   >
                     {path.code}
@@ -170,8 +174,8 @@ export default function NationwideCoverageMap() {
               })}
               <g>
                 <circle
-                  cx={(PATH_BY_CODE.get("DC")?.cx ?? 796) + 14}
-                  cy={(PATH_BY_CODE.get("DC")?.cy ?? 271) + 12}
+                  cx={828}
+                  cy={292}
                   r="7.5"
                   fill={fillForState("DC", selected.code, hovered)}
                   stroke="#F2F2EC"

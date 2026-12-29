@@ -1,5 +1,5 @@
 /** Generated from us-atlas states-10m with d3.geoAlbersUsa. Do not edit by hand. */
-export const US_MAP_VIEWBOX = "-16 31 938 555";
+export const US_MAP_VIEWBOX = "-20 24 968 580";
 
 export type UsStatePath = {
   code: string;
