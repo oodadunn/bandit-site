@@ -6,7 +6,6 @@ import CoverImage from "@/components/CoverImage";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import {
   FINDER_BRANDS,
-  OEM_48X30,
   OEM_60X30,
   OEM_72X30,
   OEM_HORIZONTAL,
@@ -15,39 +14,40 @@ import {
 } from "@/lib/oem-compatibility";
 import { getWireSku } from "@/lib/wire-catalog";
 import { RetailPriceStack } from "@/components/RetailPrice";
+import {
+  closedDoorLengthsForGauge,
+  closedDoorSku,
+  snapClosedDoorLengthFt,
+} from "@/lib/wire-burn";
 
-type BalerKind = "48x30" | "60x30" | "72x30" | "horizontal";
+type BalerKind = "60x30" | "72x30" | "horizontal";
 type HorizontalKind = "closed-end" | "auto-tie";
+type ClosedDoorSize = "60x30" | "72x30";
+
+const CLOSED_DOOR_FINDER_GAUGE = 13;
 
 const STEP1 = [
   {
-    id: "48x30" as const,
-    title: "Vertical 48×30",
-    line: "Max-Pak 48 in: 13–14 ft ties",
-    photo: BANDIT_PHOTOS.baler60x30,
-  },
-  {
     id: "60x30" as const,
     title: "Vertical 60×30",
-    line: "Typical: 14 ft single-loop ties",
+    line: "Standard mill-size · 14 ft single-loop ties",
     photo: BANDIT_PHOTOS.baler60x30,
   },
   {
     id: "72x30" as const,
-    title: "Vertical 72×30",
-    line: "Typical: 14 ft ties, 5–6 strands per bale",
+    title: "Vertical 72×30 / 72×40",
+    line: "Heavy-duty · 14 ft ties, 5–6 strands per bale",
     photo: BANDIT_PHOTOS.baler72x30,
   },
   {
     id: "horizontal" as const,
     title: "Horizontal auto-tie / closed-end",
-    line: "Stump wire or 14 ft ties",
+    line: "Stump wire or single-loop ties",
     photo: BANDIT_PHOTOS.horizontalAutotie,
   },
 ];
 
 function modelsFor(kind: BalerKind, brand: string) {
-  if (kind === "48x30") return OEM_48X30.filter((row) => row.manufacturer === brand);
   if (kind === "60x30") return OEM_60X30.filter((row) => row.manufacturer === brand);
   if (kind === "72x30") return OEM_72X30.filter((row) => row.manufacturer === brand);
   return OEM_HORIZONTAL.filter((row) => row.manufacturer === brand);
@@ -64,7 +64,10 @@ export default function FindMyWireSelector() {
   const [brand, setBrand] = useState<string>("");
   const [model, setModel] = useState<string>("");
   const [horizontalKind, setHorizontalKind] = useState<HorizontalKind>("auto-tie");
+  const [closedDoorSize, setClosedDoorSize] = useState<ClosedDoorSize>("60x30");
+  const [closedDoorLengthFt, setClosedDoorLengthFt] = useState(14);
   const [extraDeep, setExtraDeep] = useState(false);
+  const closedDoorLengths = closedDoorLengthsForGauge(CLOSED_DOOR_FINDER_GAUGE);
 
   const recommendation = useMemo(() => {
     if (!kind) return null;
@@ -78,16 +81,6 @@ export default function FindMyWireSelector() {
         ties: selected.finderTies,
         sku,
         href: `${oemOrderHref(sku)}${product ? `&length=${product.lengthFt}&gauge=${product.gauge}` : ""}`,
-        quoteHref: null as string | null,
-      };
-    }
-    if (kind === "48x30") {
-      return {
-        gauge: "14 ga for standard OCC; 13 ga for heavy OCC or mixed loads",
-        length: "13–14 ft single-loop",
-        ties: "4 ties per bale, one direction only",
-        sku: "BW-SL-14GV-14F-125",
-        href: "/wire/order?sku=BW-SL-14GV-14F-125&length=14&gauge=14",
         quoteHref: null as string | null,
       };
     }
@@ -122,12 +115,14 @@ export default function FindMyWireSelector() {
       };
     }
     if (horizontalKind === "closed-end") {
+      const lengthFt = snapClosedDoorLengthFt(CLOSED_DOOR_FINDER_GAUGE, closedDoorLengthFt);
+      const sku = closedDoorSku(CLOSED_DOOR_FINDER_GAUGE, lengthFt);
       return {
         gauge: "12 ga or 13 ga",
-        length: "14 ft single-loop (verify bale height)",
+        length: `${lengthFt} ft single-loop (verify bale height)`,
         ties: "4–5 ties per bale, one direction only",
-        sku: "BW-SL-13GV-14F-125",
-        href: "/wire/order?sku=BW-SL-13GV-14F-125&length=14",
+        sku,
+        href: `/wire/order?sku=${sku}&length=${lengthFt}&gauge=${CLOSED_DOOR_FINDER_GAUGE}`,
         quoteHref: null as string | null,
       };
     }
@@ -139,7 +134,7 @@ export default function FindMyWireSelector() {
       href: "/wire/stump",
       quoteHref: "/quote?service=stump",
     };
-  }, [kind, extraDeep, model, horizontalKind, brand]);
+  }, [kind, extraDeep, model, horizontalKind, brand, closedDoorLengthFt]);
 
   const product = recommendation?.sku ? getWireSku(recommendation.sku) : undefined;
   const brandModels = kind && brand ? modelsFor(kind, brand) : [];
@@ -162,7 +157,7 @@ export default function FindMyWireSelector() {
       </ol>
 
       {step === 1 && (
-        <div className="step-panel grid sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+        <div className="step-panel grid sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
           {STEP1.map((card) => (
             <button
               key={card.id}
@@ -172,6 +167,8 @@ export default function FindMyWireSelector() {
                 setBrand("");
                 setModel("");
                 setExtraDeep(false);
+                setClosedDoorSize("60x30");
+                setClosedDoorLengthFt(14);
                 setStep(2);
               }}
               className="media-card group flex h-full min-w-0 flex-col overflow-hidden text-left"
@@ -261,21 +258,72 @@ export default function FindMyWireSelector() {
             </label>
           )}
           {kind === "horizontal" && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setHorizontalKind("auto-tie")}
-                className={`selector-chip ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
-              >
-                Auto-tie / two-ram
-              </button>
-              <button
-                type="button"
-                onClick={() => setHorizontalKind("closed-end")}
-                className={`selector-chip ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
-              >
-                Closed-end manual tie
-              </button>
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHorizontalKind("auto-tie")}
+                  className={`selector-chip ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                >
+                  Auto-tie / two-ram
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHorizontalKind("closed-end");
+                    setClosedDoorLengthFt(closedDoorSize === "72x30" ? 16 : 14);
+                  }}
+                  className={`selector-chip ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                >
+                  Closed-end manual tie
+                </button>
+              </div>
+              {horizontalKind === "closed-end" && (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClosedDoorSize("60x30");
+                        setClosedDoorLengthFt(14);
+                      }}
+                      className={`selector-chip ${closedDoorSize === "60x30" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                    >
+                      Standard 60×30 · 14 ft
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClosedDoorSize("72x30");
+                        setClosedDoorLengthFt(16);
+                      }}
+                      className={`selector-chip ${closedDoorSize === "72x30" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
+                    >
+                      Heavy-duty 72×30 / 72×40 · 16 ft
+                    </button>
+                  </div>
+                  <div>
+                    <p className="input-label mb-2">Wire length</p>
+                    <div className="flex flex-wrap gap-2">
+                      {closedDoorLengths.map((lengthFt) => (
+                        <button
+                          key={lengthFt}
+                          type="button"
+                          aria-pressed={closedDoorLengthFt === lengthFt}
+                          onClick={() => setClosedDoorLengthFt(lengthFt)}
+                          className={`selector-chip min-h-11 ${
+                            closedDoorLengthFt === lengthFt
+                              ? "border-[var(--green-accent)] text-[var(--green-accent)] bg-[var(--green-bg)]"
+                              : "border-[var(--border-default)] text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          {lengthFt} ft
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           )}
           <div className="flex flex-wrap gap-3">
@@ -294,21 +342,21 @@ export default function FindMyWireSelector() {
           <CoverImage
             src={
               kind === "horizontal" && horizontalKind === "auto-tie"
-                ? BANDIT_PHOTOS.horizontalAutotie.src
+                ? BANDIT_PHOTOS.standStumpSpool.src
                 : recommendation.sku
                   ? BANDIT_PHOTOS.singleLoopBundle.src
                   : BANDIT_PHOTOS.palletShipping.src
             }
             alt={
               kind === "horizontal" && horizontalKind === "auto-tie"
-                ? BANDIT_PHOTOS.horizontalAutotie.alt
+                ? BANDIT_PHOTOS.standStumpSpool.alt
                 : recommendation.sku
                   ? BANDIT_PHOTOS.singleLoopBundle.alt
                   : BANDIT_PHOTOS.palletShipping.alt
             }
             aspect={
               kind === "horizontal" && horizontalKind === "auto-tie"
-                ? BANDIT_PHOTOS.horizontalAutotie.aspect
+                ? BANDIT_PHOTOS.standStumpSpool.aspect
                 : recommendation.sku
                   ? BANDIT_PHOTOS.singleLoopBundle.aspect
                   : BANDIT_PHOTOS.palletShipping.aspect

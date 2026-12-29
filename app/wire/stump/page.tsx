@@ -38,9 +38,9 @@ export default function StumpWirePage() {
             </p>
           </div>
           <CoverImage
-            src={BANDIT_PHOTOS.horizontalAutotie.src}
-            alt={BANDIT_PHOTOS.horizontalAutotie.alt}
-            aspect={BANDIT_PHOTOS.horizontalAutotie.aspect}
+            src={BANDIT_PHOTOS.standStumpSpool.src}
+            alt={BANDIT_PHOTOS.standStumpSpool.alt}
+            aspect={BANDIT_PHOTOS.standStumpSpool.aspect}
             sizes="(min-width: 1024px) 46vw, 90vw"
             className="rounded-xl"
             priority

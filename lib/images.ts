@@ -62,6 +62,13 @@ export const BANDIT_PHOTOS = {
     height: 864,
     aspect: "4/3" as const,
   },
+  standStumpSpool: {
+    src: "/images/bandit/stand-stump-wire-studio.png",
+    alt: "Black annealed stand, stump, and stem wire spool on a steel carrier against a studio gray backdrop",
+    width: 1152,
+    height: 864,
+    aspect: "4/3" as const,
+  },
 } as const;
 
 /** Authentic product close-ups already in the repo. */

@@ -25,7 +25,7 @@ const CARDS = [
     href: "/wire/stump",
     title: "Stump / Auto-Tie Wire",
     desc: "11 & 12 GA high tensile and 10 & 11 GA black annealed spools for horizontal auto-tie balers.",
-    photo: BANDIT_PHOTOS.horizontalAutotie,
+    photo: BANDIT_PHOTOS.standStumpSpool,
   },
   {
     href: "/wire/box",
