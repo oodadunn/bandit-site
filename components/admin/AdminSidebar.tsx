@@ -16,6 +16,7 @@ import {
   ClipboardList,
   Package,
   Factory,
+  FileSpreadsheet,
   BadgeDollarSign,
   LogOut,
   Menu,
@@ -35,6 +36,7 @@ const NAV_ICONS: Record<string, React.ComponentType<{ size?: number; className?:
   Orders: Package,
   "Purchase Orders": ClipboardList,
   Vendors: Factory,
+  RFQs: FileSpreadsheet,
   Pricing: BadgeDollarSign,
   Accounts: Building2,
   Leads: Users,
@@ -54,10 +56,11 @@ function useIsActive() {
   const currentTab = params.get("tab") ?? "overview";
   return (item: AdminNavItem) => {
     const [itemPath] = item.href.split("?");
-    if (pathname !== itemPath) return false;
-    // If item is a dashboard tab link, match on the tab
-    if (item.matchTab) return currentTab === item.matchTab;
-    return true;
+    if (item.matchTab) {
+      if (pathname !== itemPath) return false;
+      return currentTab === item.matchTab;
+    }
+    return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
   };
 }
 

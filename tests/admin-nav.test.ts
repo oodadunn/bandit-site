@@ -62,7 +62,7 @@ describe("admin ERP navigation", () => {
       })),
       [
         { label: "Overview", items: ["Dashboard"] },
-        { label: "Order-to-Cash", items: ["Orders", "Purchase Orders", "Vendors", "Pricing"] },
+        { label: "Order-to-Cash", items: ["Orders", "Purchase Orders", "Vendors", "RFQs", "Pricing"] },
         { label: "Sales & Customers", items: ["Accounts", "Leads", "Calls", "Site Surveys"] },
         {
           label: "Marketing & Growth",
@@ -78,6 +78,7 @@ describe("admin ERP navigation", () => {
     assert.equal(items.find((item) => item.label === "Orders")?.href, "/admin/orders");
     assert.equal(items.find((item) => item.label === "Purchase Orders")?.href, "/admin/purchase-orders");
     assert.equal(items.find((item) => item.label === "Vendors")?.href, "/admin/vendors");
+    assert.equal(items.find((item) => item.label === "RFQs")?.href, "/admin/rfqs");
     assert.equal(items.find((item) => item.label === "Pricing")?.href, "/admin/pricing");
     assert.equal(items.find((item) => item.label === "Accounts")?.href, "/admin/dashboard?tab=accounts");
     assert.equal(items.find((item) => item.label === "Blog & Images")?.href, "/admin/blog");

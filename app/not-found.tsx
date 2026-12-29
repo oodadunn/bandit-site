@@ -1,7 +1,20 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Phone, Home, Wrench } from "lucide-react";
+import { FV_WIRE_BRAND, isFvWireHost, requestHostFromHeaders } from "@/lib/fvwire-host";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const host = requestHostFromHeaders(await headers());
+  if (isFvWireHost(host)) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+        <h1 className="text-2xl font-semibold text-slate-900">Private Quote Portal</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">Please use the quote link emailed to you.</p>
+        <p className="mt-6 text-sm font-medium text-slate-500">{FV_WIRE_BRAND.domain}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0A0A0A] flex items-center justify-center px-4">
       <div className="text-center max-w-xl">
