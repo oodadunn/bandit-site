@@ -34,16 +34,16 @@ function BanditIcon({
   );
 }
 
-/** Upright downstroke baler: chamber, top hydraulic cylinder, platen, and downward compression cue. */
+/** Upright downstroke baler: tall top cylinder, vertical piston, open chamber, and a bale under the platen. */
 export function VerticalBalerIcon(props: BanditIconProps) {
   return (
     <BanditIcon {...props}>
-      <rect x="9.25" y="1.75" width="5.5" height="5.25" />
-      <path d="M12 7v2.75" />
-      <rect x="5.25" y="9.5" width="13.5" height="12.25" />
-      <path d="M7 13h10" />
-      <path d="M9.75 15.25 12 17.75 14.25 15.25" />
-      <path d="M5.25 18.75h13.5" />
+      <rect x="8.75" y="1.5" width="6.5" height="6.25" />
+      <path d="M12 7.75v3.25" />
+      <path d="M5 9.25h14v13.25H5z" />
+      <path d="M12 11.25v4.25" />
+      <path d="M9.75 13.75 12 16.25 14.25 13.75" />
+      <rect x="7.25" y="17.75" width="9.5" height="3.5" />
     </BanditIcon>
   );
 }
@@ -101,18 +101,20 @@ export function BoxWireIcon(props: BanditIconProps) {
   );
 }
 
-/** Upright wire coil wound on a carrier/stump stand with a base. */
+/** Heavy industrial wire spool: wide flanges, stacked coil wraps, and a strand unwinding to the right. */
 export function StumpWireIcon(props: BanditIconProps) {
   return (
     <BanditIcon {...props}>
-      <ellipse cx="12" cy="6.25" rx="5.75" ry="2.15" />
-      <path d="M6.25 6.25v8.5" />
-      <path d="M17.75 6.25v8.5" />
-      <ellipse cx="12" cy="14.75" rx="5.75" ry="2.15" />
-      <path d="M7.5 8.6h9M7.5 10.75h9M7.5 12.9h9" />
-      <path d="M10.75 16.9h2.5v2.35h-2.5z" />
-      <path d="M7.25 19.25h9.5" />
-      <path d="M5.5 21.35h13" />
+      <path d="M4.25 4.75h12.5" />
+      <path d="M4.25 6.5h12.5" />
+      <path d="M6 6.5v11" />
+      <path d="M15 6.5v11" />
+      <path d="M6 9.25h9" />
+      <path d="M6 12h9" />
+      <path d="M6 14.75h9" />
+      <path d="M4.25 17.5h12.5" />
+      <path d="M4.25 19.25h12.5" />
+      <path d="M15 12h6.25" />
     </BanditIcon>
   );
 }

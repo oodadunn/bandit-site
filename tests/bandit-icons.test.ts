@@ -60,6 +60,18 @@ describe("industrial SVG icon set", () => {
     assert.doesNotMatch(titled, /aria-hidden="true"/);
   });
 
+  it("keeps the vertical baler and spool silhouettes readable at small sizes", () => {
+    const vertical = renderToStaticMarkup(createElement(VerticalBalerIcon, { size: 20 }));
+    const spool = renderToStaticMarkup(createElement(StumpWireIcon, { size: 20 }));
+    assert.match(vertical, /width="20"/);
+    assert.match(vertical, /y="1.5"/);
+    assert.match(vertical, /height="6.25"/);
+    assert.match(spool, /width="20"/);
+    assert.match(spool, /M15 12h6.25/);
+    assert.match(spool, /M4.25 4.75h12.5/);
+    assert.match(spool, /M4.25 19.25h12.5/);
+  });
+
   it("maps wire formats to the matching format icon", () => {
     const loop = renderToStaticMarkup(createElement(WireFormatIcon, { format: "single-loop" }));
     const box = renderToStaticMarkup(createElement(WireFormatIcon, { format: "box" }));
