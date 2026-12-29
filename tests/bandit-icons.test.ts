@@ -106,8 +106,8 @@ describe("proportional gauge line-weight scaling", () => {
     assert.match(fourteen, /14 GA/);
     assert.match(twelve, /data-gauge-stroke="3"/);
     assert.match(fourteen, /data-gauge-stroke="1.5"/);
-    assert.match(twelve, /height:8px/);
-    assert.match(fourteen, /height:4px/);
+    assert.match(twelve, /height:4px/);
+    assert.match(fourteen, /height:2px/);
     assert.match(twelve, /lower gauge is thicker wire/);
     assert.equal(formatGaugeMark(12.5), "12.5 GA");
     assert.equal(parsePrimaryGauge("14 ga for standard OCC"), 14);

@@ -71,19 +71,19 @@ export function gaugeStrokeWidth(gauge: number | string): number {
 }
 
 /**
- * Integer CSS pixel heights so 1× screens keep neighboring gauges distinct.
- * Logical stroke widths stay on the spec scale (15 ga = 1, 11 ga = 4).
+ * CSS pixel heights for the gauge bar. Whole gauges stay distinct on 1× screens
+ * while remaining close to the spec scale (15 ga thin, 11 ga thicker).
  */
 export const GAUGE_BAR_DISPLAY_PX: Record<string, number> = {
-  "10": 12,
-  "11": 10,
-  "12": 8,
-  "12.5": 7,
-  "13": 6,
-  "13.5": 5,
-  "14": 4,
-  "14.5": 3,
-  "15": 2,
+  "10": 6,
+  "11": 5,
+  "12": 4,
+  "12.5": 3.5,
+  "13": 3,
+  "13.5": 2.5,
+  "14": 2,
+  "14.5": 1.5,
+  "15": 1,
 };
 
 export function gaugeBarDisplayPx(gauge: number | string): number {
