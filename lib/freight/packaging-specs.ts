@@ -29,7 +29,7 @@ export type WirePackagingSpec = {
   updated_at: string | null;
 };
 
-export const STRAIGHT_BUNDLE_SKUS = ["715GV500", "815GV500", "915GV500", "1015GV500"] as const;
+export const STRAIGHT_BUNDLE_SKUS = ["BW-SL-15GV-7F-500", "BW-SL-15GV-8F-500", "BW-SL-15GV-9F-500", "BW-SL-15GV-10F-500"] as const;
 
 const SEED_NOTES: Record<PackagingFamily, string> = {
   single_loop_coiled_pallet:
@@ -37,7 +37,7 @@ const SEED_NOTES: Record<PackagingFamily, string> = {
   single_loop_partial:
     "Partial single-loop bundle orders below a full gaylord. Pallet dimensions, tare, freight class, and NMFC are unverified.",
   single_loop_straight:
-    "15 ga 500-count straight-bundle SKUs 715GV500, 815GV500, 915GV500, and 1015GV500. Own product family; mill pack specs are unverified.",
+    "15 ga 500-count straight-bundle SKUs BW-SL-15GV-7F-500, BW-SL-15GV-8F-500, BW-SL-15GV-9F-500, and BW-SL-15GV-10F-500. Own product family; mill pack specs are unverified.",
   double_loop_coiled_pallet:
     "Double-loop bale ties ship coiled on standard pallets. Catalog does not currently stock double-loop; mill pack specs are unverified.",
   box_wire_pallet:

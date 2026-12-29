@@ -51,7 +51,7 @@ describe("cascading wire selection", () => {
   it("snaps an unavailable length to 14 ft when the gauge changes", () => {
     const next = applyGaugeChange({ gauge: 11, lengthFt: 22, tiesPerBundle: 62 }, 15);
     assert.deepEqual(next, { gauge: 15, lengthFt: 14, tiesPerBundle: 250 });
-    assert.equal(findSkuForSelection(next)?.sku, "1415GV250");
+    assert.equal(findSkuForSelection(next)?.sku, "BW-SL-15GV-14F-250");
   });
 
   it("snaps to the closest available length when 14 ft is missing", () => {
@@ -64,16 +64,16 @@ describe("cascading wire selection", () => {
     assert.deepEqual(bundleCountsFor(12, 14), [125]);
     const kept = applyGaugeChange({ gauge: 14, lengthFt: 14, tiesPerBundle: 250 }, 13);
     assert.equal(kept.tiesPerBundle, 250);
-    assert.equal(findSkuForSelection(kept)?.sku, "1413GV250");
+    assert.equal(findSkuForSelection(kept)?.sku, "BW-SL-13GV-14F-250");
     const fallback = applyGaugeChange({ gauge: 14, lengthFt: 14, tiesPerBundle: 25 }, 12);
     assert.equal(fallback.tiesPerBundle, 125);
-    assert.equal(findSkuForSelection(fallback)?.sku, "1412GV125");
+    assert.equal(findSkuForSelection(fallback)?.sku, "BW-SL-12GV-14F-125");
   });
 });
 
 describe("wire selector query preselection", () => {
   it("honors an exact SKU from deep links", () => {
-    assert.deepEqual(resolveInitialSelection({ sku: "1413GV125" }), {
+    assert.deepEqual(resolveInitialSelection({ sku: "BW-SL-13GV-14F-125" }), {
       gauge: 13,
       lengthFt: 14,
       tiesPerBundle: 125,
@@ -82,18 +82,18 @@ describe("wire selector query preselection", () => {
 
   it("resolves gauge and length query params to a valid SKU", () => {
     const selection = resolveInitialSelection({ gauge: 13, lengthFt: 14 });
-    assert.equal(findSkuForSelection(selection)?.sku, "1413GV125");
+    assert.equal(findSkuForSelection(selection)?.sku, "BW-SL-13GV-14F-125");
   });
 
   it("defaults to the standard 14 ga · 14 ft bundle", () => {
-    assert.equal(findSkuForSelection(resolveInitialSelection())?.sku, "1414GV125");
+    assert.equal(findSkuForSelection(resolveInitialSelection())?.sku, "BW-SL-14GV-14F-125");
   });
 });
 
 describe("SKU search fallback", () => {
   it("returns a compact match list for a known SKU", () => {
-    const results = searchWireSkus("1413GV125", 5);
-    assert.equal(results[0]?.sku, "1413GV125");
+    const results = searchWireSkus("BW-SL-13GV-14F-125", 5);
+    assert.equal(results[0]?.sku, "BW-SL-13GV-14F-125");
     assert.ok(results.length <= 5);
   });
 

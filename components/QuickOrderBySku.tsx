@@ -9,7 +9,7 @@ import { horizontalRetailQuote } from "@/lib/horizontal-retail";
 import { clampQuoteQuantity, getQuoteProduct } from "@/lib/quote-products";
 
 export default function QuickOrderBySku() {
-  const [text, setText] = useState("1414GV250, 5");
+  const [text, setText] = useState("BW-SL-14GV-14F-250, 5");
   const [message, setMessage] = useState("");
 
   const preview = useMemo(() => {
@@ -78,7 +78,7 @@ export default function QuickOrderBySku() {
   function apply() {
     const lines = preview.map((line) => ({ sku: line.sku, quantity: line.quantity }));
     if (!lines.length) {
-      setMessage("No matching SKUs found. Use one SKU and quantity per line, for example 1414GV250, 5 or BOX-11-BA-100, 1.");
+      setMessage("No matching SKUs found. Use one SKU and quantity per line, for example BW-SL-14GV-14F-250, 5 or BW-BX-11BA-100, 1.");
       return;
     }
     sessionStorage.setItem("bandit-wire-quick-order", JSON.stringify(lines));

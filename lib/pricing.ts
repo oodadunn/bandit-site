@@ -9,6 +9,7 @@
  */
 import { horizontalRetailQuote } from "@/lib/horizontal-retail";
 import { getBoxWire, getStumpSpool, getWireSku, type WireSku } from "@/lib/wire-catalog";
+import { lookupSkuRecord } from "@/lib/bandit-sku";
 
 export const MIN_BUNDLES_PER_SKU = 5;
 export const MAX_BUNDLES_PER_SKU = 999;
@@ -140,7 +141,7 @@ export function ratePerLbForTier(tier: BundleTier): number {
 
 function skuUnitCents(product: WireSku, tier: BundleTier): number {
   const snapshot = getActiveRetailSnapshot();
-  const override = snapshot.skuOverrides[product.sku];
+  const override = lookupSkuRecord(snapshot.skuOverrides, product.sku);
   if (tier === "full_pallet") {
     if (override?.fullPalletUnitCents != null) return override.fullPalletUnitCents;
     return unitAmountCentsForWeight(product.weightLb, snapshot.fullPalletRetailPerLb);

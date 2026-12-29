@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FieldError, FormErrorSummary } from "@/components/FormValidation";
 import { fieldControlClass, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 import { formatUsdFromCents } from "@/lib/pricing";
+import { vendorFacingSkuLabel } from "@/lib/bandit-sku";
 import {
   clearVendorPortalSession,
   readVendorPortalSession,
@@ -250,7 +251,7 @@ export default function VendorPortalClient() {
                     <ul className="text-sm">
                       {order.line_items.map((item) => (
                         <li key={`${order.id}-${item.sku}`}>
-                          {item.quantity} × {item.description} ({item.sku}) · {formatUsdFromCents(item.line_total_cents)}
+                          {item.quantity} × {item.description} ({vendorFacingSkuLabel(item.sku)}) · {formatUsdFromCents(item.line_total_cents)}
                         </li>
                       ))}
                     </ul>

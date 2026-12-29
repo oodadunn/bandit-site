@@ -8,6 +8,7 @@ import { distinctVendorDeliveryNotes } from "@/lib/order-to-cash-emails";
 import { formatUsdFromCents } from "@/lib/pricing";
 import { listVendors } from "@/lib/purchase-orders";
 import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { vendorFacingSkuLabel } from "@/lib/bandit-sku";
 import {
   getVendorRfqByResponseToken,
   listVendorRfqs,
@@ -112,7 +113,7 @@ export function publicVendorRfqItem(item: WireOrderItemRecord): VendorRfqPublicI
   const gauge = rawGauge ? (/\bga\b/i.test(rawGauge) ? rawGauge : `${rawGauge} ga`) : null;
   const length = item.length_ft != null ? `${item.length_ft} ft` : tie ? tie.lengthLabel : null;
   return {
-    sku: item.product_id,
+    sku: vendorFacingSkuLabel(item.product_id),
     name: item.product_name,
     gauge,
     length,

@@ -51,7 +51,7 @@ export const OEM_48X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "13–14 ft × 14 ga (standard OCC) or 13 ga (heavy OCC / mixed) galvanized single-loop bale ties, 4 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125", "1313GV125", "1314GV250"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125", "BW-SL-13GV-13F-125", "BW-SL-14GV-13F-250"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC or mixed loads",
     finderLength: "13–14 ft single-loop",
     finderTies: "4 ties per bale, one direction only",
@@ -67,7 +67,7 @@ export const OEM_48X30: OemVerticalRow[] = [
     horsepower: "15 hp",
     recommendedWire:
       "13–14 ft × 14 ga or 13 ga galvanized single-loop bale ties, 4 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125", "1313GV125", "1314GV250"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125", "BW-SL-13GV-13F-125", "BW-SL-14GV-13F-250"],
     finderGauge: "14 ga or 13 ga",
     finderLength: "13–14 ft single-loop",
     finderTies: "4 ties per bale, one direction only",
@@ -83,7 +83,7 @@ export const OEM_48X30: OemVerticalRow[] = [
     horsepower: "20 hp (high-density)",
     recommendedWire:
       "13–14 ft × 13 ga or 12 ga (high-density / plastics) galvanized single-loop bale ties, 4–5 single-direction ties",
-    orderSkus: ["1413GV125", "1412GV125", "1313GV125", "1312GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-12GV-14F-125", "BW-SL-13GV-13F-125", "BW-SL-12GV-13F-125"],
     finderGauge: "13 ga, or 12 ga for high-density loads and plastics",
     finderLength: "13–14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -102,7 +102,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 14 ga galvanized single-loop bale ties per Marathon literature; 13 ga for heavy OCC. Ties wrap in one direction only.",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC",
     finderLength: "14 ft single-loop",
     finderTies: "5–6 ties per bale, one direction only",
@@ -118,7 +118,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 14 ga (standard OCC) or 13 ga (heavy OCC) galvanized single-loop bale ties, 4–5 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC",
     finderLength: "14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -134,7 +134,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "15 hp",
     recommendedWire:
       "14 ft × 14 ga or 13 ga galvanized single-loop bale ties, 4–5 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga or 13 ga",
     finderLength: "14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -150,7 +150,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "20 hp (high-density)",
     recommendedWire:
       "14 ft × 13 ga or 12 ga galvanized single-loop bale ties, 5 single-direction ties",
-    orderSkus: ["1413GV125", "1412GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-12GV-14F-125"],
     finderGauge: "13 ga or 12 ga",
     finderLength: "14 ft single-loop",
     finderTies: "5 ties per bale, one direction only",
@@ -166,7 +166,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "20 hp (ultra high-density)",
     recommendedWire:
       "14 ft × 12 ga or 13 ga galvanized single-loop bale ties, 5 single-direction ties. High ram force suits dense OCC, HDPE, shrink film, or non-ferrous.",
-    orderSkus: ["1412GV125", "1413GV125"],
+    orderSkus: ["BW-SL-12GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "12 ga or 13 ga for dense OCC, HDPE, shrink film, or non-ferrous",
     finderLength: "14 ft single-loop",
     finderTies: "5 ties per bale, one direction only",
@@ -181,7 +181,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 14 ga (standard OCC) or 13 ga (heavy OCC) galvanized single-loop bale ties, 4–5 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC",
     finderLength: "14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -198,7 +198,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 13 ga galvanized single-loop bale ties (14 ga for lighter OCC), 4–5 single-direction ties",
-    orderSkus: ["1413GV125", "1414GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-14GV-14F-125"],
     finderGauge: "13 ga for heavy OCC; 14 ga for lighter OCC",
     finderLength: "14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -215,7 +215,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "20 hp",
     recommendedWire:
       "14 ft × 13 ga or 12 ga galvanized single-loop bale ties for heavy OCC, plastics, or foam, 4–5 single-direction ties",
-    orderSkus: ["1413GV125", "1412GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-12GV-14F-125"],
     finderGauge: "13 ga or 12 ga for heavy OCC, plastics, or foam",
     finderLength: "14 ft single-loop",
     finderTies: "4–5 ties per bale, one direction only",
@@ -232,7 +232,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 14 ga (standard OCC) or 13 ga (heavy OCC) galvanized single-loop bale ties, 5 single-direction ties",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC",
     finderLength: "14 ft single-loop",
     finderTies: "5 ties per bale, one direction only",
@@ -249,7 +249,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 13 ga or 12 ga galvanized single-loop bale ties for heavy OCC, plastics, or foam, 5 single-direction ties",
-    orderSkus: ["1413GV125", "1412GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-12GV-14F-125"],
     finderGauge: "13 ga or 12 ga for heavy OCC, plastics, or foam",
     finderLength: "14 ft single-loop",
     finderTies: "5 ties per bale, one direction only",
@@ -264,7 +264,7 @@ export const OEM_60X30: OemVerticalRow[] = [
     tieSlots: "4 slots; OCC typically uses 3 ties, plastics 4",
     recommendedWire:
       "14 ft × 14 ga galvanized single-loop bale ties for standard OCC; 12 ga × 14 ft for plastics. Cram-A-Lot operator manuals list 14 ga × 14 ft ties for standard VB series. Ties wrap in one direction only.",
-    orderSkus: ["1414GV125", "1412GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-12GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 12 ga for plastics",
     finderLength: "14 ft single-loop",
     finderTies: "3 ties for OCC or 4 ties for plastics, one direction only",
@@ -285,7 +285,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 14 ga galvanized single-loop bale ties per Marathon literature; 13 ga for heavy OCC. Ties wrap in one direction only.",
-    orderSkus: ["1414GV125", "1413GV125"],
+    orderSkus: ["BW-SL-14GV-14F-125", "BW-SL-13GV-14F-125"],
     finderGauge: "14 ga for standard OCC; 13 ga for heavy OCC",
     finderLength: "14 ft single-loop",
     finderTies: "5–6 ties per bale, one direction only",
@@ -301,7 +301,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     horsepower: "15 hp",
     recommendedWire:
       "14 ft × 13 ga or 14 ga galvanized single-loop bale ties, 5–6 single-direction ties",
-    orderSkus: ["1413GV125", "1414GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-14GV-14F-125"],
     finderGauge: "13 ga or 14 ga",
     finderLength: "14 ft single-loop",
     finderTies: "5–6 ties per bale, one direction only",
@@ -317,7 +317,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     horsepower: "20 hp",
     recommendedWire:
       "15–16 ft × 13 ga or 12 ga galvanized single-loop bale ties, 5–6 single-direction ties. The 42 in chamber raises bale circumference to about 180 in (15 ft) before twist allowance, so 14 ft wire is too short.",
-    orderSkus: ["1613GV125", "1513GV125", "1612GV125", "1512GV125"],
+    orderSkus: ["BW-SL-13GV-16F-125", "BW-SL-13GV-15F-125", "BW-SL-12GV-16F-125", "BW-SL-12GV-15F-125"],
     finderGauge: "13 ga, or 12 ga for extra-dense loads",
     finderLength: "15–16 ft single-loop",
     finderTies: "5–6 ties per bale, one direction only",
@@ -333,7 +333,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     horsepower: "10 hp",
     recommendedWire:
       "14 ft × 13 ga or 14 ga galvanized single-loop bale ties. BACE lists 7 tie slots on V73HD; wrap every strand in one direction only.",
-    orderSkus: ["1413GV125", "1414GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-14GV-14F-125"],
     finderGauge: "13 ga for heavy OCC; 14 ga for standard OCC",
     finderLength: "14 ft single-loop",
     finderTies: "Use the V73HD tie slots, one direction only",
@@ -348,7 +348,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     tieSlots: "5 slots; OCC typically uses 4 ties, plastics 5",
     recommendedWire:
       "14 ft × 13 ga or 14 ga galvanized single-loop bale ties; 12 ga for plastics. Standard VB-72 chambers use 14 ft ties. Ties wrap in one direction only.",
-    orderSkus: ["1413GV125", "1414GV125", "1412GV125"],
+    orderSkus: ["BW-SL-13GV-14F-125", "BW-SL-14GV-14F-125", "BW-SL-12GV-14F-125"],
     finderGauge: "13 ga or 14 ga for OCC; 12 ga for plastics",
     finderLength: "14 ft single-loop",
     finderTies: "4 ties for OCC or 5 ties for plastics, one direction only",
@@ -366,7 +366,7 @@ export const OEM_72X30: OemVerticalRow[] = [
     horsepower: "15 hp",
     recommendedWire:
       "Deep-chamber VB ties are longer than 14 ft. Cram-A-Lot parts literature lists 12 ga × 18 ft ties for VB deep-chamber balers. Confirm length on the current bundle; 14 ft wire is too short for a 42 in chamber. Ties wrap in one direction only.",
-    orderSkus: ["1812GV125"],
+    orderSkus: ["BW-SL-12GV-18F-125"],
     finderGauge: "12 ga typical for deep-chamber VB literature; confirm the current bundle",
     finderLength: "18 ft single-loop per Cram-A-Lot deep-chamber parts list",
     finderTies: "Use the chamber tie slots, one direction only",

@@ -4,6 +4,7 @@
  */
 import { looksLikeRawMime, parseInboundMime } from "./inbound-mime";
 import { WIRE_CATALOG } from "./wire-catalog";
+import { resolveBanditSku } from "./bandit-sku";
 import { parseGenericPriceSheet } from "./vendor-price-sheet";
 import { parseCsv as parseCsvShared } from "./csv-parse";
 import { parseEffectiveDate as parseEffectiveDateShared } from "./vendor-price-dates";
@@ -37,6 +38,10 @@ export type ParsedVendorUnit = {
 };
 
 const SKU_SET = new Set(WIRE_CATALOG.map((p) => p.sku.toUpperCase()));
+
+function catalogSkuKey(raw: string): string {
+  return resolveBanditSku(raw) ?? raw.trim().toUpperCase();
+}
 
 function emptyParsed(): ParsedVendorRates {
   return {
@@ -156,7 +161,8 @@ export function parseCsv(text: string): string[][] {
 }
 
 function looksLikeSku(value: string): boolean {
-  return /^[0-9]{3,5}[A-Z]{2}[0-9]{2,4}$/i.test(value.trim());
+  const trimmed = value.trim();
+  return /^[0-9]{3,5}[A-Z]{2}[0-9]{2,4}$/i.test(trimmed) || /^BW-[A-Z]{2}-[A-Z0-9-]+$/i.test(trimmed);
 }
 
 function isHeaderRow(row: string[]): boolean {
@@ -204,7 +210,7 @@ function applyAmericanBalingRates(parsed: ParsedVendorRates, rows: string[][]): 
 
 function fillComputedBundlePrices(parsed: ParsedVendorRates): void {
   for (const [sku, row] of Object.entries(parsed.skuOverrides)) {
-    const catalog = WIRE_CATALOG.find((p) => p.sku === sku);
+    const catalog = WIRE_CATALOG.find((p) => p.sku === catalogSkuKey(sku));
     const weight = row.weightLb ?? catalog?.weightLb;
     if (weight == null) continue;
     if (row.underPalletPriceUsd == null && parsed.underPalletPerLb != null) {
@@ -234,7 +240,7 @@ export function parseVendorTable(rows: string[][]): ParsedVendorRates {
     for (const row of rows) {
       const sku = row.find((c) => looksLikeSku(c));
       if (sku) {
-        parsed.skuOverrides[sku.toUpperCase()] = {};
+        parsed.skuOverrides[catalogSkuKey(sku)] = {};
       }
     }
     fillComputedBundlePrices(parsed);
@@ -275,7 +281,7 @@ export function parseVendorTable(rows: string[][]): ParsedVendorRates {
     if (under != null) override.underPalletPriceUsd = under;
     if (gaylord != null) override.bundlesPerGaylord = gaylord;
     else if (/straight\s*bundle/i.test(gaylordRaw || "")) override.bundlesPerGaylord = null;
-    parsed.skuOverrides[sku] = override;
+    parsed.skuOverrides[catalogSkuKey(sku)] = override;
   }
 
   if (parsed.fullPalletPerLb == null || parsed.underPalletPerLb == null) {
@@ -292,7 +298,7 @@ function inferRatesFromSkuRows(overrides: Record<string, SkuCostOverride>): { fu
   const fullRates: number[] = [];
   const underRates: number[] = [];
   for (const [sku, row] of Object.entries(overrides)) {
-    const catalog = WIRE_CATALOG.find((p) => p.sku === sku);
+    const catalog = WIRE_CATALOG.find((p) => p.sku === catalogSkuKey(sku));
     const weight = row.weightLb ?? catalog?.weightLb;
     if (!weight) continue;
     if (row.fullPalletPriceUsd != null) fullRates.push(row.fullPalletPriceUsd / weight);
@@ -338,7 +344,7 @@ function applyGenericFallback(parsed: ParsedVendorRates, input: { filename?: str
     // Only copy explicit catalog SKUs (ABP part numbers). Suggested matches stay review-only.
     if (generic.layout === "abp") {
       for (const row of generic.rows) {
-        const sku = row.catalogSku;
+        const sku = row.catalogSku ? catalogSkuKey(row.catalogSku) : null;
         if (!sku) continue;
         parsed.skuOverrides[sku] = {
           ...(row.weightLb != null ? { weightLb: row.weightLb } : {}),
@@ -554,7 +560,7 @@ export function skuMatchSummary(parsed: ParsedVendorRates): {
   const catalogSkus = WIRE_CATALOG.map((p) => p.sku);
   const overrideSkus = Object.keys(parsed.skuOverrides);
   const unmatchedCatalog = catalogSkus.filter((sku) => !parsed.skuOverrides[sku]);
-  const unknownSkus = overrideSkus.filter((sku) => !SKU_SET.has(sku.toUpperCase()));
+  const unknownSkus = overrideSkus.filter((sku) => !SKU_SET.has(catalogSkuKey(sku)));
   return {
     matched: catalogSkus.length - unmatchedCatalog.length,
     catalog: catalogSkus.length,

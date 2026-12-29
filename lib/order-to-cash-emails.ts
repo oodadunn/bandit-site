@@ -26,6 +26,7 @@ import {
   customerFacingTextLeaks,
   type WireOpsOrder,
 } from "@/lib/order-to-cash";
+import { vendorFacingSkuLabel } from "@/lib/bandit-sku";
 
 function shipTo(order: WireOpsOrder): string {
   return [order.delivery_address, order.delivery_city, order.delivery_state, order.delivery_zip]
@@ -184,7 +185,7 @@ export function buildVendorFreightRequestDraft(
         {
           title: "Wire",
           rows: order.items.map((item) => ({
-            label: item.product_id,
+            label: vendorFacingSkuLabel(item.product_id),
             value: `${item.quantity} × ${item.product_name}${item.package_label ? ` · ${item.package_label}` : ""}`,
           })),
         },

@@ -15,7 +15,7 @@ const FIND_MY_WIRE = readFileSync(new URL("../components/FindMyWireSelector.tsx"
 
 describe("retail unit rates", () => {
   it("derives per-pound and per-tie prices from the live bundle price", () => {
-    const product = getWireSku("1413GV125");
+    const product = getWireSku("BW-SL-13GV-14F-125");
     assert.ok(product);
     const quote = retailQuoteForSku(product!, 1);
     const under = formatBundleUnitRates(quote.underPalletUnitCents, product!.weightLb, product!.tiesPerBundle);

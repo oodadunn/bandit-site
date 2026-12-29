@@ -12,6 +12,7 @@ import { parseVendorEmailUnits, parseVendorSubmission, parseVendorText } from ".
 import { resetVendorPricingStoreForTests, listSubmissions } from "../lib/vendor-pricing-store";
 import { invalidatePublishedRetailCache } from "../lib/published-retail";
 import { WIRE_CATALOG } from "../lib/wire-catalog";
+import { getVendorSku } from "../lib/bandit-sku";
 import { writeSimpleXlsx } from "../lib/xlsx-lite";
 import { parseInboundMime as parseWorkerMime } from "../workers/pricing-email-router/src/index";
 
@@ -59,7 +60,7 @@ function americanBalingSheet(input: {
       rows.push(["PART NUMBER", "GENERIC", "TYPE", "DESCRIPTION", "WEIGHT", "PRICE PER BUNDLE", "BUNDLES PER GAYLORD"]);
     }
     rows.push([
-      product.sku,
+      getVendorSku(product.sku, "american-baling") ?? product.sku,
       `${product.gaugeLabel}ga`,
       "GV",
       product.lengthLabel,
@@ -150,9 +151,9 @@ describe("American Baling workbook parsing", () => {
     assert.equal(parsed.stumpPerSpool, null);
     assert.equal(parsed.effectiveDate, "2026-12-07");
     assert.equal(Object.keys(parsed.skuOverrides).length, 118);
-    assert.equal(parsed.skuOverrides["1414GV250"]?.underPalletPriceUsd, Number((62 * 1.42).toFixed(3)));
-    assert.equal(parsed.skuOverrides["1414GV250"]?.fullPalletPriceUsd, Number((62 * 1.32).toFixed(3)));
-    assert.equal(parsed.skuOverrides["715GV500"]?.bundlesPerGaylord, null);
+    assert.equal(parsed.skuOverrides["BW-SL-14GV-14F-250"]?.underPalletPriceUsd, Number((62 * 1.42).toFixed(3)));
+    assert.equal(parsed.skuOverrides["BW-SL-14GV-14F-250"]?.fullPalletPriceUsd, Number((62 * 1.32).toFixed(3)));
+    assert.equal(parsed.skuOverrides["BW-SL-15GV-7F-500"]?.bundlesPerGaylord, null);
   });
 
   it("parses the Jan 4 sheet at $1.34 / $1.44 / $104.50 with 118 of 118 SKUs", () => {

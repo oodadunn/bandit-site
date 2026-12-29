@@ -64,7 +64,7 @@ describe("embedded Bandit PDF logo", () => {
       assert.equal(image.height, 716);
 
       const created = await createPurchaseOrder({
-        items: [{ sku: "1414GV250", quantity: 10 }],
+        items: [{ sku: "BW-SL-14GV-14F-250", quantity: 10 }],
         ship_to: { city: "Tulsa", state: "OK", postal_code: "74103" },
       });
       const poPdf = Buffer.from(await generatePurchaseOrderPdf(created.order)).toString("latin1");
@@ -80,7 +80,7 @@ describe("embedded Bandit PDF logo", () => {
         delivery_city: "Tulsa",
         delivery_state: "OK",
         delivery_zip: "74103",
-        items: [{ product_id: "1414GV250", product_name: "Single-loop bale ties", quantity: 10 }],
+        items: [{ product_id: "BW-SL-14GV-14F-250", product_name: "Single-loop bale ties", quantity: 10 }],
       });
       await recordVendorQuote(quoted.id, { vendor_delivered_cost_cents: 75000, target_margin_pct: 25 });
       const identified = await ensureSalesOrderIdentity(

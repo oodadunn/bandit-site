@@ -3,6 +3,7 @@
  * Never returns vendor cost, vendor identity, or margin.
  */
 import { applyRetailSnapshot, getFallbackRetailSnapshot, type PublishedRetailSnapshot, type SkuRetailOverride } from "@/lib/pricing";
+import { resolveBanditSku } from "@/lib/bandit-sku";
 import { getActivePublishedRetail } from "@/lib/vendor-pricing-store";
 import { todayInChicago } from "@/lib/chicago-date";
 
@@ -26,7 +27,7 @@ function snapshotFromRow(row: {
   for (const [sku, value] of Object.entries(row.sku_retail_overrides || {})) {
     if (!value || typeof value !== "object") continue;
     const rec = value as Record<string, unknown>;
-    skuOverrides[sku] = {
+    skuOverrides[resolveBanditSku(sku) ?? sku] = {
       underPalletUnitCents: rec.underPalletUnitCents != null ? Number(rec.underPalletUnitCents) : undefined,
       fullPalletUnitCents: rec.fullPalletUnitCents != null ? Number(rec.fullPalletUnitCents) : undefined,
     };

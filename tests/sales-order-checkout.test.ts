@@ -32,7 +32,7 @@ async function seedQuotedOrder() {
     delivery_city: "Tulsa",
     delivery_state: "OK",
     delivery_zip: "74103",
-    items: [{ product_id: "1414GV250", product_name: "Single-loop bale ties", quantity: 10 }],
+    items: [{ product_id: "BW-SL-14GV-14F-250", product_name: "Single-loop bale ties", quantity: 10 }],
   });
   await recordVendorQuote(order.id, { vendor_delivered_cost_cents: 75000, target_margin_pct: 25 });
   return ensureSalesOrderIdentity((await upsertOpsFromQuote({

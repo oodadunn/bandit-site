@@ -32,7 +32,7 @@ describe("homepage wire burn math", () => {
     const result = calculateWireBurn(DEFAULT_WIRE_BURN_INPUT);
     assert.equal(result.kind, "single-loop");
     if (result.kind !== "single-loop") return;
-    assert.equal(result.product.sku, "1414GV125");
+    assert.equal(result.product.sku, "BW-SL-14GV-14F-125");
     assert.equal(result.product.gauge, 14);
     assert.equal(result.product.lengthFt, 14);
     assert.equal(result.product.tiesPerBundle, 125);
@@ -40,7 +40,7 @@ describe("homepage wire burn math", () => {
     assert.equal(result.tiesPerMonth, 25 * 5 * 4.33);
     assert.equal(result.bundlesPerMonth, Math.ceil((25 * 5 * 4.33) / 125));
     assert.equal(result.orderBundles, Math.max(MIN_BUNDLES_PER_SKU, result.bundlesPerMonth));
-    assert.match(result.quoteHref, /\/quote\?sku=1414GV125&qty=/);
+    assert.match(result.quoteHref, /\/quote\?sku=BW-SL-14GV-14F-125&qty=/);
   });
 
   it("recommends catalog SKUs for compact, 48×30, 72×30, and material toggles", () => {
@@ -50,7 +50,7 @@ describe("homepage wire burn math", () => {
     });
     assert.equal(compact.kind, "single-loop");
     if (compact.kind === "single-loop") {
-      assert.equal(compact.product.sku, "1014GV250");
+      assert.equal(compact.product.sku, "BW-SL-14GV-10F-250");
       assert.equal(compact.product.tiesPerBundle, 250);
       assert.equal(compact.strandsPerBale, 3);
       assert.equal(compact.bundlesPerMonth, Math.ceil(compact.tiesPerMonth / 250));
@@ -59,25 +59,25 @@ describe("homepage wire burn math", () => {
     const mid = calculateWireBurn({ ...DEFAULT_WIRE_BURN_INPUT, verticalClass: "48x30" });
     assert.equal(mid.kind, "single-loop");
     if (mid.kind === "single-loop") {
-      assert.equal(mid.product.sku, "1414GV125");
+      assert.equal(mid.product.sku, "BW-SL-14GV-14F-125");
       assert.equal(mid.strandsPerBale, 4);
     }
 
     const wide = calculateWireBurn({ ...DEFAULT_WIRE_BURN_INPUT, verticalClass: "72x30" });
     assert.equal(wide.kind, "single-loop");
     if (wide.kind === "single-loop") {
-      assert.equal(wide.product.sku, "1413GV125");
+      assert.equal(wide.product.sku, "BW-SL-13GV-14F-125");
       assert.equal(wide.strandsPerBale, 6);
       assert.match(wide.strandLabel, /5–6/);
     }
 
     const plastic = calculateWireBurn({ ...DEFAULT_WIRE_BURN_INPUT, material: "plastic" });
     assert.equal(plastic.kind, "single-loop");
-    if (plastic.kind === "single-loop") assert.equal(plastic.product.sku, "1412GV125");
+    if (plastic.kind === "single-loop") assert.equal(plastic.product.sku, "BW-SL-12GV-14F-125");
 
     const heavy = calculateWireBurn({ ...DEFAULT_WIRE_BURN_INPUT, material: "heavy" });
     assert.equal(heavy.kind, "single-loop");
-    if (heavy.kind === "single-loop") assert.equal(heavy.product.sku, "1413GV125");
+    if (heavy.kind === "single-loop") assert.equal(heavy.product.sku, "BW-SL-13GV-14F-125");
   });
 
   it("never recommends 11 ga black annealed or double-loop ties on verticals", () => {
@@ -110,7 +110,7 @@ describe("horizontal routing", () => {
     });
     assert.equal(result.kind, "single-loop");
     if (result.kind !== "single-loop") return;
-    assert.equal(result.product.sku, "1413GV125");
+    assert.equal(result.product.sku, "BW-SL-13GV-14F-125");
     assert.equal(result.strandsPerBale, 5);
   });
 
@@ -122,7 +122,7 @@ describe("horizontal routing", () => {
     });
     assert.equal(result.kind, "box");
     if (result.kind !== "box") return;
-    assert.equal(result.sku, "BOX-12-BA-100");
+    assert.equal(result.sku, "BW-BX-12BA-100");
     assert.ok(getBoxWire(result.sku));
     assert.equal(getWireSku(result.sku), undefined);
     assert.match(result.quoteHref, /service=box/);
@@ -138,7 +138,7 @@ describe("horizontal routing", () => {
     });
     assert.equal(result.kind, "stump");
     if (result.kind !== "stump") return;
-    assert.equal(result.sku, "HT-12-1800");
+    assert.equal(result.sku, "BW-ST-12HT-1800");
     assert.ok(getStumpSpool(result.sku));
     assert.equal(getBoxWire(result.sku), undefined);
     assert.match(result.lengthNote, /not 100 lb box wire/);

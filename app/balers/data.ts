@@ -199,7 +199,7 @@ export const BALERS: Baler[] = [
     wireFinish: "galvanized",
     wiresPerBale: 3,
     wireProductAnchor: "single-loop",
-    wireNote: "Harmony lists 9.5 ft × 14 ga pre-looped single-loop ties for M30/M42. 9.5 ft is not a stocked Bandit SKU; order 10 ft × 14 ga (1014GV250) or confirm the current bundle.",
+    wireNote: "Harmony lists 9.5 ft × 14 ga pre-looped single-loop ties for M30/M42. 9.5 ft is not a stocked Bandit SKU; order 10 ft × 14 ga (BW-SL-14GV-10F-250) or confirm the current bundle.",
     commonMaterials: ["OCC / Cardboard", "Newspaper", "Mixed Paper", "PET Bottles"],
     typicalUsers: ["Grocery stores", "Big-box retail", "Distribution centers"],
     throughput: "0.5–1.5 ton/day",

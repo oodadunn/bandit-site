@@ -1,4 +1,5 @@
 import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { resolveBanditSku } from "@/lib/bandit-sku";
 import {
   DEFAULT_WIRE_PACKAGING_SPECS,
   STRAIGHT_BUNDLE_SKUS,
@@ -90,7 +91,8 @@ type ResolvedLine = {
 const STRAIGHT_SKU_SET = new Set(STRAIGHT_BUNDLE_SKUS.map((sku) => sku.toLowerCase()));
 
 export function isStraightBundleSku(sku: string, packaging?: string | null): boolean {
-  if (STRAIGHT_SKU_SET.has(sku.trim().toLowerCase())) return true;
+  const canonical = (resolveBanditSku(sku) ?? sku).trim().toLowerCase();
+  if (STRAIGHT_SKU_SET.has(canonical) || STRAIGHT_SKU_SET.has(sku.trim().toLowerCase())) return true;
   return (packaging ?? "").trim().toLowerCase() === "straight bundle";
 }
 

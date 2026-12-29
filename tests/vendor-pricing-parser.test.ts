@@ -29,8 +29,8 @@ describe("vendor pricing parser", () => {
     const parsed = parseVendorSubmission({ text: csv });
     assert.equal(parsed.fullPalletPerLb, 1.32);
     assert.equal(parsed.underPalletPerLb, 1.42);
-    assert.equal(parsed.skuOverrides["1414GV250"]?.fullPalletPriceUsd, 81.84);
-    assert.equal(parsed.skuOverrides["1414GV125"]?.weightLb, 31);
+    assert.equal(parsed.skuOverrides["BW-SL-14GV-14F-250"]?.fullPalletPriceUsd, 81.84);
+    assert.equal(parsed.skuOverrides["BW-SL-14GV-14F-125"]?.weightLb, 31);
   });
 
   it("parses an XLSX workbook in the vendor sheet layout", () => {
@@ -46,13 +46,13 @@ describe("vendor pricing parser", () => {
     });
     assert.equal(parsed.fullPalletPerLb, 1.32);
     assert.equal(parsed.underPalletPerLb, 1.42);
-    assert.equal(parsed.skuOverrides["1314GV250"]?.fullPalletPriceUsd, 75.108);
+    assert.equal(parsed.skuOverrides["BW-SL-14GV-13F-250"]?.fullPalletPriceUsd, 75.108);
   });
 
   it("reads CSV quoted cells", () => {
     const rows = parseCsv('part_number,description\n1414GV250,"14 ft, 250/bundle"\n');
     assert.equal(rows[1][1], "14 ft, 250/bundle");
     const table = parseVendorTable(rows);
-    assert.ok(table.skuOverrides["1414GV250"]);
+    assert.ok(table.skuOverrides["BW-SL-14GV-14F-250"]);
   });
 });

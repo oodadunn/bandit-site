@@ -11,6 +11,7 @@ import {
   type WireOpsOrder,
 } from "@/lib/order-to-cash";
 import { getSiteBaseUrl } from "@/lib/stripe";
+import { vendorFacingSkuLabel } from "@/lib/bandit-sku";
 import { sendEmail, wrapEmailHtml, escapeHtml } from "@/lib/email";
 import { orderNotifyEmail } from "@/lib/email";
 import { buildShippedUpdateEmail } from "@/lib/order-to-cash-emails";
@@ -78,7 +79,7 @@ export function toVendorTrackingPublicView(order: WireOpsOrder, poNumber?: strin
           ? "Commercial dock"
           : "Receiving access not specified",
     items: order.items.map((item) => ({
-      sku: item.product_id,
+      sku: vendorFacingSkuLabel(item.product_id),
       name: item.product_name,
       quantity: item.quantity,
     })),

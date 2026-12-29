@@ -15,6 +15,7 @@ import {
   quoteMathBreakdown,
   type FreightMarkupMode,
 } from "@/lib/quote-math";
+import { getVendorSku, publicBanditSku } from "@/lib/bandit-sku";
 
 type Item = {
   product_id: string;
@@ -476,7 +477,7 @@ export default function OrdersClient() {
   const destination = selected
     ? [selected.delivery_city, selected.delivery_state, selected.delivery_zip].filter(Boolean).join(", ")
     : "";
-  const skuSummary = selected?.items.map((item) => `${item.quantity} × ${item.product_id}`).join(" · ") || "No SKUs";
+  const skuSummary = selected?.items.map((item) => `${item.quantity} × ${publicBanditSku(item.product_id) || item.product_id} · vendor ${getVendorSku(item.product_id, "american-baling") || "—"}`).join(" · ") || "No SKUs";
 
   const tabMeta: Array<{ id: WorkspaceTab; label: string; done: boolean; count?: number }> = [
     { id: "rfqs", label: "Vendor RFQs & Comparison", done: rfqs.some((rfq) => rfq.status === "selected" || rfq.status === "quoted"), count: rfqs.length },

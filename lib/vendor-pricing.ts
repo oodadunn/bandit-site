@@ -15,6 +15,7 @@ import {
 import { reviewVendorParse } from "@/lib/vendor-pricing-line-items";
 import { getActiveRetailSnapshot, getFallbackRetailSnapshot, type PublishedRetailSnapshot } from "@/lib/pricing";
 import { getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { lookupSkuRecord, resolveBanditSku } from "@/lib/bandit-sku";
 import { todayInChicago } from "@/lib/chicago-date";
 import {
   applyCwtIncrease,
@@ -188,8 +189,8 @@ export function validateParsedRates(
   const catalogSkus = new Set(WIRE_CATALOG.map((p) => p.sku));
   const overrideSkus = Object.keys(parsed.skuOverrides);
   if (overrideSkus.length) {
-    const missing = [...catalogSkus].filter((sku) => !parsed.skuOverrides[sku]);
-    const unknown = overrideSkus.filter((sku) => !catalogSkus.has(sku));
+    const missing = [...catalogSkus].filter((sku) => lookupSkuRecord(parsed.skuOverrides, sku) == null);
+    const unknown = overrideSkus.filter((sku) => !catalogSkus.has(resolveBanditSku(sku) ?? sku));
     if (missing.length) {
       flags.push({
         code: "missing_skus",
@@ -206,7 +207,7 @@ export function validateParsedRates(
     }
     for (const sku of overrideSkus) {
       const product = getWireSku(sku);
-      const row = parsed.skuOverrides[sku];
+      const row = lookupSkuRecord(parsed.skuOverrides, sku);
       if (!product || !row) continue;
       if (row.weightLb != null && Math.abs(row.weightLb - product.weightLb) > 0.15) {
         flags.push({
@@ -819,7 +820,7 @@ function snapshotFromPublishedRow(row: {
   for (const [sku, value] of Object.entries(row.sku_retail_overrides || {})) {
     if (!value || typeof value !== "object") continue;
     const rec = value as Record<string, unknown>;
-    skuOverrides[sku] = {
+    skuOverrides[resolveBanditSku(sku) ?? sku] = {
       underPalletUnitCents: rec.underPalletUnitCents != null ? Number(rec.underPalletUnitCents) : undefined,
       fullPalletUnitCents: rec.fullPalletUnitCents != null ? Number(rec.fullPalletUnitCents) : undefined,
     };

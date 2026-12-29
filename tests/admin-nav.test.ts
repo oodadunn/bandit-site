@@ -42,7 +42,7 @@ async function seedOrder(id: string) {
     delivery_zip: "74103",
     items: [
       {
-        product_id: "1414GV250",
+        product_id: "BW-SL-14GV-14F-250",
         product_name: "Single-loop bale ties",
         gauge: "14",
         length_ft: 14,
@@ -159,11 +159,11 @@ describe("admin nav action counts", () => {
     assert.equal(open.ops_status, "quote_requested");
 
     const draft = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 10 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 10 }],
       ship_to: { city: "Tulsa", state: "OK", postal_code: "74103" },
     });
     const paid = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
       ship_to: { city: "Tulsa", state: "OK", postal_code: "74103" },
     });
     await updatePurchaseOrder(paid.order.id, { status: "paid", paid_at: new Date().toISOString() });

@@ -20,7 +20,7 @@ function usd(cents: number): string {
 }
 
 export default function CostPerBaleCalculator({ skus }: { skus: CalculatorSku[] }) {
-  const [sku, setSku] = useState(skus.find((row) => row.sku === "1414GV125")?.sku ?? skus[0]?.sku ?? "");
+  const [sku, setSku] = useState(skus.find((row) => row.sku === "BW-SL-14GV-14F-125")?.sku ?? skus[0]?.sku ?? "");
   const [tiesPerBale, setTiesPerBale] = useState("5");
   const [balesPerMonth, setBalesPerMonth] = useState("80");
   const selected = skus.find((row) => row.sku === sku) ?? skus[0];
