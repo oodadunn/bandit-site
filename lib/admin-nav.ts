@@ -30,6 +30,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { label: "Orders", href: "/admin/orders", badge: "orders" },
       { label: "Purchase Orders", href: "/admin/purchase-orders", badge: "purchaseOrders" },
       { label: "Vendors", href: "/admin/vendors", badge: "vendors" },
+      { label: "RFQs", href: "/admin/rfqs" },
       { label: "Pricing", href: "/admin/pricing" },
     ],
   },

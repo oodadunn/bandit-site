@@ -6,11 +6,14 @@ import Script from "next/script";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import FvWireChrome from "@/components/FvWireChrome";
 import { BRAND } from "@/lib/brand";
 import RetailPricingProvider from "@/components/RetailPricingProvider";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { getFallbackRetailSnapshot } from "@/lib/pricing";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/jsonld";
+import { FV_WIRE_BRAND, isFvWireHost, requestHostFromHeaders, rfqTokenFromPath } from "@/lib/fvwire-host";
+import { lookupRfqBrandByPublicToken } from "@/lib/one-off-rfq";
 
 const barlow = Barlow({
   subsets: ["latin"],
@@ -26,7 +29,7 @@ const barlowCondensed = Barlow_Condensed({
   display: "swap",
 });
 
-export const metadata: Metadata = {
+const BANDIT_METADATA: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
   title: {
     default: "Bandit Wire — Single-Loop Bale Ties & Recurring Delivery",
@@ -53,27 +56,76 @@ export const metadata: Metadata = {
   },
 };
 
+async function resolveFvWireBrand(pathname: string, host: string): Promise<boolean> {
+  if (isFvWireHost(host) || pathname.startsWith("/fvwire-private")) return true;
+  const parsed = rfqTokenFromPath(pathname);
+  if (!parsed) return false;
+  try {
+    return (await lookupRfqBrandByPublicToken(parsed.token)) === "fvwire";
+  } catch {
+    return false;
+  }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  noStore();
+  const headerStore = await headers();
+  const pathname = headerStore.get("x-bandit-pathname") || "";
+  const host = requestHostFromHeaders(headerStore);
+  if (await resolveFvWireBrand(pathname, host)) {
+    return {
+      metadataBase: new URL(FV_WIRE_BRAND.siteUrl),
+      title: {
+        default: "FV Wire",
+        template: "%s | FV Wire",
+      },
+      description: "FV Wire private quote portal.",
+      applicationName: "FV Wire",
+      icons: { icon: FV_WIRE_BRAND.logoSrc },
+      openGraph: {
+        siteName: FV_WIRE_BRAND.name,
+        type: "website",
+        locale: "en_US",
+        url: FV_WIRE_BRAND.siteUrl,
+        title: "FV Wire",
+        description: "FV Wire private quote portal.",
+      },
+      robots: { index: false, follow: false },
+    };
+  }
+  return BANDIT_METADATA;
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   noStore();
-  const pathname = (await headers()).get("x-bandit-pathname") || "";
+  const headerStore = await headers();
+  const pathname = headerStore.get("x-bandit-pathname") || "";
+  const host = requestHostFromHeaders(headerStore);
+  const fvWire = await resolveFvWireBrand(pathname, host);
   const hidePublishedRetail =
     pathname.startsWith("/vendor") || pathname.startsWith("/vendors/pricing") || pathname.startsWith("/admin/pricing");
   const hidePublicChrome =
+    fvWire ||
     pathname.startsWith("/orders/so") ||
     pathname.startsWith("/vendor-rfq") ||
     pathname.startsWith("/vendors/apply") ||
     pathname.startsWith("/vendors/pricing") ||
+    pathname.startsWith("/vendors/rfq") ||
+    pathname.startsWith("/rfq/") ||
     pathname === "/vendor" ||
     pathname.startsWith("/vendor/login") ||
     pathname.startsWith("/vendor/callback");
-  const hideRetailProvider = pathname.startsWith("/vendor-rfq") || pathname.startsWith("/vendors/pricing");
-  const retailSnapshot = hidePublishedRetail ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
+  const hideRetailProvider =
+    fvWire || pathname.startsWith("/vendor-rfq") || pathname.startsWith("/vendors/pricing") || pathname.startsWith("/rfq/");
+  const retailSnapshot = hidePublishedRetail || fvWire ? getFallbackRetailSnapshot() : await ensurePublishedRetailRates();
   return (
-    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${barlow.variable} ${barlowCondensed.variable}${fvWire ? " light" : ""}`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('bandit-theme');if(t!=='dark')document.documentElement.classList.add('light')}catch(e){document.documentElement.classList.add('light')}})();`,
+            __html: fvWire
+              ? `(function(){try{document.documentElement.classList.add('light')}catch(e){}})();`
+              : `(function(){try{var t=localStorage.getItem('bandit-theme');if(t!=='dark')document.documentElement.classList.add('light')}catch(e){document.documentElement.classList.add('light')}})();`,
           }}
         />
         {!hidePublicChrome && (
@@ -90,7 +142,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
       </head>
       <body className={`${barlow.className} antialiased`}>
-        {hideRetailProvider ? (
+        {fvWire ? (
+          <FvWireChrome>{children}</FvWireChrome>
+        ) : hideRetailProvider ? (
           <>
             {!hidePublicChrome && <Nav />}
             <main className={hidePublicChrome ? "" : "pt-16"}>{children}</main>
@@ -106,17 +160,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {!hidePublicChrome && (
           <div dangerouslySetInnerHTML={{ __html: '<elevenlabs-convai agent-id="agent_4701kndtkt4cer3tpb4333c9ytmc"></elevenlabs-convai>' }} />
         )}
-        <Script src="https://unpkg.com/@elevenlabs/convai-widget-embed" strategy="afterInteractive" />
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-4BHC1SFHYB"
-          strategy="afterInteractive"
-        />
-        <Script id="gtag-init" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
+        {!fvWire && (
+          <>
+            <Script src="https://unpkg.com/@elevenlabs/convai-widget-embed" strategy="afterInteractive" />
+            <Script
+              src="https://www.googletagmanager.com/gtag/js?id=G-4BHC1SFHYB"
+              strategy="afterInteractive"
+            />
+            <Script id="gtag-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
             gtag('config', 'G-4BHC1SFHYB');`}
-        </Script>
+            </Script>
+          </>
+        )}
       </body>
     </html>
   );
