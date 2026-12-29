@@ -38,12 +38,12 @@ function BanditIcon({
 export function VerticalBalerIcon(props: BanditIconProps) {
   return (
     <BanditIcon {...props}>
-      <rect x="8.75" y="1.5" width="6.5" height="6.25" />
-      <path d="M12 7.75v3.25" />
-      <path d="M5 9.25h14v13.25H5z" />
-      <path d="M12 11.25v4.25" />
-      <path d="M9.75 13.75 12 16.25 14.25 13.75" />
-      <rect x="7.25" y="17.75" width="9.5" height="3.5" />
+      <rect x="9.25" y="1.25" width="5.5" height="7.5" />
+      <path d="M12 8.75v3.5" />
+      <path d="M5 10h14v12.5H5z" />
+      <path d="M12 12.15v3.6" />
+      <path d="M9.85 14.35 12 16.7 14.15 14.35" />
+      <rect x="7.25" y="18.15" width="9.5" height="3.15" />
     </BanditIcon>
   );
 }

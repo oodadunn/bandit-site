@@ -64,8 +64,8 @@ describe("industrial SVG icon set", () => {
     const vertical = renderToStaticMarkup(createElement(VerticalBalerIcon, { size: 20 }));
     const spool = renderToStaticMarkup(createElement(StumpWireIcon, { size: 20 }));
     assert.match(vertical, /width="20"/);
-    assert.match(vertical, /y="1.5"/);
-    assert.match(vertical, /height="6.25"/);
+    assert.match(vertical, /y="1.25"/);
+    assert.match(vertical, /height="7.5"/);
     assert.match(spool, /width="20"/);
     assert.match(spool, /M15 12h6.25/);
     assert.match(spool, /M4.25 4.75h12.5/);
