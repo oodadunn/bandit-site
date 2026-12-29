@@ -36,7 +36,7 @@ export default function GaugeChartPage() {
             {GAUGE_DIAMETERS.map((row) => (
               <tr key={row.gauge} className="border-t border-white/5">
                 <th scope="row" className="px-4 py-3 text-white text-left">
-                  <WireGaugeIndicator gauge={row.gauge} />
+                  <WireGaugeIndicator gauge={row.gauge} alignLabel />
                 </th>
                 <td className="px-4 py-3">{row.diameter}</td>
               </tr>

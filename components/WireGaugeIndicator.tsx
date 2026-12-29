@@ -12,6 +12,7 @@ type Props = {
   showDiameter?: boolean;
   className?: string;
   barWidth?: number;
+  alignLabel?: boolean;
 };
 
 export default function WireGaugeIndicator({
@@ -20,6 +21,7 @@ export default function WireGaugeIndicator({
   showDiameter = false,
   className = "",
   barWidth = 28,
+  alignLabel = false,
 }: Props) {
   const value = normalizeGauge(gauge);
   const stroke = gaugeStrokeWidth(gauge);
@@ -37,7 +39,11 @@ export default function WireGaugeIndicator({
       data-gauge-stroke={stroke}
     >
       {showLabel && (
-        <span className="inline-block min-w-[3.4rem] font-semibold tracking-[0.08em] text-[0.8em] uppercase whitespace-nowrap">
+        <span
+          className={`font-semibold tracking-[0.08em] text-[0.8em] uppercase whitespace-nowrap ${
+            alignLabel ? "inline-block min-w-[3.4rem]" : ""
+          }`}
+        >
           {label}
         </span>
       )}
