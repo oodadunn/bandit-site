@@ -63,7 +63,7 @@ export default function ReorderPage() {
         <h2 className="text-2xl font-black text-white mb-4">
           {isDirectCheckoutEnabled() ? "Checkout or request a quote" : "Request a delivered quote"}
         </h2>
-        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} restoreLastOrder />
+        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} restoreLastOrder includeHorizontalWire />
       </div>
     </div>
   );

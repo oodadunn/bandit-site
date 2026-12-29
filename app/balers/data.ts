@@ -1225,7 +1225,7 @@ export const WIRE_FORMAT_LABELS: Record<WireFormat, string> = {
 };
 export const WIRE_FORMAT_DESCRIPTIONS: Record<WireFormat, string> = {
   "single-loop": "Galvanized single-loop • typically 13–14 ga on verticals • 14 ga standard OCC • confirm with the baler manual",
-  "auto-tie-box": "Typically 10–12 ga black annealed • 100 lb boxes for single-ram horizontal auto-tie",
+  "auto-tie-box": "Typically 10–12 ga black annealed • 50 lb or 100 lb cartons for single-ram horizontal auto-tie",
   "stand-carrier": "Two-ram stand, carrier, or stump wire • 11–12 ga hi-tensile galvanized or 10–11 ga black annealed",
 };
 export const TYPE_LABELS: Record<BalerType, string> = {

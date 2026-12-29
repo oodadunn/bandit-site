@@ -1,7 +1,7 @@
 import { MetadataRoute } from "next";
 import { supabase } from "@/lib/supabase";
 import { BRAND } from "@/lib/brand";
-import { WIRE_CATALOG } from "@/lib/wire-catalog";
+import { BOX_WIRE, STUMP_SPOOLS, WIRE_CATALOG } from "@/lib/wire-catalog";
 import { BALER_SIZES } from "@/lib/baler-match";
 import { GUIDES } from "@/lib/education";
 import { REDIRECTED_BLOG_SLUGS, SEO_CONTENT_DATE, SEO_PAGES } from "@/lib/seo-pages";
@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/wire`, lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/wire/order`, lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/wire/stump`, lastModified, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${baseUrl}/wire/box`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/wire/by-baler`, lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: `${baseUrl}/wire/find-my-wire`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${baseUrl}/quote`, lastModified, changeFrequency: "monthly", priority: 0.9 },
@@ -57,12 +58,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  const skuPages: MetadataRoute.Sitemap = WIRE_CATALOG.map((product) => ({
-    url: `${baseUrl}/wire/products/${product.sku}`,
-    lastModified,
-    changeFrequency: "weekly" as const,
-    priority: 0.6,
-  }));
+  const skuPages: MetadataRoute.Sitemap = [
+    ...WIRE_CATALOG.map((product) => ({
+      url: `${baseUrl}/wire/products/${product.sku}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+    ...BOX_WIRE.map((box) => ({
+      url: `${baseUrl}/wire/products/${box.id}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+    ...STUMP_SPOOLS.map((spool) => ({
+      url: `${baseUrl}/wire/products/${spool.id}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+  ];
 
   const balerPages: MetadataRoute.Sitemap = BALER_SIZES.map((baler) => ({
     url: `${baseUrl}/wire/by-baler/${baler.id}`,

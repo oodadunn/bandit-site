@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getQuoteProduct } from "@/lib/quote-products";
-import { priceForQuantity } from "@/lib/pricing";
+import { lineTotalForQuantity, priceForQuantity } from "@/lib/pricing";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { BRAND } from "@/lib/brand";
 import { syncLeadToAttio } from "@/lib/attio";
@@ -150,7 +150,7 @@ export function buildCustomerQuoteConfirmationEmail(input: {
     cadence ? `Cadence: ${cadence}` : null,
     input.orderId ? `Request ID: ${input.orderId}` : null,
     "",
-    "Published bundle and pallet prices are the wire subtotal before freight. No payment is due until you approve the delivered quote.",
+    "Published bundle, pallet, carton, skid, and spool prices are the wire subtotal before freight, except 24-spool truckload stem pricing marked delivered. No payment is due until you approve the delivered quote.",
     "",
     `Questions? Call ${BRAND.phoneDisplay} or reply to ${BRAND.email}.`,
   ].filter((line) => line !== null);
@@ -254,7 +254,8 @@ export async function submitWireQuote(
         throw new Error("Invalid quote item");
       }
       const unitPrice = priceForQuantity(product.id, quantity, product.gaylordQty);
-      const lineTotal = unitPrice == null ? 0 : Math.round(unitPrice * quantity * 100) / 100;
+      const pricedTotal = lineTotalForQuantity(product.id, quantity, product.gaylordQty);
+      const lineTotal = pricedTotal == null ? 0 : pricedTotal;
       return { product, quantity, unitPrice, lineTotal };
     });
   } catch {

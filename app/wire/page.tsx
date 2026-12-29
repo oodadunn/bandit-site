@@ -28,6 +28,12 @@ const CARDS = [
     photo: BANDIT_PHOTOS.horizontalAutotie,
   },
   {
+    href: "/wire/box",
+    title: "Auto-Tie Box Wire",
+    desc: "10, 11, and 12 GA black annealed 50 lb and 100 lb cartons, ordered by carton or full skid.",
+    photo: BANDIT_PHOTOS.horizontalAutotie,
+  },
+  {
     href: "/wire/by-baler",
     title: "Wire by Baler Size",
     desc: "48×30, 60×30, and 72×30 vertical balers, plus OEM compatibility tables.",
@@ -63,7 +69,7 @@ export default function WirePage() {
       </section>
 
       <section className="py-16 bg-[var(--bg-secondary)]">
-        <div className="container-site grid md:grid-cols-3 gap-6">
+          <div className="container-site grid md:grid-cols-2 xl:grid-cols-4 gap-6">
           {CARDS.map((card, index) => (
             <Reveal key={card.href} delay={index * 80}>
               <Link href={card.href} className="media-card group min-w-0 overflow-hidden">

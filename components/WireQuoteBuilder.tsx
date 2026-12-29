@@ -16,6 +16,9 @@ import {
   retailQuoteForSku,
 } from "@/lib/pricing";
 import { BOX_WIRE, STUMP_SPOOLS, getWireSku } from "@/lib/wire-catalog";
+import { horizontalRetailQuote } from "@/lib/horizontal-retail";
+import HorizontalQuantityPresets from "@/components/HorizontalQuantityPresets";
+import HorizontalRetailPrice from "@/components/HorizontalRetailPrice";
 import {
   clampQuoteQuantity,
   getQuoteProduct,
@@ -52,8 +55,8 @@ type ReceivingAccess = "commercial_dock" | "liftgate";
 
 const FAMILIES: Array<{ id: QuoteProductKind; label: string; hint: string }> = [
   { id: "single-loop", label: "Single-loop bale ties", hint: "118 galvanized SKUs, 5-bundle minimum" },
-  { id: "stump", label: "Stump / carrier wire", hint: "Auto-tie spools, quoted with freight" },
-  { id: "box", label: "100-lb box wire", hint: "Horizontal auto-tie boxes, quoted with freight" },
+  { id: "stump", label: "Stand / stump / stem wire", hint: "Order by spool: 1–11, 12, or 24-spool truckload" },
+  { id: "box", label: "Auto-tie box wire", hint: "50 lb or 100 lb cartons, or a full skid" },
 ];
 
 const EMPTY_FORM = {
@@ -136,15 +139,19 @@ export default function WireQuoteBuilder({
           if (!product) return null;
           if (product.kind !== "single-loop" && !includeHorizontalWire) return null;
           const quote = product.wireSku ? retailQuoteForSku(product.wireSku, line.quantity) : null;
-          return { ...line, product, quote };
+          const horizontal = product.wireSku ? null : horizontalRetailQuote(line.sku, line.quantity);
+          return { ...line, product, quote, horizontal };
         })
         .filter((l): l is NonNullable<typeof l> => Boolean(l)),
     [lines, includeHorizontalWire]
   );
 
   const catalogLines = selected.filter((line) => line.quote);
-  const quoteOnlyLines = selected.filter((line) => !line.quote);
-  const subtotalCents = catalogLines.reduce((sum, line) => sum + (line.quote?.lineTotalCents ?? 0), 0);
+  const pricedHorizontalLines = selected.filter((line) => line.horizontal?.lineTotalCents != null);
+  const quoteOnlyLines = selected.filter((line) => !line.quote && line.horizontal?.lineTotalCents == null);
+  const subtotalCents =
+    catalogLines.reduce((sum, line) => sum + (line.quote?.lineTotalCents ?? 0), 0) +
+    pricedHorizontalLines.reduce((sum, line) => sum + (line.horizontal?.lineTotalCents ?? 0), 0);
   const submitIssues = quoteSubmitIssues({
     itemCount: selected.length,
     form,
@@ -405,16 +412,16 @@ export default function WireQuoteBuilder({
               ? line.quantity === 1
                 ? "bundle"
                 : "bundles"
-              : line.product.kind === "stump"
+                : line.product.kind === "stump"
                 ? line.quantity === 1
                   ? "spool"
                   : "spools"
                 : line.quantity === 1
-                  ? "box"
-                  : "boxes",
-          lineTotalCents: line.quote?.lineTotalCents ?? null,
+                  ? "carton"
+                  : "cartons",
+          lineTotalCents: line.quote?.lineTotalCents ?? line.horizontal?.lineTotalCents ?? null,
         })),
-        subtotalCents: catalogLines.length > 0 ? subtotalCents : null,
+        subtotalCents: catalogLines.length > 0 || pricedHorizontalLines.length > 0 ? subtotalCents : null,
         deliveryAddress: form.delivery_address,
         deliveryCity: form.delivery_city,
         deliveryState: form.delivery_state,
@@ -465,7 +472,7 @@ export default function WireQuoteBuilder({
                         ? ` · full pallet is ${line.product.wireSku.bundlesPerGaylord} bundles`
                         : ""
                     }`
-                  : `${line.product.name} · ${line.product.packageLabel} · priced on the delivered quote`}
+                  : `${line.product.name} · ${line.product.packageLabel}`}
               </div>
             </div>
             {line.quote ? (
@@ -475,7 +482,7 @@ export default function WireQuoteBuilder({
                 showUnitPrices
               />
             ) : (
-              <div className="text-xs text-gray-400">Quoted with freight</div>
+              <HorizontalRetailPrice sku={line.sku} quantity={line.quantity} compact />
             )}
             <div className="flex flex-nowrap items-center justify-between gap-2">
               <QuantityStepper
@@ -491,9 +498,16 @@ export default function WireQuoteBuilder({
                 Remove
               </button>
             </div>
-            {line.product.wireSku && (
+            {line.product.wireSku ? (
               <QuantityPresets
                 product={line.product.wireSku}
+                quantity={line.quantity}
+                compact
+                onSelect={(quantity) => setLineQuantity(line.sku, quantity, line.product.kind)}
+              />
+            ) : (
+              <HorizontalQuantityPresets
+                sku={line.sku}
                 quantity={line.quantity}
                 compact
                 onSelect={(quantity) => setLineQuantity(line.sku, quantity, line.product.kind)}
@@ -506,15 +520,20 @@ export default function WireQuoteBuilder({
             Your quote cart is empty — click Add {MIN_BUNDLES_PER_SKU} bundles or Add 1 pallet
           </p>
         )}
-        {catalogLines.length > 0 && (
+        {(catalogLines.length > 0 || pricedHorizontalLines.length > 0) && (
           <div className="flex items-center justify-between pt-2">
             <span className="text-sm text-gray-400">Wire subtotal before freight</span>
             <span className="text-white font-bold">{formatUsdFromCents(subtotalCents)}</span>
           </div>
         )}
+        {pricedHorizontalLines.some((line) => line.horizontal?.delivered) && (
+          <p className="text-xs text-gray-500">
+            24-spool truckload stem pricing is delivered in standard regions. West Coast and Florida totals are confirmed on the quote.
+          </p>
+        )}
         {quoteOnlyLines.length > 0 && (
           <p className="text-xs text-gray-500">
-            Stump and box wire stay on the freight-included quote. We confirm the delivered total before payment.
+            Galvanized high-tensile spools are quote on request. We confirm the delivered total before payment.
           </p>
         )}
       </div>
@@ -661,6 +680,9 @@ export default function WireQuoteBuilder({
                   <div className="text-xs text-gray-400 mt-1">
                     {spool.finish} · {spool.gauge} ga · about {spool.weightLb.toLocaleString()} lb spool
                   </div>
+                  <div className="mt-2">
+                    <HorizontalRetailPrice sku={spool.id} compact />
+                  </div>
                 </button>
               ))}
             </div>
@@ -677,7 +699,10 @@ export default function WireQuoteBuilder({
                   <div className="text-xs uppercase tracking-[0.14em] text-[#39FF14]">{box.id}</div>
                   <div className="text-sm font-semibold text-white mt-1">{box.name}</div>
                   <div className="text-xs text-gray-400 mt-1">
-                    {box.finish} · {box.gauge} ga · {box.weightLb} lb box
+                    {box.finish} · {box.gauge} ga · {box.weightLb} lb carton · {box.cartonsPerSkid} / skid
+                  </div>
+                  <div className="mt-2">
+                    <HorizontalRetailPrice sku={box.id} compact />
                   </div>
                 </button>
               ))}

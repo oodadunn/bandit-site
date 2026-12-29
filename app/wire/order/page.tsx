@@ -7,6 +7,7 @@ import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import Reveal from "@/components/Reveal";
 import { WIRE_CATALOG, getWireSku } from "@/lib/wire-catalog";
+import { BoxWireCatalogCards, StemWireCatalogCards } from "@/components/HorizontalCatalogCards";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
@@ -15,8 +16,8 @@ import { retailQuoteForSku } from "@/lib/pricing";
 import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 
 export const metadata: Metadata = {
-  title: "Single-Loop Galvanized Bale Ties — 118 SKUs",
-  description: "Scan and filter galvanized single-loop bale ties by gauge, length, and ties per bundle. Published retail prices, bundle weights, and gaylord quantities included.",
+  title: "Order Baling Wire — Single-Loop Ties, Box Wire & Stem Spools",
+  description: "Scan galvanized single-loop bale ties, black annealed auto-tie box wire by carton or skid, and stand / stump / stem spools by spool count. Published retail prices before freight.",
   alternates: { canonical: "/wire/order" },
 };
 
@@ -94,10 +95,10 @@ export default async function WireOrderPage({
           </Reveal>
           <Reveal delay={80}>
             <div className="min-w-0 lg:sticky lg:top-24">
-              <p className="badge-green mb-4">Single-Loop Bale Ties</p>
-              <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Galvanized single-loop catalog</h1>
+              <p className="badge-green mb-4">Shop and quote wire</p>
+              <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Order single-loop ties, box wire, or stem spools</h1>
               <p className="text-[var(--text-secondary)] mb-6">
-                All {WIRE_CATALOG.length} SKUs with gauge, length, ties per bundle, bundle weight, gaylord / pallet quantity, and published bundle and full-pallet prices. Wire prices are before freight. Choose bundle or pallet quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
+                Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, 50 lb or 100 lb auto-tie box wire by carton or full skid, or stand / stump / stem spools by spool count. Published prices are before freight unless a 24-spool truckload is marked delivered. Choose quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
                 {directCheckout
                   ? "Then checkout with card or ACH."
                   : "Wire ships via LTL freight. Request a delivered quote with your street address and whether you have a loading dock or need liftgate delivery, and we will confirm the freight-included total before you pay. Standard LTL liftgates commonly max out around 2,500 lb; dock-less buyers should order bundles or split a full pallet if needed."}
@@ -112,7 +113,12 @@ export default async function WireOrderPage({
             initialGauge={Number.isFinite(gauge) ? gauge : null}
             initialLength={Number.isFinite(length) ? length : null}
             initialCount={Number.isFinite(count) ? count : null}
+            includeHorizontalWire
           />
+        </div>
+        <div className="mb-16 space-y-12">
+          <BoxWireCatalogCards />
+          <StemWireCatalogCards />
         </div>
         <div className="mb-12">
           <QuickOrderBySku />
@@ -120,7 +126,7 @@ export default async function WireOrderPage({
         <div className="mb-16">
           <SkuSpecTables />
         </div>
-        <h2 className="font-display text-2xl text-[var(--text-primary)] mb-4">Filter the catalog</h2>
+        <h2 className="font-display text-2xl text-[var(--text-primary)] mb-4">Filter the single-loop catalog</h2>
         <WireCatalog
           initialGauge={Number.isFinite(gauge) ? gauge : null}
           initialLength={Number.isFinite(length) ? length : null}

@@ -48,7 +48,7 @@ export async function GET() {
 - Sold by the bundle with a 5-bundle minimum, or by the full pallet
 - Published customer prices are per bundle and per full pallet, before freight
 - Customers request a fast freight-included quote online, or by email or phone, before payment
-- Horizontal baler box wire (100-lb boxes) and auto-tie stump/stem wire are available by fast quote
+- Horizontal baler box wire is ordered by 50 lb or 100 lb carton or full skid. Black annealed stand / stump / stem wire is ordered by spool count. Galvanized high-tensile spools are quote on request
 
 ## Retail pricing
 - Customers buy by the bundle and by the pallet.
@@ -64,7 +64,7 @@ ${skuTable}
 
 ## Horizontal wire quote options
 - Horizontal closed-end balers typically use 12–13 ga single-loop ties after the finished bale is measured.
-- Horizontal auto-tie balers use 100-lb box wire or stump/stem/carrier wire, typically 10–12 ga.
+- Horizontal auto-tie balers use 50 lb or 100 lb box wire cartons or stump/stem/carrier spools, typically 10–12 ga.
 - Two-ram auto-tie balers use stand / carrier / stump wire, not 100 lb box wire: 11–12 ga hi-tensile galvanized or 10–11 ga black annealed, about 1,800 lb.
 - Request a fast freight-included quote at ${BRAND.siteUrl}/quote or ${BRAND.siteUrl}/wire/order. Stump and box wire quotes also start at ${BRAND.siteUrl}/quote.
 

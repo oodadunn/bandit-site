@@ -259,7 +259,7 @@ export default function HomeWireCalculator() {
               <dt className="text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Estimate basis</dt>
               <dd className="text-[var(--text-secondary)] mt-1">
                 {result.strandsPerBale} wires × typical bale girth, {result.gauge} ga wire weight. Confirm against
-                the current spool or box spec. Stump and box wire stay quote-only.
+                the current spool or box spec. Order box wire by carton or skid, and stem wire by spool count.
               </dd>
             </div>
           </dl>
@@ -314,7 +314,7 @@ export default function HomeWireCalculator() {
         <p className="text-xs text-[var(--text-tertiary)]">
           {result.kind === "single-loop"
             ? "Published prices are per bundle and per full pallet, before freight. Delivered totals are confirmed on the quote."
-            : "Box and stump wire are quote-only. We confirm the delivered total, including freight, before you pay."}
+            : "Published box and black annealed stem prices are confirmed with freight on the delivered quote before you pay."}
         </p>
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-3">

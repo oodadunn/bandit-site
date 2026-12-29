@@ -18,7 +18,7 @@ export function GET() {
   const marathonLines = MARATHON_VERTICALS.map((row) => `- ${formatOemVerticalLine(row)}`).join("\n");
 
   const body = `# Bandit Wire
-> Bandit Wire LLC is a nationwide supplier of galvanized single-loop bale ties and horizontal baler wire. Ships Nationwide from Regional Warehouses. Canonical site: ${BRAND.siteUrl}. Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal 100-lb box wire and auto-tie stump/stem wire are available by fast quote. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
+> Bandit Wire LLC is a nationwide supplier of galvanized single-loop bale ties and horizontal baler wire. Ships Nationwide from Regional Warehouses. Canonical site: ${BRAND.siteUrl}. Published single-loop wire pricing is shown per bundle (5-bundle minimum) and per pallet, before freight. Customers request a fast freight-included quote online, or by email or phone, before payment. Horizontal box wire is sold by 50 lb or 100 lb carton or full skid. Black annealed stand / stump / stem wire is sold by spool count. Galvanized high-tensile spools are quote on request. Tax-exempt buyers are supported. Recurring auto-delivery (bi-weekly, monthly, quarterly, or custom) emails the buyer 1 week before every shipment so they can postpone or skip with one click.
 
 ## Company
 - Legal name: ${BRAND.legalName}
@@ -38,6 +38,7 @@ export function GET() {
 - [OEM baler compatibility tables](${BRAND.siteUrl}/wire/by-baler)
 - [OEM compatibility guide](${BRAND.siteUrl}/resources/oem-baler-compatibility)
 - [Stump / auto-tie wire](${BRAND.siteUrl}/wire/stump)
+- [Auto-tie box wire](${BRAND.siteUrl}/wire/box)
 - [Quick reorder & recurring delivery](${BRAND.siteUrl}/reorder)
 
 ## Guides
@@ -58,7 +59,7 @@ ${SEO_PAGES.map((page) => `- [${page.h1}](${BRAND.siteUrl}${page.path}): ${page.
 - Customers request a fast freight-included quote online at ${BRAND.siteUrl}/wire/order, or by email (${BRAND.email}) or phone (${BRAND.phoneDisplay}), before payment.
 - Wire ships via LTL freight. Quotes include delivered freight to a commercial dock or with liftgate as needed.
 - Standard LTL liftgates commonly max out around 2,500 lb. The median Bandit Wire full pallet is about 2,450 lb, and many full pallets weigh about 2,400–3,300 lb. Dock-less buyers should order bundles, split the pallet, or confirm liftgate capacity.
-- Horizontal baler box wire (100-lb boxes) and auto-tie stump/stem wire are available by fast quote.
+- Horizontal baler box wire is ordered by 50 lb or 100 lb carton or full skid. Black annealed stand / stump / stem wire is ordered by spool count (1–11, 12, or 24). Galvanized high-tensile spools are quote on request.
 - Recurring cadences: Bi-Weekly, Monthly, Quarterly, or Custom every 1–12 weeks.
 - Tax-exempt buyers supported.
 

@@ -57,13 +57,16 @@ export default function WireFormatComparisonPage() {
           </tbody>
         </table>
       </div>
-      <h2 className="text-2xl font-black text-white">Quoted box and stump formats</h2>
+      <h2 className="text-2xl font-black text-white">Box and stump formats</h2>
       <ul className="list-disc pl-5 space-y-2">
         {BOX_WIRE.map((box) => (
-          <li key={box.id}>{box.name}: {box.weightLb} lb box, fast quote</li>
+          <li key={box.id}>{box.name}: {box.weightLb} lb carton, {box.cartonsPerSkid} per skid</li>
         ))}
         {STUMP_SPOOLS.map((spool) => (
-          <li key={spool.id}>{spool.name}: about {spool.weightLb} lb, fast quote</li>
+          <li key={spool.id}>
+            {spool.name}: about {spool.weightLb} lb
+            {spool.finish === "High Tensile" ? ", quote on request" : ", published spool pricing"}
+          </li>
         ))}
       </ul>
       <p>

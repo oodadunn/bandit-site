@@ -66,7 +66,7 @@ export default async function BalerBrandPage({ params }: { params: Promise<{ bra
         <OemHorizontalTable title={`${match.manufacturer} horizontal and two-ram balers`} rows={horizontals} />
       )}
       <h2 className="text-2xl font-black text-white">Matching catalog SKUs</h2>
-      <p>These galvanized single-loop SKUs are the catalog matches listed on the {match.manufacturer} rows above. Horizontal box and stump wire stay quote-only.</p>
+      <p>These galvanized single-loop SKUs are the catalog matches listed on the {match.manufacturer} rows above. Horizontal box wire is ordered by carton or skid, and stem wire by spool count.</p>
       <SkuMatchTable products={skus} caption={`${match.manufacturer} matching single-loop SKUs`} />
     </SeoPageShell>
   );
