@@ -5,6 +5,7 @@ import { BRAND } from "@/lib/brand";
 const WIRE = [
   { label: "Single-Loop Bale Ties", href: "/wire/order" },
   { label: "Stump / Auto-Tie Wire", href: "/wire/stump" },
+  { label: "Auto-Tie Box Wire", href: "/wire/box" },
   { label: "Wire by Baler Size", href: "/wire/by-baler" },
   { label: "OEM Compatibility", href: "/resources/oem-baler-compatibility" },
   { label: "Quick Reorder & Auto-Delivery", href: "/reorder" },

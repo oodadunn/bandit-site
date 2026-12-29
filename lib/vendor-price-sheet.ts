@@ -250,8 +250,10 @@ export function suggestCatalogSku(input: {
   if (input.catalogSku && getWireSku(input.catalogSku)) return input.catalogSku.toUpperCase();
   if (input.vendorCode && getWireSku(input.vendorCode)) return input.vendorCode.toUpperCase();
   if (input.productType === "box_wire") {
-    const box = BOX_WIRE.find((item) => item.weightLb === input.weightLb);
-    return box?.id ?? null;
+    const box = BOX_WIRE.find(
+      (item) => item.weightLb === input.weightLb && (input.gauge == null || item.gauge === input.gauge)
+    );
+    return box?.id ?? BOX_WIRE.find((item) => item.weightLb === input.weightLb)?.id ?? null;
   }
   if (input.gauge == null || input.lengthFt == null || input.piecesPerBundle == null) return null;
   const match = WIRE_CATALOG.find(

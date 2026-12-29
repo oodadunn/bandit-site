@@ -109,7 +109,7 @@ const BRAND_FAQS: Record<BalerBrandSlug, SeoFaq[]> = {
     },
     {
       q: "What wire does a Marathon two-ram baler use?",
-      a: "Marathon Nexgen, Galaxy 2R, and TR-12 two-ram auto-tie balers use 11 ga or 12 ga hi-tensile galvanized or black annealed stand / carrier / stump wire, not 100 lb box wire. Those spools are quoted, not sold as catalog bundles.",
+      a: "Marathon Nexgen, Galaxy 2R, and TR-12 two-ram auto-tie balers use 11 ga or 12 ga hi-tensile galvanized or black annealed stand / carrier / stump wire, not box wire cartons. Black annealed 10 ga and 11 ga stems have published spool pricing. Galvanized high-tensile spools are quote on request.",
     },
   ],
   ptr: [
@@ -289,7 +289,7 @@ export const SEO_PAGES: SeoPage[] = [
     priority: 0.7,
     faqs: [
       { q: "Which Bandit Wire products fit grocery back rooms?", a: "Most grocery and retail cardboard programs use galvanized single-loop ties on a vertical baler, often 14 ft × 14 ga for standard OCC. Confirm length from bale height and depth." },
-      { q: "Do MRFs buy the same wire as retail stores?", a: "Not always. High-volume MRFs often run horizontal or two-ram balers that need 100 lb box wire or 1,800 lb stump / carrier spools, quoted separately from single-loop bundles." },
+      { q: "Do MRFs buy the same wire as retail stores?", a: "Not always. High-volume MRFs often run horizontal or two-ram balers that need 50 lb or 100 lb box wire cartons or 1,800 lb stump / carrier spools, ordered separately from single-loop bundles." },
     ],
     related: INDUSTRY_PAGES.map((page) => ({ href: page.path, label: page.name })),
   },

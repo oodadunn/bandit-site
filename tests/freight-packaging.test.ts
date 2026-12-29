@@ -40,8 +40,11 @@ function verifiedSpecs(
 }
 
 describe("wire packaging migration", () => {
-  it("seeds every packaging family as unverified without fabricated mill dimensions", () => {
-    for (const family of PACKAGING_FAMILIES) {
+  it("seeds single-loop families as unverified and box / stem families with verified mill specs", () => {
+    const unverified = PACKAGING_FAMILIES.filter(
+      (family) => family !== "box_wire_pallet" && family !== "box_wire_50_pallet" && family !== "stump_wire_pallet"
+    );
+    for (const family of unverified) {
       assert.match(MIGRATION, new RegExp(`'${family}'`));
       assert.equal(DEFAULT_WIRE_PACKAGING_SPECS[family].verified, false);
       assert.equal(DEFAULT_WIRE_PACKAGING_SPECS[family].pallet_length_in, null);
@@ -49,6 +52,13 @@ describe("wire packaging migration", () => {
       assert.equal(DEFAULT_WIRE_PACKAGING_SPECS[family].freight_class, null);
       assert.equal(DEFAULT_WIRE_PACKAGING_SPECS[family].nmfc_item_code, null);
     }
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.box_wire_pallet.verified, true);
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.box_wire_pallet.units_per_pallet, 36);
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.box_wire_pallet.pallet_tare_lb, 120);
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.box_wire_pallet.nmfc_item_code, "107480");
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.box_wire_50_pallet.units_per_pallet, 45);
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.stump_wire_pallet.nmfc_item_code, "107220");
+    assert.equal(DEFAULT_WIRE_PACKAGING_SPECS.stump_wire_pallet.freight_class, "50");
     assert.match(MIGRATION, /verified\s+BOOLEAN NOT NULL DEFAULT false/);
     assert.doesNotMatch(MIGRATION, /pallet_length_in\s+NUMERIC NOT NULL/);
   });

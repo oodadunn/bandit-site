@@ -133,7 +133,7 @@ export default function FindMyWireSelector() {
     }
     return {
       gauge: "11 ga or 12 ga",
-      length: "100 lb box wire or 1,000–1,800 lb stump/carrier spool",
+      length: "50 lb or 100 lb box wire carton, or ~1,800 lb stump/carrier spool",
       ties: "Continuous auto-tie",
       sku: null as string | null,
       href: "/wire/stump",

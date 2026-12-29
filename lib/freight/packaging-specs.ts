@@ -6,6 +6,7 @@ export const PACKAGING_FAMILIES = [
   "single_loop_straight",
   "double_loop_coiled_pallet",
   "box_wire_pallet",
+  "box_wire_50_pallet",
   "stump_wire_pallet",
 ] as const;
 
@@ -40,9 +41,11 @@ const SEED_NOTES: Record<PackagingFamily, string> = {
   double_loop_coiled_pallet:
     "Double-loop bale ties ship coiled on standard pallets. Catalog does not currently stock double-loop; mill pack specs are unverified.",
   box_wire_pallet:
-    "100 lb box wire palletized for LTL. Units per pallet, dimensions, tare, freight class, and NMFC are unverified.",
+    "100 lb black annealed auto-tie box wire. 36 cartons per 48×42×48 in skid, 120 lb tare, 3,720 lb gross, Class 50, NMFC 107480.",
+  box_wire_50_pallet:
+    "50 lb black annealed auto-tie box wire. 45 cartons per 48×42×48 in skid, 120 lb tare, 2,370 lb gross, Class 50, NMFC 107480.",
   stump_wire_pallet:
-    "Stump / carrier wire ~1,800 lb spools. Pallet dimensions, tare, freight class, and NMFC are unverified.",
+    "Stand / stump / tall stem spools, about 1,800 lb. 48×42×48 in, Class 50, NMFC 107220. One spool per handling unit.",
 };
 
 function unverifiedSpec(family: PackagingFamily): WirePackagingSpec {
@@ -64,13 +67,38 @@ function unverifiedSpec(family: PackagingFamily): WirePackagingSpec {
   };
 }
 
+function verifiedHorizontalSpec(
+  family: PackagingFamily,
+  unitsPerPallet: number,
+  tareLb: number,
+  nmfcItem: string
+): WirePackagingSpec {
+  return {
+    family,
+    pallet_length_in: 48,
+    pallet_width_in: 42,
+    pallet_height_in: 48,
+    pallet_tare_lb: tareLb,
+    units_per_pallet: unitsPerPallet,
+    packaging_type: "Pallet",
+    freight_class: "50",
+    nmfc_item_code: nmfcItem,
+    nmfc_sub_code: null,
+    is_stackable: false,
+    verified: true,
+    notes: SEED_NOTES[family],
+    updated_at: null,
+  };
+}
+
 export const DEFAULT_WIRE_PACKAGING_SPECS: Record<PackagingFamily, WirePackagingSpec> = {
   single_loop_coiled_pallet: unverifiedSpec("single_loop_coiled_pallet"),
   single_loop_partial: unverifiedSpec("single_loop_partial"),
   single_loop_straight: unverifiedSpec("single_loop_straight"),
   double_loop_coiled_pallet: unverifiedSpec("double_loop_coiled_pallet"),
-  box_wire_pallet: unverifiedSpec("box_wire_pallet"),
-  stump_wire_pallet: unverifiedSpec("stump_wire_pallet"),
+  box_wire_pallet: verifiedHorizontalSpec("box_wire_pallet", 36, 120, "107480"),
+  box_wire_50_pallet: verifiedHorizontalSpec("box_wire_50_pallet", 45, 120, "107480"),
+  stump_wire_pallet: verifiedHorizontalSpec("stump_wire_pallet", 1, 0, "107220"),
 };
 
 export function isPackagingFamily(value: unknown): value is PackagingFamily {

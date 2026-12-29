@@ -53,7 +53,7 @@ export const SITE_FAQS = [
   },
   {
     q: "How do I order single-loop bale ties?",
-    a: "Single-loop wire in 11–15 ga galvanized, including half gauges 12.5, 13.5, and 14.5, is sold by the bundle with a 5-bundle minimum, or by the full pallet. Published prices are per bundle and per pallet, before freight. Request a fast freight-included quote online, or by email or phone, before payment. Horizontal baler box wire in 100-lb boxes and auto-tie stump/stem wire are available by fast quote.",
+    a: "Single-loop wire in 11–15 ga galvanized, including half gauges 12.5, 13.5, and 14.5, is sold by the bundle with a 5-bundle minimum, or by the full pallet. Published prices are per bundle and per pallet, before freight. Request a fast freight-included quote online, or by email or phone, before payment. Horizontal baler box wire is sold by 50 lb or 100 lb carton or full skid. Black annealed stand / stump / stem wire is sold by spool count. Galvanized high-tensile spools are quote on request.",
   },
   {
     q: "Do you support tax-exempt buyers?",

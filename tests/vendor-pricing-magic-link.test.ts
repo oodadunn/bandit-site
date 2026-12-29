@@ -147,8 +147,8 @@ describe("public vendor pricing magic link", () => {
     assert.equal(view?.on_file_status, "approved");
     assert.match(view?.on_file_label || "", /Approved on-file pricing/);
     assert.ok((view?.on_file_lines.length || 0) >= 1);
-    assert.equal(view?.missing_lines.filter((line) => line.family === "box_wire").length, 3);
-    assert.equal(view?.packaging_specs.length, 6);
+    assert.equal(view?.missing_lines.filter((line) => line.family === "box_wire").length, 6);
+    assert.equal(view?.packaging_specs.length, 7);
     const serialized = JSON.stringify(view);
     assert.doesNotMatch(serialized, /Other Mill|Secret other vendor SKU|99999|9\.99/);
     assert.match(serialized, /jason@banditwire\.com/);

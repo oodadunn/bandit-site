@@ -40,7 +40,7 @@ export function getQuoteProduct(id: string | null | undefined): QuoteProduct | n
       id: spool.id,
       name: spool.name,
       kind: "stump",
-      packageLabel: `~${spool.weightLb} lb spool`,
+      packageLabel: `~${spool.weightLb.toLocaleString()} lb spool`,
       minQty: 1,
       gauge: spool.gauge,
       lengthFt: null,
@@ -54,11 +54,11 @@ export function getQuoteProduct(id: string | null | undefined): QuoteProduct | n
       id: box.id,
       name: box.name,
       kind: "box",
-      packageLabel: `${box.weightLb} lb box`,
+      packageLabel: `${box.weightLb} lb carton · ${box.cartonsPerSkid} / skid`,
       minQty: 1,
       gauge: box.gauge,
       lengthFt: null,
-      gaylordQty: null,
+      gaylordQty: box.cartonsPerSkid,
     };
   }
 

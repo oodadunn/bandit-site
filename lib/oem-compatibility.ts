@@ -478,7 +478,7 @@ export const OEM_SKU_MAP = [
     models: "Max-Pak Auto-Tie, Cram-A-Lot Auto-Tie",
     wireType: "Black annealed box wire or stump/stem/carrier wire",
     gauge: "10–12 ga",
-    format: "100 lb box wire or 1,000–1,800 lb stump/carrier spool, by fast quote",
+    format: "50 lb or 100 lb box wire carton, or ~1,800 lb stump/carrier spool",
     tiesPerBale: "Continuous auto-tie",
   },
   {

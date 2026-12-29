@@ -59,8 +59,8 @@ export type StumpSpool = {
 export const STUMP_SPOOLS: StumpSpool[] = [
   { id: "HT-11-1800", name: "11 GA High Tensile Spool", gauge: 11, finish: "High Tensile", weightLb: 1800, format: "stump-spool" },
   { id: "HT-12-1800", name: "12 GA High Tensile Spool", gauge: 12, finish: "High Tensile", weightLb: 1800, format: "stump-spool" },
-  { id: "BA-10-1800", name: "10 GA Black Annealed Spool", gauge: 10, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
-  { id: "BA-11-1800", name: "11 GA Black Annealed Spool", gauge: 11, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
+  { id: "BA-10-1800", name: "10 GA Black Annealed Stand / Stump / Tall Stem Spool", gauge: 10, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
+  { id: "BA-11-1800", name: "11 GA Black Annealed Stand / Stump / Tall Stem Spool", gauge: 11, finish: "Black Annealed", weightLb: 1800, format: "stump-spool" },
 ];
 
 export function getStumpSpool(id: string): StumpSpool | undefined {
@@ -72,13 +72,18 @@ export type BoxWire = {
   name: string;
   gauge: number;
   finish: "Black Annealed";
-  weightLb: 100;
+  weightLb: 50 | 100;
+  cartonsPerSkid: 36 | 45;
   format: "box-wire";
 };
 
 export const BOX_WIRE: BoxWire[] = [
-  { id: "BOX-11-BA-100", name: "11 GA Black Annealed Box Wire", gauge: 11, finish: "Black Annealed", weightLb: 100, format: "box-wire" },
-  { id: "BOX-12-BA-100", name: "12 GA Black Annealed Box Wire", gauge: 12, finish: "Black Annealed", weightLb: 100, format: "box-wire" },
+  { id: "BOX-10-BA-100", name: "10 GA Black Annealed Auto-Tie Box Wire", gauge: 10, finish: "Black Annealed", weightLb: 100, cartonsPerSkid: 36, format: "box-wire" },
+  { id: "BOX-11-BA-100", name: "11 GA Black Annealed Auto-Tie Box Wire", gauge: 11, finish: "Black Annealed", weightLb: 100, cartonsPerSkid: 36, format: "box-wire" },
+  { id: "BOX-12-BA-100", name: "12 GA Black Annealed Auto-Tie Box Wire", gauge: 12, finish: "Black Annealed", weightLb: 100, cartonsPerSkid: 36, format: "box-wire" },
+  { id: "BOX-10-BA-50", name: "10 GA Black Annealed Auto-Tie Box Wire", gauge: 10, finish: "Black Annealed", weightLb: 50, cartonsPerSkid: 45, format: "box-wire" },
+  { id: "BOX-11-BA-50", name: "11 GA Black Annealed Auto-Tie Box Wire", gauge: 11, finish: "Black Annealed", weightLb: 50, cartonsPerSkid: 45, format: "box-wire" },
+  { id: "BOX-12-BA-50", name: "12 GA Black Annealed Auto-Tie Box Wire", gauge: 12, finish: "Black Annealed", weightLb: 50, cartonsPerSkid: 45, format: "box-wire" },
 ];
 
 export function getBoxWire(id: string): BoxWire | undefined {

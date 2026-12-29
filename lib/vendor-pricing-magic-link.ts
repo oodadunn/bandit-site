@@ -44,7 +44,8 @@ export const PACKAGING_FAMILY_LABELS: Record<PackagingFamily, string> = {
   single_loop_partial: "Single-loop partial pallet",
   single_loop_straight: "Single-loop straight bundles",
   double_loop_coiled_pallet: "Double-loop coiled pallet",
-  box_wire_pallet: "Box wire pallet",
+  box_wire_pallet: "100 lb box wire pallet",
+  box_wire_50_pallet: "50 lb box wire pallet",
   stump_wire_pallet: "Stump / stand wire pallet",
 };
 
@@ -255,6 +256,22 @@ function emptyMissingLines(): PortalPriceLine[] {
       gauge: `${gauge} ga`,
       finish: "Black Annealed",
       unit: "100 lb carton",
+      price: null,
+      carton_price: null,
+      skid_price: null,
+      cartons_per_skid: null,
+      stem_1800_price: null,
+      stem_2000_price: null,
+      notes: null,
+    });
+    lines.push({
+      id: `box-${gauge}-50`,
+      family: "box_wire",
+      sku: `BOX-${gauge}-BA-50`,
+      description: `${gauge} ga Black Annealed Auto-Tie Box Wire · 50 lb carton`,
+      gauge: `${gauge} ga`,
+      finish: "Black Annealed",
+      unit: "50 lb carton",
       price: null,
       carton_price: null,
       skid_price: null,

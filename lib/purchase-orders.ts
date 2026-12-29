@@ -8,7 +8,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { bundleTier } from "@/lib/pricing";
 import { getStripe } from "@/lib/stripe";
-import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import {
   latestApprovedVendorCosts,
   listVendorProfiles,
@@ -360,6 +360,18 @@ export function computeVendorUnitCostCents(
       description: product.name,
       gauge: product.gaugeLabel,
       length: product.lengthLabel,
+    };
+  }
+
+  const box = getBoxWire(sku);
+  if (box) {
+    return {
+      unitCostCents: 0,
+      costTbd: true,
+      unitType: "box",
+      description: box.name,
+      gauge: String(box.gauge),
+      length: `${box.weightLb} lb carton`,
     };
   }
 
