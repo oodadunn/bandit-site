@@ -6,6 +6,7 @@ import { ALL_COUNTS, ALL_GAUGES, ALL_LENGTHS, PRIMARY_GAUGES, filterWireCatalog,
 import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
 import { RetailPriceStack } from "@/components/RetailPrice";
 import SkuOrderPresets from "@/components/SkuOrderPresets";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 
 type Props = {
   initialGauge?: number | null;
@@ -156,7 +157,7 @@ function FilterRow({
                   : "border-[#1F2937] text-gray-400"
             }`}
           >
-            {opt.label}
+            {label === "Gauge" ? <WireGaugeIndicator gauge={opt.value} /> : opt.label}
           </button>
         ))}
       </div>

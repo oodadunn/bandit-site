@@ -5,6 +5,11 @@ import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import Reveal from "@/components/Reveal";
 import HomeWireCalculator from "@/components/HomeWireCalculator";
+import {
+  HorizontalAutoTieBalerIcon,
+  SingleLoopTieIcon,
+  VerticalBalerIcon,
+} from "@/components/bandit-icons";
 import TrustMarquee from "@/components/TrustMarquee";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { GUIDES, SITE_FAQS } from "@/lib/education";
@@ -24,18 +29,21 @@ const BALER_CARDS = [
     title: "Vertical Balers",
     line: "Single-loop bale ties for 48×30, 60×30, and 72×30",
     photo: BANDIT_PHOTOS.baler60x30,
+    Icon: VerticalBalerIcon,
   },
   {
     href: "/wire/stump",
     title: "Horizontal Balers",
     line: "Box wire, stump wire & hi-tensile carrier wire",
     photo: BANDIT_PHOTOS.horizontalAutotie,
+    Icon: HorizontalAutoTieBalerIcon,
   },
   {
     href: "/wire/find-my-wire",
     title: "Not sure? Find your wire",
     line: "Three guided steps to the right SKU",
     photo: BANDIT_PHOTOS.singleLoopBundle,
+    Icon: SingleLoopTieIcon,
   },
 ];
 
@@ -143,7 +151,8 @@ export default function HomePage() {
                     imageClassName="object-cover object-center"
                     zoom
                   />
-                  <h3 className="font-display text-xl text-[var(--text-primary)] mt-4">
+                  <h3 className="font-display text-xl text-[var(--text-primary)] mt-4 flex items-center gap-2">
+                    <card.Icon size={22} className="shrink-0 text-[var(--text-secondary)]" />
                     {card.title}
                     <span className="card-arrow" aria-hidden>
                       →

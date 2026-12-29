@@ -7,6 +7,7 @@ import { StemWireCatalogCards } from "@/components/HorizontalCatalogCards";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { HORIZONTAL_RETAIL_EFFECTIVE_LABEL } from "@/lib/horizontal-retail";
+import { HorizontalAutoTieBalerIcon } from "@/components/bandit-icons";
 
 export const metadata: Metadata = {
   title: "Stand, Stump & Tall Stem Wire Spools",
@@ -23,7 +24,10 @@ export default function StumpWirePage() {
         <div className="grid lg:grid-cols-2 gap-8 items-center min-w-0">
           <div className="min-w-0">
             <p className="badge-green mb-4">Stand / Stump / Tall Stem Wire</p>
-            <h1 className="font-display text-4xl text-[var(--text-primary)] mb-4">Horizontal auto-tie spools</h1>
+            <h1 className="font-display text-4xl text-[var(--text-primary)] mb-4 flex items-center gap-3">
+              <HorizontalAutoTieBalerIcon size={32} className="text-[var(--text-secondary)]" />
+              Horizontal auto-tie spools
+            </h1>
             <p className="text-[var(--text-secondary)]">
               Continuous stand, stump, and tall stem wire for automatic horizontal balers, typically 10–12 ga.
               Order by spool count. Black annealed prices are effective {HORIZONTAL_RETAIL_EFFECTIVE_LABEL}.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import GuideShell from "@/components/GuideShell";
 import { GAUGE_DIAMETERS } from "@/lib/education";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 
 export const metadata: Metadata = {
   title: "Baling Wire Gauge Chart and Typical Strength Ranges",
@@ -34,7 +35,9 @@ export default function GaugeChartPage() {
           <tbody>
             {GAUGE_DIAMETERS.map((row) => (
               <tr key={row.gauge} className="border-t border-white/5">
-                <th scope="row" className="px-4 py-3 text-white">{row.gauge} ga</th>
+                <th scope="row" className="px-4 py-3 text-white text-left">
+                  <WireGaugeIndicator gauge={row.gauge} alignLabel />
+                </th>
                 <td className="px-4 py-3">{row.diameter}</td>
               </tr>
             ))}

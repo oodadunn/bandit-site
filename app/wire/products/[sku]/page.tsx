@@ -15,6 +15,8 @@ import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { gaugeHubPath } from "@/lib/gauge-specs";
 import { oemBrandPathsForSku } from "@/lib/oem-brand";
 import Link from "next/link";
+import { SingleLoopTieIcon } from "@/components/bandit-icons";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 
 export const dynamic = "force-dynamic";
 
@@ -191,15 +193,21 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
         </div>
         <div>
           <div className="badge-green mb-4">Galvanized single-loop bale tie</div>
-          <h1 className="font-display text-4xl text-[var(--text-primary)] mb-2">
+          <h1 className="font-display text-4xl text-[var(--text-primary)] mb-2 flex items-center gap-3">
+            <SingleLoopTieIcon size={32} className="text-[var(--text-secondary)]" />
             {product.gaugeLabel} gauge. {product.lengthLabel}.
           </h1>
           <p className="text-gray-400 mb-6">
             {product.tiesPerBundle} pre-cut ties per bundle · SKU {product.sku}
           </p>
           <dl className="grid grid-cols-2 gap-4 mb-8">
+            <div className="card-dark py-4">
+              <dt className="text-xs text-gray-500 uppercase tracking-wider">Gauge</dt>
+              <dd className="text-white font-semibold mt-1">
+                <WireGaugeIndicator gauge={product.gauge} />
+              </dd>
+            </div>
             {[
-              ["Gauge", `${product.gaugeLabel} ga`],
               ["Length", product.lengthLabel],
               ["Ties per bundle", String(product.tiesPerBundle)],
               ["Weight per bundle", `${product.weightLb} lb`],

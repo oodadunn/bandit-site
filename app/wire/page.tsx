@@ -6,6 +6,7 @@ import { BALER_SIZES } from "@/lib/baler-match";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
 import { BRAND } from "@/lib/brand";
 import { BANDIT_PHOTOS } from "@/lib/images";
+import { BoxWireIcon, SingleLoopTieIcon, StumpWireIcon, VerticalBalerIcon } from "@/components/bandit-icons";
 
 export const metadata: Metadata = {
   title: "Shop Baling Wire — Single-Loop Ties, Stump Wire & Baler Match",
@@ -20,24 +21,28 @@ const CARDS = [
     title: "Single-Loop Bale Ties",
     desc: "Filter by gauge, length, and ties per bundle. Bundle and pallet prices stay visible.",
     photo: BANDIT_PHOTOS.singleLoopBundle,
+    Icon: SingleLoopTieIcon,
   },
   {
     href: "/wire/stump",
     title: "Stump / Auto-Tie Wire",
     desc: "11 & 12 GA high tensile and 10 & 11 GA black annealed spools for horizontal auto-tie balers.",
     photo: BANDIT_PHOTOS.standStumpSpool,
+    Icon: StumpWireIcon,
   },
   {
     href: "/wire/box",
     title: "Auto-Tie Box Wire",
     desc: "10, 11, and 12 GA black annealed 50 lb and 100 lb cartons, ordered by carton or full skid.",
     photo: BANDIT_PHOTOS.horizontalAutotie,
+    Icon: BoxWireIcon,
   },
   {
     href: "/wire/by-baler",
     title: "Wire by Baler Size",
     desc: "48×30, 60×30, and 72×30 vertical balers, plus OEM compatibility tables.",
     photo: BANDIT_PHOTOS.baler60x30,
+    Icon: VerticalBalerIcon,
   },
 ];
 
@@ -74,7 +79,8 @@ export default function WirePage() {
             <Reveal key={card.href} delay={index * 80}>
               <Link href={card.href} className="media-card group min-w-0 overflow-hidden">
                 <CoverImage src={card.photo.src} alt={card.photo.alt} sizes="(min-width: 768px) 30vw, 90vw" className="media-frame rounded-xl" zoom />
-                <h2 className="font-display text-xl text-[var(--text-primary)] mt-4">
+                <h2 className="font-display text-xl text-[var(--text-primary)] mt-4 flex items-center gap-2">
+                  <card.Icon size={22} className="shrink-0 text-[var(--text-secondary)]" />
                   {card.title}
                   <span className="card-arrow" aria-hidden>
                     →

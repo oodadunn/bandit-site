@@ -2,6 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  HorizontalAutoTieBalerIcon,
+  HorizontalManualBalerIcon,
+  VerticalBalerIcon,
+  WireFormatIcon,
+} from "@/components/bandit-icons";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 import { formatUsdFromCents } from "@/lib/pricing";
 import {
   BALES_PER_WEEK_MAX,
@@ -26,6 +33,12 @@ import {
   type VerticalClass,
   type WireBurnInput,
 } from "@/lib/wire-burn";
+
+const MATERIAL_GAUGE: Record<MaterialLoad, number> = {
+  occ: 14,
+  heavy: 13,
+  plastic: 12,
+};
 
 function formatLb(value: number): string {
   return `${Math.round(value).toLocaleString()} lb`;
@@ -66,11 +79,13 @@ export default function HomeWireCalculator() {
                   id: "vertical" as const,
                   title: "Vertical Baler",
                   line: "Single-loop bale ties",
+                  Icon: VerticalBalerIcon,
                 },
                 {
                   id: "horizontal" as const,
                   title: "Horizontal Baler",
                   line: "Manual-tie, auto-tie, or two-ram",
+                  Icon: HorizontalManualBalerIcon,
                 },
               ] as const
             ).map((option) => {
@@ -96,8 +111,16 @@ export default function HomeWireCalculator() {
                       : "border-[var(--border-default)]"
                   }`}
                 >
-                  <div className="font-semibold text-[var(--text-primary)]">{option.title}</div>
-                  <div className="text-xs text-[var(--text-secondary)] mt-1">{option.line}</div>
+                  <div className="flex items-start gap-3">
+                    <option.Icon
+                      size={28}
+                      className={`mt-0.5 shrink-0 ${selected ? "text-[var(--green-accent)]" : "text-[var(--text-secondary)]"}`}
+                    />
+                    <div>
+                      <div className="font-semibold text-[var(--text-primary)]">{option.title}</div>
+                      <div className="text-xs text-[var(--text-secondary)] mt-1">{option.line}</div>
+                    </div>
+                  </div>
                 </button>
               );
             })}
@@ -112,6 +135,12 @@ export default function HomeWireCalculator() {
                 input.family === "vertical"
                   ? input.verticalClass === option.id
                   : input.horizontalClass === option.id;
+              const ClassIcon =
+                input.family === "vertical"
+                  ? VerticalBalerIcon
+                  : option.id === "closed-door"
+                    ? HorizontalManualBalerIcon
+                    : HorizontalAutoTieBalerIcon;
               return (
                 <button
                   key={option.id}
@@ -135,8 +164,16 @@ export default function HomeWireCalculator() {
                       : "border-[var(--border-default)]"
                   }`}
                 >
-                  <div className="font-semibold text-[var(--text-primary)]">{option.title}</div>
-                  <div className="text-xs text-[var(--text-secondary)] mt-1">{option.line}</div>
+                  <div className="flex items-start gap-3">
+                    <ClassIcon
+                      size={26}
+                      className={`mt-0.5 shrink-0 ${selected ? "text-[var(--green-accent)]" : "text-[var(--text-secondary)]"}`}
+                    />
+                    <div>
+                      <div className="font-semibold text-[var(--text-primary)]">{option.title}</div>
+                      <div className="text-xs text-[var(--text-secondary)] mt-1">{option.line}</div>
+                    </div>
+                  </div>
                 </button>
               );
             })}
@@ -193,7 +230,10 @@ export default function HomeWireCalculator() {
                         : "border-[var(--border-default)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    {option.title}
+                    <span className="inline-flex items-center gap-2">
+                      {option.title}
+                      <WireGaugeIndicator gauge={MATERIAL_GAUGE[option.id]} showLabel={false} barWidth={22} />
+                    </span>
                   </button>
                 );
               })}
@@ -282,21 +322,31 @@ export default function HomeWireCalculator() {
           <p className="badge-green mb-3">Recommended wire</p>
           {result.kind === "single-loop" ? (
             <>
-              <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)]">
+              <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] flex items-center gap-2">
+                <WireFormatIcon format="single-loop" size={28} className="text-[var(--green-accent)]" />
                 {result.product.sku}
               </h3>
-              <p className="text-sm text-[var(--text-secondary)] mt-2">
-                {result.product.gaugeLabel} ga · {result.product.lengthLabel} · {result.product.tiesPerBundle}{" "}
-                ties/bundle · {result.product.finish} single-loop
-              </p>
+              <div className="text-sm text-[var(--text-secondary)] mt-2 space-y-1">
+                <WireGaugeIndicator gauge={result.product.gauge} />
+                <p>
+                  {result.product.lengthLabel} · {result.product.tiesPerBundle} ties/bundle · {result.product.finish}{" "}
+                  single-loop
+                </p>
+              </div>
             </>
           ) : (
             <>
-              <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)]">{result.sku}</h3>
-              <p className="text-sm text-[var(--text-secondary)] mt-2">
-                {result.name} · about {result.packageWeightLb.toLocaleString()} lb{" "}
-                {result.kind === "box" ? "box" : "spool"}
-              </p>
+              <h3 className="font-display text-2xl sm:text-3xl text-[var(--text-primary)] flex items-center gap-2">
+                <WireFormatIcon format={result.kind} size={28} className="text-[var(--green-accent)]" />
+                {result.sku}
+              </h3>
+              <div className="text-sm text-[var(--text-secondary)] mt-2 space-y-1">
+                <WireGaugeIndicator gauge={result.gauge} />
+                <p>
+                  {result.name} · about {result.packageWeightLb.toLocaleString()} lb{" "}
+                  {result.kind === "box" ? "box" : "spool"}
+                </p>
+              </div>
             </>
           )}
           <p className="text-sm text-[var(--text-secondary)] mt-3">{result.strandLabel}</p>

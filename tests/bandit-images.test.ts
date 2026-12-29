@@ -82,7 +82,7 @@ describe("approved Bandit Wire photography", () => {
     }
   });
 
-  it("uses the approved studio spool photo on stand / stump / stem pages and cards", () => {
+  it("uses the approved studio spool photo on stand / stump / stem pages", () => {
     assert.equal(BANDIT_PHOTOS.standStumpSpool.src, "/images/bandit/stand-stump-wire-studio.png");
     assert.equal(BANDIT_PHOTOS.standStumpSpool.width, 1152);
     assert.equal(BANDIT_PHOTOS.standStumpSpool.height, 864);
@@ -91,7 +91,6 @@ describe("approved Bandit Wire photography", () => {
     const spoolPages = [
       "../app/wire/products/[sku]/page.tsx",
       "../app/wire/stump/page.tsx",
-      "../components/HorizontalCatalogCards.tsx",
       "../app/quote/page.tsx",
       "../app/wire/page.tsx",
     ];
@@ -102,6 +101,33 @@ describe("approved Bandit Wire photography", () => {
 
     const productPage = readFileSync(new URL("../app/wire/products/[sku]/page.tsx", import.meta.url), "utf8");
     assert.match(productPage, /spool \? BANDIT_PHOTOS\.standStumpSpool : BANDIT_PHOTOS\.horizontalAutotie/);
+  });
+
+  it("wires the approved stump and box product photos into the catalog cards", () => {
+    assert.equal(BANDIT_PHOTOS.boxWirePallet.src, "/images/bandit/box-wire-black-annealed-pallet.jpg");
+    assert.equal(BANDIT_PHOTOS.stumpSpoolHighTensile.src, "/images/bandit/stump-spool-high-tensile.jpg");
+    assert.equal(BANDIT_PHOTOS.stumpSpoolBlackAnnealed.src, "/images/bandit/stump-spool-black-annealed.jpg");
+    assert.equal(BANDIT_PHOTOS.boxWirePallet.width, 1152);
+    assert.equal(BANDIT_PHOTOS.boxWirePallet.height, 864);
+    assert.equal(BANDIT_PHOTOS.stumpSpoolHighTensile.width, 1152);
+    assert.equal(BANDIT_PHOTOS.stumpSpoolHighTensile.height, 864);
+    assert.equal(BANDIT_PHOTOS.stumpSpoolBlackAnnealed.width, 1152);
+    assert.equal(BANDIT_PHOTOS.stumpSpoolBlackAnnealed.height, 864);
+    for (const src of [
+      BANDIT_PHOTOS.boxWirePallet.src,
+      BANDIT_PHOTOS.stumpSpoolHighTensile.src,
+      BANDIT_PHOTOS.stumpSpoolBlackAnnealed.src,
+    ]) {
+      assert.equal(existsSync(publicFile(src)), true);
+    }
+    const cards = readFileSync(new URL("../components/HorizontalCatalogCards.tsx", import.meta.url), "utf8");
+    assert.match(cards, /BANDIT_PHOTOS\.boxWirePallet/);
+    assert.match(cards, /BANDIT_PHOTOS\.stumpSpoolHighTensile/);
+    assert.match(cards, /BANDIT_PHOTOS\.stumpSpoolBlackAnnealed/);
+    assert.match(cards, /sm:grid-cols-\[minmax\(0,1fr\)_minmax\(10\.5rem,42%\)\]/);
+    assert.match(cards, /BoxWireIcon/);
+    assert.match(cards, /StumpWireIcon/);
+    assert.match(cards, /WireGaugeIndicator/);
   });
 
   it("does not leave catalog pages pointing at retired baler PNGs", () => {

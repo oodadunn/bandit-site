@@ -14,6 +14,7 @@ import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { retailQuoteForSku } from "@/lib/pricing";
 import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
+import { SingleLoopTieIcon } from "@/components/bandit-icons";
 
 export const metadata: Metadata = {
   title: "Order Baling Wire — Single-Loop Ties, Box Wire & Stem Spools",
@@ -96,7 +97,10 @@ export default async function WireOrderPage({
           <Reveal delay={80}>
             <div className="min-w-0 lg:sticky lg:top-24">
               <p className="badge-green mb-4">Shop and quote wire</p>
-              <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3">Order single-loop ties, box wire, or stem spools</h1>
+              <h1 className="font-display text-3xl sm:text-4xl text-[var(--text-primary)] mb-3 flex items-center gap-3">
+                <SingleLoopTieIcon size={32} className="text-[var(--text-secondary)]" />
+                Order single-loop ties, box wire, or stem spools
+              </h1>
               <p className="text-[var(--text-secondary)] mb-6">
                 Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, 50 lb or 100 lb auto-tie box wire by carton or full skid, or stand / stump / stem spools by spool count. Published prices are before freight unless a 24-spool truckload is marked delivered. Choose quantities, one-time or recurring cadence, and optional tax-exemption details.{" "}
                 {directCheckout
