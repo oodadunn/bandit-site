@@ -67,13 +67,13 @@ describe("vendor portal accounts", () => {
     const draft = await createPurchaseOrder({
       vendor_id: vendor.id,
       vendor_email: vendor.email,
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
     });
     assert.equal(draft.order.status, "draft");
     const sent = await createPurchaseOrder({
       vendor_id: vendor.id,
       vendor_email: vendor.email,
-      items: [{ sku: "1414GV250", quantity: 8 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 8 }],
     });
     await updatePurchaseOrder(sent.order.id, { status: "sent" });
 

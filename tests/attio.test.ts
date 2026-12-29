@@ -99,8 +99,8 @@ describe("Attio payload builders", () => {
     });
     const orderNote = buildOrderNoteContent({
       orderType: "one-time",
-      items: "1211GV62 × 5",
-      skus: "1211GV62",
+      items: "BW-SL-11GV-12F-62 × 5",
+      skus: "BW-SL-11GV-12F-62",
       quantity: "5",
       bundleTier: "under-pallet",
       totalAmount: "$120.00",
@@ -111,7 +111,7 @@ describe("Attio payload builders", () => {
       taxExemption,
     });
     assert.match(orderNote, /one-time/);
-    assert.match(orderNote, /1211GV62/);
+    assert.match(orderNote, /BW-SL-11GV-12F-62/);
     assert.match(orderNote, /under-pallet/);
     assert.match(orderNote, /Jackson, MS/);
     assert.match(orderNote, /`cs_test_123`/);
@@ -157,7 +157,7 @@ describe("Attio payload builders", () => {
 
     const liveNote = buildOrderNoteContent({
       orderType: "one-time",
-      items: "1211GV62 × 5",
+      items: "BW-SL-11GV-12F-62 × 5",
       checkoutSessionId: "cs_live_51Nabc_def",
       taxExemption: parseTaxExemption({
         taxExempt: true,
@@ -186,7 +186,7 @@ describe("Attio graceful no-op", () => {
       companyName: "Acme Recycling",
       note: {
         orderType: "one-time",
-        items: "1211GV62 × 5",
+        items: "BW-SL-11GV-12F-62 × 5",
         taxExemption: parseTaxExemption({}),
       },
     });

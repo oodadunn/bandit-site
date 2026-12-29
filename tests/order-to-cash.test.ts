@@ -46,7 +46,7 @@ async function seedQuotedOrder() {
     customer_notes: "Call before delivery\nReceiving: Liftgate needed",
     items: [
       {
-        product_id: "1414GV250",
+        product_id: "BW-SL-14GV-14F-250",
         product_name: "Single-loop bale ties",
         gauge: "14",
         length_ft: 14,
@@ -170,12 +170,12 @@ describe("customer-facing privacy", () => {
       company: "Rivera Recycling",
       zip: "74103",
       receiving: "liftgate",
-      summary: "10 x 1414GV250",
+      summary: "10 x BW-SL-14GV-14F-250",
       fulfillment: "one_time",
       orderId: "quote_123",
     });
     const confirmationHtml = wrapEmailHtml("Quote request received", confirmation.htmlBody, {
-      items: [{ sku: "1414GV250", name: "Single-loop bale ties" }],
+      items: [{ sku: "BW-SL-14GV-14F-250", name: "Single-loop bale ties" }],
       cards: confirmation.cards,
     });
 
@@ -274,7 +274,7 @@ describe("customer-facing privacy", () => {
       company: "Rivera Recycling",
       zip: "74103",
       receiving: "liftgate",
-      summary: "10 x 1414GV250",
+      summary: "10 x BW-SL-14GV-14F-250",
       fulfillment: "one_time",
       cadence: "bi_weekly",
       orderId: "quote_123",
@@ -287,8 +287,8 @@ describe("customer-facing privacy", () => {
   });
 
   it("uses the stump/box image for horizontal auto-tie wire and the hero fallback otherwise", () => {
-    assert.match(productImageForWireItems([{ sku: "BA-10-1800" }]).src, /wire-pallet-stump-shipping/);
-    assert.match(productImageForWireItems([{ sku: "BOX-12-BA-100" }]).src, /wire-pallet-stump-shipping/);
+    assert.match(productImageForWireItems([{ sku: "BW-ST-10BA-1800" }]).src, /wire-pallet-stump-shipping/);
+    assert.match(productImageForWireItems([{ sku: "BW-BX-12BA-100" }]).src, /wire-pallet-stump-shipping/);
     assert.match(productImageForWireItems([{ name: "mystery freight" }]).src, /hero-baler-wire-editorial\.jpg/);
     const html = wrapEmailHtml("Hello", "<p>Body</p>");
     assert.match(html, new RegExp(BANDIT_EMAIL_LOGO_URL.replace(/\./g, "\\.")));

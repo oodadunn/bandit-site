@@ -66,10 +66,10 @@ describe("wire packaging migration", () => {
 
 describe("cart-to-pallet builder", () => {
   it("splits a full gaylord quantity into coiled pallets using bundlesPerGaylord", () => {
-    const sku = getWireSku("1414GV250");
+    const sku = getWireSku("BW-SL-14GV-14F-250");
     assert.ok(sku?.bundlesPerGaylord);
     const result = buildCartHandlingUnits(
-      [{ sku: "1414GV250", quantity: sku!.bundlesPerGaylord! * 2 }],
+      [{ sku: "BW-SL-14GV-14F-250", quantity: sku!.bundlesPerGaylord! * 2 }],
       { specs: verifiedSpecs() }
     );
     assert.equal(result.handlingUnits.length, 2);
@@ -84,10 +84,10 @@ describe("cart-to-pallet builder", () => {
   });
 
   it("packs leftover bundles as a partial single-loop handling unit", () => {
-    const sku = getWireSku("1414GV125");
+    const sku = getWireSku("BW-SL-14GV-14F-125");
     assert.ok(sku?.bundlesPerGaylord);
     const quantity = sku!.bundlesPerGaylord! + 5;
-    const result = buildCartHandlingUnits([{ sku: "1414GV125", quantity }], { specs: verifiedSpecs() });
+    const result = buildCartHandlingUnits([{ sku: "BW-SL-14GV-14F-125", quantity }], { specs: verifiedSpecs() });
     assert.equal(result.handlingUnits.length, 2);
     assert.equal(result.handlingUnits[0]?.family, "single_loop_coiled_pallet");
     assert.equal(result.handlingUnits[1]?.family, "single_loop_partial");
@@ -96,16 +96,16 @@ describe("cart-to-pallet builder", () => {
   });
 
   it("combines mixed-SKU remainders onto one partial pallet and keeps straight bundles in their own family", () => {
-    const coiled = getWireSku("1414GV125");
-    const other = getWireSku("1112GV125");
+    const coiled = getWireSku("BW-SL-14GV-14F-125");
+    const other = getWireSku("BW-SL-12GV-11F-125");
     assert.ok(coiled?.bundlesPerGaylord && other?.bundlesPerGaylord);
     const result = buildCartHandlingUnits(
       [
-        { sku: "1414GV125", quantity: coiled!.bundlesPerGaylord! + 5 },
-        { sku: "1112GV125", quantity: 6 },
-        { sku: "715GV500", quantity: 5 },
-        { sku: "BOX-12-BA-100", quantity: 3 },
-        { sku: "HT-12-1800", quantity: 2 },
+        { sku: "BW-SL-14GV-14F-125", quantity: coiled!.bundlesPerGaylord! + 5 },
+        { sku: "BW-SL-12GV-11F-125", quantity: 6 },
+        { sku: "BW-SL-15GV-7F-500", quantity: 5 },
+        { sku: "BW-BX-12BA-100", quantity: 3 },
+        { sku: "BW-ST-12HT-1800", quantity: 2 },
       ],
       { specs: verifiedSpecs({ box_wire_pallet: { units_per_pallet: 10 }, stump_wire_pallet: { units_per_pallet: 1 } }) }
     );
@@ -116,18 +116,18 @@ describe("cart-to-pallet builder", () => {
     assert.ok(families.includes("box_wire_pallet"));
     assert.equal(families.filter((family) => family === "stump_wire_pallet").length, 2);
     const partial = result.handlingUnits.find((unit) => unit.family === "single_loop_partial");
-    assert.deepEqual(partial?.skus.map((row) => row.sku).sort(), ["1112GV125", "1414GV125"]);
+    assert.deepEqual(partial?.skus.map((row) => row.sku).sort(), ["BW-SL-12GV-11F-125", "BW-SL-14GV-14F-125"]);
     const straight = result.handlingUnits.find((unit) => unit.family === "single_loop_straight");
-    assert.equal(straight?.skus[0]?.sku, "715GV500");
+    assert.equal(straight?.skus[0]?.sku, "BW-SL-15GV-7F-500");
     const box = result.handlingUnits.find((unit) => unit.family === "box_wire_pallet");
     assert.equal(box?.wireWeightLb, 300);
   });
 
   it("flags liftgate handling units over 2,500 lb", () => {
-    const sku = getWireSku("1414GV250");
+    const sku = getWireSku("BW-SL-14GV-14F-250");
     assert.ok(sku?.bundlesPerGaylord);
     const result = buildCartHandlingUnits(
-      [{ sku: "1414GV250", quantity: sku!.bundlesPerGaylord! }],
+      [{ sku: "BW-SL-14GV-14F-250", quantity: sku!.bundlesPerGaylord! }],
       { specs: verifiedSpecs(), liftgate: true }
     );
     assert.ok((result.handlingUnits[0]?.totalWeightLb ?? 0) > LIFTGATE_WEIGHT_LIMIT_LB);
@@ -136,13 +136,13 @@ describe("cart-to-pallet builder", () => {
   });
 
   it("returns structured errors when pallet dimensions, tare, or freight class are missing", () => {
-    const result = buildCartHandlingUnits([{ sku: "1414GV125", quantity: 80 }]);
+    const result = buildCartHandlingUnits([{ sku: "BW-SL-14GV-14F-125", quantity: 80 }]);
     assert.equal(result.readyToRate, false);
     assert.equal(result.items.length, 0);
     assert.ok(result.issues.some((issue) => issue.code === "MISSING_DIMENSIONS"));
     assert.ok(result.issues.some((issue) => issue.code === "MISSING_TARE"));
     assert.ok(result.issues.some((issue) => issue.code === "MISSING_FREIGHT_CLASS"));
     assert.ok(result.issues.some((issue) => issue.code === "UNVERIFIED_SPEC"));
-    assert.equal(result.handlingUnits[0]?.wireWeightLb, 80 * (getWireSku("1414GV125")?.weightLb ?? 0));
+    assert.equal(result.handlingUnits[0]?.wireWeightLb, 80 * (getWireSku("BW-SL-14GV-14F-125")?.weightLb ?? 0));
   });
 });

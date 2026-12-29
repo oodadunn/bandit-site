@@ -121,7 +121,7 @@ describe("Bandit Wire commercial terms", () => {
       receiving_access: "liftgate",
       items: [
         {
-          product_id: "1414GV250",
+          product_id: "BW-SL-14GV-14F-250",
           product_name: "Single-loop bale ties",
           gauge: "14",
           length_ft: 14,

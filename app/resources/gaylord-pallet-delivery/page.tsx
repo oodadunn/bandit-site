@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/resources/gaylord-pallet-delivery" },
 };
 
-const EXAMPLES = ["1414GV250", "1413GV125", "1412GV125", "1411GV125"]
+const EXAMPLES = ["BW-SL-14GV-14F-250", "BW-SL-13GV-14F-125", "BW-SL-12GV-14F-125", "BW-SL-11GV-14F-125"]
   .map((sku) => WIRE_CATALOG.find((p) => p.sku === sku))
   .filter(Boolean);
 

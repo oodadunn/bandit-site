@@ -12,6 +12,7 @@ import {
   updateOpsOrder,
   type WireOpsOrder,
 } from "@/lib/order-to-cash";
+import { publicBanditSku } from "@/lib/bandit-sku";
 
 export async function createAndSendSalesOrderInvoice(orderId: string): Promise<WireOpsOrder> {
   const order = await getOpsOrder(orderId);
@@ -52,7 +53,7 @@ export async function createAndSendSalesOrderInvoice(orderId: string): Promise<W
     amount: order.customer_delivered_total_cents,
     currency: "usd",
     description: `Delivered wire order ${order.sales_order_number} · ${order.items
-      .map((item) => `${item.quantity} × ${item.product_id}`)
+      .map((item) => `${item.quantity} × ${publicBanditSku(item.product_id) || item.product_id}`)
       .join(", ")}`,
   });
 

@@ -8,6 +8,7 @@ import { getSiteBaseUrl } from "@/lib/stripe";
 import { generatePurchaseOrderPdf } from "@/lib/po-pdf";
 import { archivePurchaseOrderPdf } from "@/lib/po-drive";
 import type { PurchaseOrderRecord } from "@/lib/purchase-orders";
+import { vendorFacingSkuLabel } from "@/lib/bandit-sku";
 import { vendorApprovalGateForPurchaseOrder } from "@/lib/vendor-onboarding";
 
 export function adminAlertEmail(): string {
@@ -41,7 +42,7 @@ export async function notifyAdminOfDraftPurchaseOrder(po: PurchaseOrderRecord): 
     `Payment terms: ${po.payment_terms}`,
     po.due_date ? `Due date: ${po.due_date}` : null,
     `Vendor total: ${formatUsdFromCents(po.total_cents)}${tbd ? " (one or more lines are $0.00 / TBD)" : ""}`,
-    `Lines: ${po.line_items.map((item) => `${item.sku} × ${item.qty}`).join(", ")}`,
+    `Lines: ${po.line_items.map((item) => `${vendorFacingSkuLabel(item.sku, po.vendor_name)} × ${item.qty}`).join(", ")}`,
     po.stripe_session_id ? `Stripe session: ${po.stripe_session_id}` : null,
     po.stripe_invoice_id ? `Stripe invoice: ${po.stripe_invoice_id}` : null,
     "",
@@ -59,7 +60,7 @@ export async function notifyAdminOfDraftPurchaseOrder(po: PurchaseOrderRecord): 
       `Draft PO ${po.po_number}`,
       `<p>A vendor purchase order is ready for review.</p>`,
       {
-        items: po.line_items.map((item) => ({ sku: item.sku, name: item.description })),
+        items: po.line_items.map((item) => ({ sku: vendorFacingSkuLabel(item.sku, po.vendor_name), name: item.description })),
         cards: [
           {
             title: "Purchase order",
@@ -69,7 +70,7 @@ export async function notifyAdminOfDraftPurchaseOrder(po: PurchaseOrderRecord): 
               { label: "Terms", value: po.payment_terms },
               { label: "Due date", value: po.due_date },
               { label: "Vendor total", value: `${formatUsdFromCents(po.total_cents)}${tbd ? " (TBD lines)" : ""}` },
-              { label: "Lines", value: po.line_items.map((item) => `${item.sku} × ${item.qty}`).join(", ") },
+              { label: "Lines", value: po.line_items.map((item) => `${vendorFacingSkuLabel(item.sku, po.vendor_name)} × ${item.qty}`).join(", ") },
             ],
           },
         ],
@@ -146,7 +147,7 @@ export async function sendPurchaseOrderToVendor(po: PurchaseOrderRecord): Promis
            : ""
        }`,
       {
-        items: po.line_items.map((item) => ({ sku: item.sku, name: item.description })),
+        items: po.line_items.map((item) => ({ sku: vendorFacingSkuLabel(item.sku, po.vendor_name), name: item.description })),
         cards: [
           {
             title: "Purchase order",

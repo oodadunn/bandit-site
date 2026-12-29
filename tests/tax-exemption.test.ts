@@ -69,7 +69,7 @@ describe("tax-exemption email rendering", () => {
     const context = orderEmailContextFromMetadata({
       modeLabel: "One-time order",
       total: "$120.00",
-      items: "1211GV62 × 5",
+      items: "BW-SL-11GV-12F-62 × 5",
       sessionId: "cs_test_123",
       metadata: taxExemptionMetadata(details),
     });
@@ -82,7 +82,7 @@ describe("tax-exemption email rendering", () => {
     const context = orderEmailContextFromMetadata({
       modeLabel: "One-time order",
       total: "$120.00",
-      items: "1211GV62 × 5",
+      items: "BW-SL-11GV-12F-62 × 5",
       sessionId: "cs_test_123",
       metadata: { tax_exempt: "false" },
     });
@@ -96,7 +96,7 @@ describe("tax-exemption email rendering", () => {
       orderEmailContextFromMetadata({
         modeLabel: "One-time order",
         total: "$120.00",
-        items: "1211GV62 × 5",
+        items: "BW-SL-11GV-12F-62 × 5",
         sessionId: "cs_test_123",
         metadata: { tax_exempt: "false" },
       })

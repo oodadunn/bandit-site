@@ -145,16 +145,16 @@ export function steelWireLbPerFt(gauge: number): number {
 
 function verticalSku(verticalClass: VerticalClass, material: MaterialLoad): string {
   if (verticalClass === "compact") {
-    if (material === "plastic") return "1012GV125";
-    if (material === "heavy") return "1013GV125";
-    return "1014GV250";
+    if (material === "plastic") return "BW-SL-12GV-10F-125";
+    if (material === "heavy") return "BW-SL-13GV-10F-125";
+    return "BW-SL-14GV-10F-250";
   }
   if (verticalClass === "72x30") {
-    return material === "plastic" ? "1412GV125" : "1413GV125";
+    return material === "plastic" ? "BW-SL-12GV-14F-125" : "BW-SL-13GV-14F-125";
   }
-  if (material === "plastic") return "1412GV125";
-  if (material === "heavy") return "1413GV125";
-  return "1414GV125";
+  if (material === "plastic") return "BW-SL-12GV-14F-125";
+  if (material === "heavy") return "BW-SL-13GV-14F-125";
+  return "BW-SL-14GV-14F-125";
 }
 
 function verticalStrands(verticalClass: VerticalClass): { strands: number; label: string } {
@@ -190,7 +190,7 @@ export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
   }
 
   if (input.horizontalClass === "closed-door") {
-    const sku = input.material === "plastic" ? "1412GV125" : "1413GV125";
+    const sku = input.material === "plastic" ? "BW-SL-12GV-14F-125" : "BW-SL-13GV-14F-125";
     return {
       kind: "single-loop",
       sku,
@@ -204,7 +204,7 @@ export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
   if (input.horizontalClass === "two-ram") {
     return {
       kind: "stump",
-      sku: "HT-12-1800",
+      sku: "BW-ST-12HT-1800",
       strandsPerBale: 6,
       strandLabel: "Continuous auto-tie · typically 6 carrier wires",
       baleWidthIn: 60,
@@ -217,7 +217,7 @@ export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
 
   return {
     kind: "box",
-    sku: "BOX-12-BA-100",
+    sku: "BW-BX-12BA-100",
     strandsPerBale: 4,
     strandLabel: "Continuous auto-tie · typically 4 wires",
     baleWidthIn: 42,
@@ -435,23 +435,23 @@ export function calculateWireBurn(raw: WireBurnInput): WireBurnResult {
     catalogHref: `/quote?service=stump&sku=${encodeURIComponent(spool.id)}&qty=${packagesPerMonth}`,
     secondaryHref: "/wire/stump",
     secondaryLabel: "View stump wire",
-    alternateSku: "HT-11-1800",
+    alternateSku: "BW-ST-11HT-1800",
     alternateName: "11 GA High Tensile Spool",
-    alternateQuoteHref: "/quote?service=stump&sku=HT-11-1800&qty=1",
+    alternateQuoteHref: "/quote?service=stump&sku=BW-ST-11HT-1800&qty=1",
   };
 }
 
 export function catalogHasCalculatorSkus(): boolean {
   const ids = [
-    "1014GV250",
-    "1013GV125",
-    "1012GV125",
-    "1414GV125",
-    "1413GV125",
-    "1412GV125",
-    "BOX-12-BA-100",
-    "HT-12-1800",
-    "HT-11-1800",
+    "BW-SL-14GV-10F-250",
+    "BW-SL-13GV-10F-125",
+    "BW-SL-12GV-10F-125",
+    "BW-SL-14GV-14F-125",
+    "BW-SL-13GV-14F-125",
+    "BW-SL-12GV-14F-125",
+    "BW-BX-12BA-100",
+    "BW-ST-12HT-1800",
+    "BW-ST-11HT-1800",
   ];
   return ids.every((id) => Boolean(getWireSku(id) || getBoxWire(id) || getStumpSpool(id)));
 }

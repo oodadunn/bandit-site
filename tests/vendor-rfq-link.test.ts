@@ -55,7 +55,7 @@ async function seedOrder() {
     product_subtotal: 1880,
     items: [
       {
-        product_id: "1413GV125",
+        product_id: "BW-SL-13GV-14F-125",
         product_name: "13 ga × 14 ft single-loop ties",
         quantity: 5,
         gauge: "13",
@@ -114,7 +114,7 @@ describe("public vendor freight quote page", () => {
     assert.equal(view?.destination, "Tulsa, OK, 74103");
     assert.equal(view?.receiving_type, "Liftgate delivery");
     assert.equal(view?.delivery_notes, "Call before delivery");
-    assert.equal(view?.items[0]?.sku, "1413GV125");
+    assert.equal(view?.items[0]?.sku, "1413GV125 (BW-SL-13GV-14F-125)");
     assert.equal(view?.items[0]?.gauge, "13 ga");
     assert.equal(view?.items[0]?.length, "14 ft");
     assert.equal(view?.items[0]?.ties_per_bundle, 125);

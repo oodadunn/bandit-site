@@ -1,6 +1,6 @@
 [
   {
-    "sku": "1011GV125",
+    "sku": "BW-SL-11GV-10F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 10.0,
@@ -14,7 +14,7 @@
     "name": "11 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1111GV125",
+    "sku": "BW-SL-11GV-11F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 11.0,
@@ -28,7 +28,7 @@
     "name": "11 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "1211GV62",
+    "sku": "BW-SL-11GV-12F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 12.0,
@@ -42,7 +42,7 @@
     "name": "11 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1211GV125",
+    "sku": "BW-SL-11GV-12F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 12.0,
@@ -56,7 +56,7 @@
     "name": "11 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1311GV62",
+    "sku": "BW-SL-11GV-13F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 13.0,
@@ -70,7 +70,7 @@
     "name": "11 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1311GV125",
+    "sku": "BW-SL-11GV-13F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 13.0,
@@ -84,7 +84,7 @@
     "name": "11 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1411GV62",
+    "sku": "BW-SL-11GV-14F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 14.0,
@@ -98,7 +98,7 @@
     "name": "11 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1411GV125",
+    "sku": "BW-SL-11GV-14F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 14.0,
@@ -112,7 +112,7 @@
     "name": "11 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1511GV62",
+    "sku": "BW-SL-11GV-15F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 15.0,
@@ -126,7 +126,7 @@
     "name": "11 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1511GV125",
+    "sku": "BW-SL-11GV-15F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 15.0,
@@ -140,7 +140,7 @@
     "name": "11 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1611GV62",
+    "sku": "BW-SL-11GV-16F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 16.0,
@@ -154,7 +154,7 @@
     "name": "11 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1611GV125",
+    "sku": "BW-SL-11GV-16F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 16.0,
@@ -168,7 +168,7 @@
     "name": "11 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1711GV62",
+    "sku": "BW-SL-11GV-17F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 17.0,
@@ -182,7 +182,7 @@
     "name": "11 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1711GV125",
+    "sku": "BW-SL-11GV-17F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 17.0,
@@ -196,7 +196,7 @@
     "name": "11 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1811GV62",
+    "sku": "BW-SL-11GV-18F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 18.0,
@@ -210,7 +210,7 @@
     "name": "11 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "1811GV125",
+    "sku": "BW-SL-11GV-18F-125",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 18.0,
@@ -224,7 +224,7 @@
     "name": "11 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "1911GV62",
+    "sku": "BW-SL-11GV-19F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 19.0,
@@ -238,7 +238,7 @@
     "name": "11 ga \u00d7 19 ft single-loop ties"
   },
   {
-    "sku": "2011GV62",
+    "sku": "BW-SL-11GV-20F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 20.0,
@@ -252,7 +252,7 @@
     "name": "11 ga \u00d7 20 ft single-loop ties"
   },
   {
-    "sku": "2111GV62",
+    "sku": "BW-SL-11GV-21F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 21.0,
@@ -266,7 +266,7 @@
     "name": "11 ga \u00d7 21 ft single-loop ties"
   },
   {
-    "sku": "21611GV62",
+    "sku": "BW-SL-11GV-21H5F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 21.5,
@@ -280,7 +280,7 @@
     "name": "11 ga \u00d7 21.5 ft single-loop ties"
   },
   {
-    "sku": "2211GV62",
+    "sku": "BW-SL-11GV-22F-62",
     "gauge": 11.0,
     "gaugeLabel": "11",
     "lengthFt": 22.0,
@@ -294,7 +294,7 @@
     "name": "11 ga \u00d7 22 ft single-loop ties"
   },
   {
-    "sku": "1012GV125",
+    "sku": "BW-SL-12GV-10F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 10.0,
@@ -308,7 +308,7 @@
     "name": "12 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1112GV125",
+    "sku": "BW-SL-12GV-11F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 11.0,
@@ -322,7 +322,7 @@
     "name": "12 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "1212GV125",
+    "sku": "BW-SL-12GV-12F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 12.0,
@@ -336,7 +336,7 @@
     "name": "12 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1312GV125",
+    "sku": "BW-SL-12GV-13F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 13.0,
@@ -350,7 +350,7 @@
     "name": "12 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1412GV125",
+    "sku": "BW-SL-12GV-14F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 14.0,
@@ -364,7 +364,7 @@
     "name": "12 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1512GV125",
+    "sku": "BW-SL-12GV-15F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 15.0,
@@ -378,7 +378,7 @@
     "name": "12 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1612GV125",
+    "sku": "BW-SL-12GV-16F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 16.0,
@@ -392,7 +392,7 @@
     "name": "12 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1712GV125",
+    "sku": "BW-SL-12GV-17F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 17.0,
@@ -406,7 +406,7 @@
     "name": "12 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1812GV125",
+    "sku": "BW-SL-12GV-18F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 18.0,
@@ -420,7 +420,7 @@
     "name": "12 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "1912GV125",
+    "sku": "BW-SL-12GV-19F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 19.0,
@@ -434,7 +434,7 @@
     "name": "12 ga \u00d7 19 ft single-loop ties"
   },
   {
-    "sku": "2012GV125",
+    "sku": "BW-SL-12GV-20F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 20.0,
@@ -448,7 +448,7 @@
     "name": "12 ga \u00d7 20 ft single-loop ties"
   },
   {
-    "sku": "2112GV125",
+    "sku": "BW-SL-12GV-21F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 21.0,
@@ -462,7 +462,7 @@
     "name": "12 ga \u00d7 21 ft single-loop ties"
   },
   {
-    "sku": "2112GV62",
+    "sku": "BW-SL-12GV-21F-62",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 21.0,
@@ -476,7 +476,7 @@
     "name": "12 ga \u00d7 21 ft single-loop ties"
   },
   {
-    "sku": "2212GV125",
+    "sku": "BW-SL-12GV-22F-125",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 22.0,
@@ -490,7 +490,7 @@
     "name": "12 ga \u00d7 22 ft single-loop ties"
   },
   {
-    "sku": "2212GV62",
+    "sku": "BW-SL-12GV-22F-62",
     "gauge": 12.0,
     "gaugeLabel": "12",
     "lengthFt": 22.0,
@@ -504,7 +504,7 @@
     "name": "12 ga \u00d7 22 ft single-loop ties"
   },
   {
-    "sku": "13125GV125",
+    "sku": "BW-SL-12HGV-13F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 13.0,
@@ -518,7 +518,7 @@
     "name": "12.5 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "14125GV125",
+    "sku": "BW-SL-12HGV-14F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 14.0,
@@ -532,7 +532,7 @@
     "name": "12.5 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "15125GV125",
+    "sku": "BW-SL-12HGV-15F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 15.0,
@@ -546,7 +546,7 @@
     "name": "12.5 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "16125GV125",
+    "sku": "BW-SL-12HGV-16F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 16.0,
@@ -560,7 +560,7 @@
     "name": "12.5 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "17125GV125",
+    "sku": "BW-SL-12HGV-17F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 17.0,
@@ -574,7 +574,7 @@
     "name": "12.5 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "18125GV125",
+    "sku": "BW-SL-12HGV-18F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 18.0,
@@ -588,7 +588,7 @@
     "name": "12.5 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "19125GV125",
+    "sku": "BW-SL-12HGV-19F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 19.0,
@@ -602,7 +602,7 @@
     "name": "12.5 ga \u00d7 19 ft single-loop ties"
   },
   {
-    "sku": "21125GV125",
+    "sku": "BW-SL-12HGV-21F-125",
     "gauge": 12.5,
     "gaugeLabel": "12.5",
     "lengthFt": 21.0,
@@ -616,7 +616,7 @@
     "name": "12.5 ga \u00d7 21 ft single-loop ties"
   },
   {
-    "sku": "1013GV125",
+    "sku": "BW-SL-13GV-10F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 10.0,
@@ -630,7 +630,7 @@
     "name": "13 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1013GV250",
+    "sku": "BW-SL-13GV-10F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 10.0,
@@ -644,7 +644,7 @@
     "name": "13 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1113GV250",
+    "sku": "BW-SL-13GV-11F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 11.0,
@@ -658,7 +658,7 @@
     "name": "13 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "1213GV125",
+    "sku": "BW-SL-13GV-12F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 12.0,
@@ -672,7 +672,7 @@
     "name": "13 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1213GV250",
+    "sku": "BW-SL-13GV-12F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 12.0,
@@ -686,7 +686,7 @@
     "name": "13 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1313GV125",
+    "sku": "BW-SL-13GV-13F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 13.0,
@@ -700,7 +700,7 @@
     "name": "13 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1313GV250",
+    "sku": "BW-SL-13GV-13F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 13.0,
@@ -714,7 +714,7 @@
     "name": "13 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1413GV125",
+    "sku": "BW-SL-13GV-14F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 14.0,
@@ -728,7 +728,7 @@
     "name": "13 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1413GV250",
+    "sku": "BW-SL-13GV-14F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 14.0,
@@ -742,7 +742,7 @@
     "name": "13 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1513GV125",
+    "sku": "BW-SL-13GV-15F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 15.0,
@@ -756,7 +756,7 @@
     "name": "13 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1513GV250",
+    "sku": "BW-SL-13GV-15F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 15.0,
@@ -770,7 +770,7 @@
     "name": "13 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1613GV125",
+    "sku": "BW-SL-13GV-16F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 16.0,
@@ -784,7 +784,7 @@
     "name": "13 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1613GV250",
+    "sku": "BW-SL-13GV-16F-250",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 16.0,
@@ -798,7 +798,7 @@
     "name": "13 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1713GV125",
+    "sku": "BW-SL-13GV-17F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 17.0,
@@ -812,7 +812,7 @@
     "name": "13 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1813GV125",
+    "sku": "BW-SL-13GV-18F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 18.0,
@@ -826,7 +826,7 @@
     "name": "13 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "1913GV125",
+    "sku": "BW-SL-13GV-19F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 19.0,
@@ -840,7 +840,7 @@
     "name": "13 ga \u00d7 19 ft single-loop ties"
   },
   {
-    "sku": "2013GV125",
+    "sku": "BW-SL-13GV-20F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 20.0,
@@ -854,7 +854,7 @@
     "name": "13 ga \u00d7 20 ft single-loop ties"
   },
   {
-    "sku": "2113GV125",
+    "sku": "BW-SL-13GV-21F-125",
     "gauge": 13.0,
     "gaugeLabel": "13",
     "lengthFt": 21.0,
@@ -868,7 +868,7 @@
     "name": "13 ga \u00d7 21 ft single-loop ties"
   },
   {
-    "sku": "9135GV250",
+    "sku": "BW-SL-13HGV-9F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 9.0,
@@ -882,7 +882,7 @@
     "name": "13.5 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "10135GV125",
+    "sku": "BW-SL-13HGV-10F-125",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 10.0,
@@ -896,7 +896,7 @@
     "name": "13.5 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "10135GV250",
+    "sku": "BW-SL-13HGV-10F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 10.0,
@@ -910,7 +910,7 @@
     "name": "13.5 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "11135GV250",
+    "sku": "BW-SL-13HGV-11F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 11.0,
@@ -924,7 +924,7 @@
     "name": "13.5 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "12135GV250",
+    "sku": "BW-SL-13HGV-12F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 12.0,
@@ -938,7 +938,7 @@
     "name": "13.5 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "13135GV125",
+    "sku": "BW-SL-13HGV-13F-125",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 13.0,
@@ -952,7 +952,7 @@
     "name": "13.5 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "13135GV250",
+    "sku": "BW-SL-13HGV-13F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 13.0,
@@ -966,7 +966,7 @@
     "name": "13.5 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "14135GV125",
+    "sku": "BW-SL-13HGV-14F-125",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 14.0,
@@ -980,7 +980,7 @@
     "name": "13.5 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "14135GV250",
+    "sku": "BW-SL-13HGV-14F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 14.0,
@@ -994,7 +994,7 @@
     "name": "13.5 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "15135GV250",
+    "sku": "BW-SL-13HGV-15F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 15.0,
@@ -1008,7 +1008,7 @@
     "name": "13.5 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "16135GV125",
+    "sku": "BW-SL-13HGV-16F-125",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 16.0,
@@ -1022,7 +1022,7 @@
     "name": "13.5 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "16135GV250",
+    "sku": "BW-SL-13HGV-16F-250",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 16.0,
@@ -1036,7 +1036,7 @@
     "name": "13.5 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "18135GV125",
+    "sku": "BW-SL-13HGV-18F-125",
     "gauge": 13.5,
     "gaugeLabel": "13.5",
     "lengthFt": 18.0,
@@ -1050,7 +1050,7 @@
     "name": "13.5 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "714GV250",
+    "sku": "BW-SL-14GV-7F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 7.0,
@@ -1064,7 +1064,7 @@
     "name": "14 ga \u00d7 7 ft single-loop ties"
   },
   {
-    "sku": "814GV250",
+    "sku": "BW-SL-14GV-8F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 8.0,
@@ -1078,7 +1078,7 @@
     "name": "14 ga \u00d7 8 ft single-loop ties"
   },
   {
-    "sku": "914GV250",
+    "sku": "BW-SL-14GV-9F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 9.0,
@@ -1092,7 +1092,7 @@
     "name": "14 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "1014GV250",
+    "sku": "BW-SL-14GV-10F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 10.0,
@@ -1106,7 +1106,7 @@
     "name": "14 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1114GV250",
+    "sku": "BW-SL-14GV-11F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 11.0,
@@ -1120,7 +1120,7 @@
     "name": "14 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "1214GV250",
+    "sku": "BW-SL-14GV-12F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 12.0,
@@ -1134,7 +1134,7 @@
     "name": "14 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1314GV250",
+    "sku": "BW-SL-14GV-13F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 13.0,
@@ -1148,7 +1148,7 @@
     "name": "14 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1414GV25",
+    "sku": "BW-SL-14GV-14F-25",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 14.0,
@@ -1162,7 +1162,7 @@
     "name": "14 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1414GV125",
+    "sku": "BW-SL-14GV-14F-125",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 14.0,
@@ -1176,7 +1176,7 @@
     "name": "14 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1414GV250",
+    "sku": "BW-SL-14GV-14F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 14.0,
@@ -1190,7 +1190,7 @@
     "name": "14 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1514GV125",
+    "sku": "BW-SL-14GV-15F-125",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 15.0,
@@ -1204,7 +1204,7 @@
     "name": "14 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1514GV250",
+    "sku": "BW-SL-14GV-15F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 15.0,
@@ -1218,7 +1218,7 @@
     "name": "14 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "1614GV125",
+    "sku": "BW-SL-14GV-16F-125",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 16.0,
@@ -1232,7 +1232,7 @@
     "name": "14 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1614GV250",
+    "sku": "BW-SL-14GV-16F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 16.0,
@@ -1246,7 +1246,7 @@
     "name": "14 ga \u00d7 16 ft single-loop ties"
   },
   {
-    "sku": "1714GV125",
+    "sku": "BW-SL-14GV-17F-125",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 17.0,
@@ -1260,7 +1260,7 @@
     "name": "14 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1714GV250",
+    "sku": "BW-SL-14GV-17F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 17.0,
@@ -1274,7 +1274,7 @@
     "name": "14 ga \u00d7 17 ft single-loop ties"
   },
   {
-    "sku": "1814GV125",
+    "sku": "BW-SL-14GV-18F-125",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 18.0,
@@ -1288,7 +1288,7 @@
     "name": "14 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "1814GV250",
+    "sku": "BW-SL-14GV-18F-250",
     "gauge": 14.0,
     "gaugeLabel": "14",
     "lengthFt": 18.0,
@@ -1302,7 +1302,7 @@
     "name": "14 ga \u00d7 18 ft single-loop ties"
   },
   {
-    "sku": "9145GV125",
+    "sku": "BW-SL-14HGV-9F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 9.0,
@@ -1316,7 +1316,7 @@
     "name": "14.5 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "9145GV250",
+    "sku": "BW-SL-14HGV-9F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 9.0,
@@ -1330,7 +1330,7 @@
     "name": "14.5 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "10145GV125",
+    "sku": "BW-SL-14HGV-10F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 10.0,
@@ -1344,7 +1344,7 @@
     "name": "14.5 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "10145GV250",
+    "sku": "BW-SL-14HGV-10F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 10.0,
@@ -1358,7 +1358,7 @@
     "name": "14.5 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "11145GV125",
+    "sku": "BW-SL-14HGV-11F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 11.0,
@@ -1372,7 +1372,7 @@
     "name": "14.5 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "11145GV250",
+    "sku": "BW-SL-14HGV-11F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 11.0,
@@ -1386,7 +1386,7 @@
     "name": "14.5 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "12145GV125",
+    "sku": "BW-SL-14HGV-12F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 12.0,
@@ -1400,7 +1400,7 @@
     "name": "14.5 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "12145GV250",
+    "sku": "BW-SL-14HGV-12F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 12.0,
@@ -1414,7 +1414,7 @@
     "name": "14.5 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "13145GV125",
+    "sku": "BW-SL-14HGV-13F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 13.0,
@@ -1428,7 +1428,7 @@
     "name": "14.5 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "13145GV250",
+    "sku": "BW-SL-14HGV-13F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 13.0,
@@ -1442,7 +1442,7 @@
     "name": "14.5 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "14145GV125",
+    "sku": "BW-SL-14HGV-14F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 14.0,
@@ -1456,7 +1456,7 @@
     "name": "14.5 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "14145GV250",
+    "sku": "BW-SL-14HGV-14F-250",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 14.0,
@@ -1470,7 +1470,7 @@
     "name": "14.5 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "15145GV125",
+    "sku": "BW-SL-14HGV-15F-125",
     "gauge": 14.5,
     "gaugeLabel": "14.5",
     "lengthFt": 15.0,
@@ -1484,7 +1484,7 @@
     "name": "14.5 ga \u00d7 15 ft single-loop ties"
   },
   {
-    "sku": "715GV500",
+    "sku": "BW-SL-15GV-7F-500",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 7.0,
@@ -1498,7 +1498,7 @@
     "name": "15 ga \u00d7 7 ft single-loop ties"
   },
   {
-    "sku": "815GV250",
+    "sku": "BW-SL-15GV-8F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 8.0,
@@ -1512,7 +1512,7 @@
     "name": "15 ga \u00d7 8 ft single-loop ties"
   },
   {
-    "sku": "815GV500",
+    "sku": "BW-SL-15GV-8F-500",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 8.0,
@@ -1526,7 +1526,7 @@
     "name": "15 ga \u00d7 8 ft single-loop ties"
   },
   {
-    "sku": "915GV250",
+    "sku": "BW-SL-15GV-9F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 9.0,
@@ -1540,7 +1540,7 @@
     "name": "15 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "915GV500",
+    "sku": "BW-SL-15GV-9F-500",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 9.0,
@@ -1554,7 +1554,7 @@
     "name": "15 ga \u00d7 9 ft single-loop ties"
   },
   {
-    "sku": "1015GV250",
+    "sku": "BW-SL-15GV-10F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 10.0,
@@ -1568,7 +1568,7 @@
     "name": "15 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1015GV500",
+    "sku": "BW-SL-15GV-10F-500",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 10.0,
@@ -1582,7 +1582,7 @@
     "name": "15 ga \u00d7 10 ft single-loop ties"
   },
   {
-    "sku": "1115GV250",
+    "sku": "BW-SL-15GV-11F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 11.0,
@@ -1596,7 +1596,7 @@
     "name": "15 ga \u00d7 11 ft single-loop ties"
   },
   {
-    "sku": "1215GV250",
+    "sku": "BW-SL-15GV-12F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 12.0,
@@ -1610,7 +1610,7 @@
     "name": "15 ga \u00d7 12 ft single-loop ties"
   },
   {
-    "sku": "1315GV250",
+    "sku": "BW-SL-15GV-13F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 13.0,
@@ -1624,7 +1624,7 @@
     "name": "15 ga \u00d7 13 ft single-loop ties"
   },
   {
-    "sku": "1415GV250",
+    "sku": "BW-SL-15GV-14F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 14.0,
@@ -1638,7 +1638,7 @@
     "name": "15 ga \u00d7 14 ft single-loop ties"
   },
   {
-    "sku": "1515GV250",
+    "sku": "BW-SL-15GV-15F-250",
     "gauge": 15.0,
     "gaugeLabel": "15",
     "lengthFt": 15.0,

@@ -86,8 +86,8 @@ export default function FindMyWireSelector() {
         gauge: "14 ga for standard OCC; 13 ga for heavy OCC or mixed loads",
         length: "13–14 ft single-loop",
         ties: "4 ties per bale, one direction only",
-        sku: "1414GV125",
-        href: "/wire/order?sku=1414GV125&length=14&gauge=14",
+        sku: "BW-SL-14GV-14F-125",
+        href: "/wire/order?sku=BW-SL-14GV-14F-125&length=14&gauge=14",
         quoteHref: null as string | null,
       };
     }
@@ -96,8 +96,8 @@ export default function FindMyWireSelector() {
         gauge: "14 ga for standard OCC; 13 ga for heavy OCC or plastics",
         length: "14 ft single-loop",
         ties: "Use every tie slot; typically 4–6 ties per bale, one direction only",
-        sku: "1414GV125",
-        href: "/wire/order?sku=1414GV125&length=14&gauge=14",
+        sku: "BW-SL-14GV-14F-125",
+        href: "/wire/order?sku=BW-SL-14GV-14F-125&length=14&gauge=14",
         quoteHref: null as string | null,
       };
     }
@@ -107,8 +107,8 @@ export default function FindMyWireSelector() {
           gauge: "13 ga, or 12 ga for extra-dense loads",
           length: "15–16 ft single-loop",
           ties: "5–6 ties per bale, one direction only",
-          sku: "1613GV125",
-          href: "/wire/order?sku=1613GV125&length=16&gauge=13",
+          sku: "BW-SL-13GV-16F-125",
+          href: "/wire/order?sku=BW-SL-13GV-16F-125&length=16&gauge=13",
           quoteHref: null as string | null,
         };
       }
@@ -116,8 +116,8 @@ export default function FindMyWireSelector() {
         gauge: "13 ga recommended for wide bales",
         length: "14 ft single-loop",
         ties: "5–6 ties per bale, one direction only",
-        sku: "1413GV125",
-        href: "/wire/order?sku=1413GV125&length=14&gauge=13",
+        sku: "BW-SL-13GV-14F-125",
+        href: "/wire/order?sku=BW-SL-13GV-14F-125&length=14&gauge=13",
         quoteHref: null as string | null,
       };
     }
@@ -126,8 +126,8 @@ export default function FindMyWireSelector() {
         gauge: "12 ga or 13 ga",
         length: "14 ft single-loop (verify bale height)",
         ties: "4–5 ties per bale, one direction only",
-        sku: "1413GV125",
-        href: "/wire/order?sku=1413GV125&length=14",
+        sku: "BW-SL-13GV-14F-125",
+        href: "/wire/order?sku=BW-SL-13GV-14F-125&length=14",
         quoteHref: null as string | null,
       };
     }

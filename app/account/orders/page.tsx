@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import CreateAccountCard from "@/components/CreateAccountCard";
 import { accountAuthHeaders, readAccountSession } from "@/lib/account-session";
 import { writeLastOrder } from "@/lib/last-order";
+import { publicBanditSku } from "@/lib/bandit-sku";
 import { FieldError, FormErrorSummary } from "@/components/FormValidation";
 import { fieldControlClass, isValidEmail, scrollToFieldIssue, type FieldIssue } from "@/lib/form-field-errors";
 
@@ -159,7 +160,7 @@ export default function AccountOrdersPage() {
               <div className="text-white font-mono text-sm mb-2">{order.sales_order_number || order.id}</div>
               <ul className="text-sm text-gray-400">
                 {(order.wire_order_items ?? []).map((item, i) => (
-                  <li key={i}>{item.quantity} × {item.product_name || item.product_id}</li>
+                  <li key={i}>{item.quantity} × {item.product_name || publicBanditSku(item.product_id) || item.product_id}</li>
                 ))}
               </ul>
               {(order.carrier_name || order.pro_bol_number) && (

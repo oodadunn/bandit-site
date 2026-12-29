@@ -30,8 +30,8 @@ function checkoutSession(overrides: Partial<Stripe.Checkout.Session> = {}): Stri
       phone: "601-555-0100",
     },
     metadata: {
-      items: JSON.stringify([{ sku: "1211GV62", quantity: 5, tier: "under_pallet" }]),
-      sku: "1211GV62",
+      items: JSON.stringify([{ sku: "BW-SL-11GV-12F-62", quantity: 5, tier: "under_pallet" }]),
+      sku: "BW-SL-11GV-12F-62",
       quantity: "5",
       bundle_tier: "under_pallet",
       cadence: "one_time",

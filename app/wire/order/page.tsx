@@ -33,7 +33,7 @@ export default async function WireOrderPage({
   const qty = params.qty ? Number(params.qty) : undefined;
   await ensurePublishedRetailRates();
   const directCheckout = isDirectCheckoutEnabled();
-  const featured = getWireSku(params.sku || "1414GV125") ?? WIRE_CATALOG[0];
+  const featured = getWireSku(params.sku || "BW-SL-14GV-14F-125") ?? WIRE_CATALOG[0];
   const quote = retailQuoteForSku(featured, 1);
 
   return (

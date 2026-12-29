@@ -6,7 +6,8 @@
  * alternate layouts such as Accent Wire's Material / Price / unit grid.
  * Missing weights, finish, and freight terms are flagged — never guessed.
  */
-import { BOX_WIRE, getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { BOX_WIRE, getBoxWire, getWireSku, WIRE_CATALOG } from "@/lib/wire-catalog";
+import { lookupSkuRecord, resolveBanditSku } from "@/lib/bandit-sku";
 import { DEFAULT_MARGIN, retailFromCost } from "@/lib/vendor-pricing-math";
 import { parseEffectiveDate } from "@/lib/vendor-price-dates";
 import { parseCsv } from "@/lib/csv-parse";
@@ -247,8 +248,8 @@ export function suggestCatalogSku(input: {
   productType?: ProductType;
   weightLb?: number | null;
 }): string | null {
-  if (input.catalogSku && getWireSku(input.catalogSku)) return input.catalogSku.toUpperCase();
-  if (input.vendorCode && getWireSku(input.vendorCode)) return input.vendorCode.toUpperCase();
+  if (input.catalogSku && getWireSku(input.catalogSku)) return resolveBanditSku(input.catalogSku) ?? input.catalogSku.toUpperCase();
+  if (input.vendorCode && getWireSku(input.vendorCode)) return resolveBanditSku(input.vendorCode) ?? input.vendorCode.toUpperCase();
   if (input.productType === "box_wire") {
     const box = BOX_WIRE.find(
       (item) => item.weightLb === input.weightLb && (input.gauge == null || item.gauge === input.gauge)
@@ -266,7 +267,8 @@ export function suggestCatalogSku(input: {
 }
 
 function looksLikeAbpSku(value: string): boolean {
-  return /^[0-9]{3,5}[A-Z]{2}[0-9]{2,4}$/i.test(value.trim());
+  const trimmed = value.trim();
+  return /^[0-9]{3,5}[A-Z]{2}[0-9]{2,4}$/i.test(trimmed) || /^BW-[A-Z]{2}-[A-Z0-9-]+$/i.test(trimmed);
 }
 
 function isFootnoteRow(row: string[]): boolean {
@@ -419,12 +421,12 @@ function currentRetailForSku(sku: string | null, snapshot: PublishedRetailSnapsh
   if (!sku) return { amount: null, label: null };
   const product = getWireSku(sku);
   if (!product) {
-    if (sku.startsWith("BOX-") && snapshot.boxRetailPer100lb != null) {
+    if ((sku.startsWith("BOX-") || sku.startsWith("BW-BX-") || getBoxWire(sku)) && snapshot.boxRetailPer100lb != null) {
       return { amount: snapshot.boxRetailPer100lb, label: "Current box retail" };
     }
     return { amount: null, label: null };
   }
-  const override = snapshot.skuOverrides[product.sku];
+  const override = lookupSkuRecord(snapshot.skuOverrides, product.sku);
   const cents = override?.underPalletUnitCents;
   if (cents != null) return { amount: cents / 100, label: "Current bundle retail" };
   const amount = Math.round(product.weightLb * snapshot.underPalletRetailPerLb * 100) / 100;
@@ -560,7 +562,9 @@ function parseSheetRows(
     const gaylordRaw = palletIdx >= 0 ? cell(raw, palletIdx) : "";
     const bundlesPerPallet = /straight\s*bundle/i.test(gaylordRaw) ? null : parseMoney(gaylordRaw);
     const explicitSku = (skuIdx >= 0 ? cell(raw, skuIdx) : "") || (vendorCode && looksLikeAbpSku(vendorCode) ? vendorCode.toUpperCase() : "");
-    const catalogSku = explicitSku && (getWireSku(explicitSku) || explicitSku.startsWith("BOX-")) ? explicitSku.toUpperCase() : null;
+    const catalogSku = explicitSku && (getWireSku(explicitSku) || getBoxWire(explicitSku) || explicitSku.startsWith("BOX-") || explicitSku.startsWith("BW-BX-"))
+      ? (resolveBanditSku(explicitSku) ?? explicitSku.toUpperCase())
+      : null;
     const suggested = suggestCatalogSku({
       catalogSku,
       vendorCode,

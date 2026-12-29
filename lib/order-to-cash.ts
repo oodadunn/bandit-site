@@ -12,6 +12,7 @@ import {
   retailFromCostCents,
   type FreightMarkupMode,
 } from "@/lib/quote-math";
+import { publicBanditSku } from "@/lib/bandit-sku";
 export type ReceivingAccess = "commercial_dock" | "liftgate";
 export type { FreightMarkupMode };
 
@@ -332,7 +333,7 @@ export function advanceOpsStatus(current: OpsStatus, next: OpsStatus): OpsStatus
 }
 
 const CUSTOMER_LEAK_PATTERN =
-  /oodaloli|american baling|amanda@americanbaling|wholesale|target_margin|vendor_delivered|vendor_wire_cost|vendor_freight_cost|\/lb|per[- ]pound|25%\s*margin/i;
+  /oodaloli|american baling|amanda@americanbaling|wholesale|target_margin|vendor_delivered|vendor_wire_cost|vendor_freight_cost|\/lb|per[- ]pound|25%\s*margin|\b\d{3,5}(?:GV|BA|HT)\d{2,3}\b/i;
 
 export function customerFacingTextLeaks(value: string): boolean {
   return CUSTOMER_LEAK_PATTERN.test(value);
@@ -481,7 +482,7 @@ export function toCustomerSalesOrderView(order: WireOpsOrder): CustomerSalesOrde
     pro_bol_number: order.pro_bol_number,
     estimated_delivery_date: order.estimated_delivery_date,
     items: order.items.map((item) => ({
-      product_id: item.product_id,
+      product_id: publicBanditSku(item.product_id) || item.product_id,
       product_name: item.product_name,
       gauge: item.gauge,
       length_ft: item.length_ft,

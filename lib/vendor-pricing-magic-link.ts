@@ -251,7 +251,7 @@ function emptyMissingLines(): PortalPriceLine[] {
     lines.push({
       id: `box-${gauge}`,
       family: "box_wire",
-      sku: `BOX-${gauge}-BA-100`,
+      sku: `BW-BX-${gauge}BA-100`,
       description: `${gauge} ga Black Annealed Auto-Tie Box Wire`,
       gauge: `${gauge} ga`,
       finish: "Black Annealed",
@@ -267,7 +267,7 @@ function emptyMissingLines(): PortalPriceLine[] {
     lines.push({
       id: `box-${gauge}-50`,
       family: "box_wire",
-      sku: `BOX-${gauge}-BA-50`,
+      sku: `BW-BX-${gauge}BA-50`,
       description: `${gauge} ga Black Annealed Auto-Tie Box Wire · 50 lb carton`,
       gauge: `${gauge} ga`,
       finish: "Black Annealed",
@@ -285,7 +285,7 @@ function emptyMissingLines(): PortalPriceLine[] {
     lines.push({
       id: `stand-${gauge}`,
       family: "stand_wire",
-      sku: `BA-${gauge}-1800`,
+      sku: `BW-ST-${gauge}BA-1800`,
       description: `${gauge} ga Black Annealed Stand / Stump / Tall Stem Wire`,
       gauge: `${gauge} ga`,
       finish: "Black Annealed",
@@ -442,7 +442,7 @@ function toNormalizedRow(line: PortalPriceLine, index: number): NormalizedVendor
     rowIndex: index,
     vendorCode: line.sku,
     rawDescription: line.description,
-    catalogSku: line.sku && getWireSku(line.sku) ? line.sku : null,
+    catalogSku: line.sku && getWireSku(line.sku) ? getWireSku(line.sku)!.sku : null,
     catalogSkuSuggested: null,
     productType,
     finish,

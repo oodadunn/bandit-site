@@ -111,7 +111,7 @@ const emptyForm = {
   postal_code: "",
   phone: "",
   delivery_notes: "",
-  sku: "1414GV250",
+  sku: "BW-SL-14GV-14F-250",
   quantity: "5",
 };
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { resolveBanditSku } from "@/lib/bandit-sku";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
@@ -19,6 +20,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ sku: string }> }): Promise<Metadata> {
   const { sku } = await params;
+  const canonical = resolveBanditSku(sku);
+  if (canonical && canonical !== sku) redirect(`/wire/products/${canonical}`);
   const product = getWireSku(sku);
   const box = getBoxWire(sku);
   const spool = getStumpSpool(sku);
@@ -46,6 +49,8 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
 
 export default async function WireProductPage({ params }: { params: Promise<{ sku: string }> }) {
   const { sku } = await params;
+  const canonical = resolveBanditSku(sku);
+  if (canonical && canonical !== sku) redirect(`/wire/products/${canonical}`);
   const product = getWireSku(sku);
   const box = getBoxWire(sku);
   const spool = getStumpSpool(sku);
