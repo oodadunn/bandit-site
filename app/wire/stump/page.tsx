@@ -3,7 +3,7 @@ import Link from "next/link";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import { OemTablesForBaler } from "@/components/OemCompatibilityTable";
-import { BOX_WIRE, STUMP_SPOOLS } from "@/lib/wire-catalog";
+import { BOX_WIRE, STUMP_SPOOLS, type BoxWire, type StumpSpool } from "@/lib/wire-catalog";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { breadcrumbJsonLd } from "@/lib/jsonld";
 import { BoxWireIcon, HorizontalAutoTieBalerIcon, StumpWireIcon } from "@/components/bandit-icons";
@@ -14,6 +14,79 @@ export const metadata: Metadata = {
   description: "11 GA and 12 GA high tensile spools and 10 GA and 11 GA black annealed spools, about 1,800 lb, with OEM compatibility for Marathon, Max-Pak, and Cram-A-Lot auto-tie balers.",
   alternates: { canonical: "/wire/stump" },
 };
+
+function stumpSpoolPhoto(spool: StumpSpool) {
+  return spool.finish === "High Tensile" ? BANDIT_PHOTOS.stumpSpoolHighTensile : BANDIT_PHOTOS.stumpSpoolBlackAnnealed;
+}
+
+function ProductPhoto({
+  src,
+  alt,
+}: {
+  src: string;
+  alt: string;
+}) {
+  return (
+    <CoverImage
+      src={src}
+      alt={alt}
+      aspect="4/3"
+      sizes="(min-width: 1024px) 22vw, (min-width: 640px) 38vw, 90vw"
+      className="media-frame rounded-lg"
+      imageClassName="object-cover object-center"
+      zoom
+    />
+  );
+}
+
+function BoxWireCard({ box }: { box: BoxWire }) {
+  return (
+    <div className="card-dark group grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(10.5rem,42%)] sm:items-center">
+      <div className="min-w-0">
+        <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{box.id}</div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
+          <BoxWireIcon size={22} className="shrink-0 text-[var(--text-secondary)]" />
+          {box.name}
+        </h2>
+        <p className="text-sm text-[var(--text-secondary)] mb-4 flex flex-wrap items-center gap-2">
+          <WireGaugeIndicator gauge={box.gauge} />
+          <span>
+            · {box.finish} · about {box.weightLb.toLocaleString()} lb box
+          </span>
+        </p>
+        <Link href={`/quote?service=box&sku=${box.id}`} className="btn-ghost-green text-sm">
+          Request a quote
+        </Link>
+      </div>
+      <ProductPhoto src={BANDIT_PHOTOS.boxWirePallet.src} alt={BANDIT_PHOTOS.boxWirePallet.alt} />
+    </div>
+  );
+}
+
+function StumpSpoolCard({ spool }: { spool: StumpSpool }) {
+  const photo = stumpSpoolPhoto(spool);
+  return (
+    <div className="card-dark group grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(10.5rem,42%)] sm:items-center">
+      <div className="min-w-0">
+        <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{spool.id}</div>
+        <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
+          <StumpWireIcon size={22} className="shrink-0 text-[var(--text-secondary)]" />
+          {spool.name}
+        </h2>
+        <p className="text-sm text-[var(--text-secondary)] mb-4 flex flex-wrap items-center gap-2">
+          <WireGaugeIndicator gauge={spool.gauge} />
+          <span>
+            · {spool.finish} · about {spool.weightLb.toLocaleString()} lb spool
+          </span>
+        </p>
+        <Link href={`/quote?service=stump&sku=${spool.id}`} className="btn-ghost-green text-sm">
+          Request a quote
+        </Link>
+      </div>
+      <ProductPhoto src={photo.src} alt={photo.alt} />
+    </div>
+  );
+}
 
 export default function StumpWirePage() {
   return (
@@ -48,42 +121,12 @@ export default function StumpWirePage() {
           <StumpWireIcon size={22} />
           <span>Stump / carrier spools</span>
         </div>
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid lg:grid-cols-2 gap-4">
           {BOX_WIRE.map((box) => (
-            <div key={box.id} className="card-dark min-w-0">
-              <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{box.id}</div>
-              <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
-                <BoxWireIcon size={22} className="text-[var(--text-secondary)]" />
-                {box.name}
-              </h2>
-              <p className="text-sm text-[var(--text-secondary)] mb-4 flex flex-wrap items-center gap-2">
-                <WireGaugeIndicator gauge={box.gauge} />
-                <span>
-                  · {box.finish} · about {box.weightLb.toLocaleString()} lb box
-                </span>
-              </p>
-              <Link href={`/quote?service=box&sku=${box.id}`} className="btn-ghost-green text-sm">
-                Request a quote
-              </Link>
-            </div>
+            <BoxWireCard key={box.id} box={box} />
           ))}
           {STUMP_SPOOLS.map((spool) => (
-            <div key={spool.id} className="card-dark min-w-0">
-              <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{spool.id}</div>
-              <h2 className="text-xl font-bold text-[var(--text-primary)] mb-2 flex items-center gap-2">
-                <StumpWireIcon size={22} className="text-[var(--text-secondary)]" />
-                {spool.name}
-              </h2>
-              <p className="text-sm text-[var(--text-secondary)] mb-4 flex flex-wrap items-center gap-2">
-                <WireGaugeIndicator gauge={spool.gauge} />
-                <span>
-                  · {spool.finish} · about {spool.weightLb.toLocaleString()} lb spool
-                </span>
-              </p>
-              <Link href={`/quote?service=stump&sku=${spool.id}`} className="btn-ghost-green text-sm">
-                Request a quote
-              </Link>
-            </div>
+            <StumpSpoolCard key={spool.id} spool={spool} />
           ))}
         </div>
       </div>

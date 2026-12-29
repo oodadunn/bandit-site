@@ -62,6 +62,27 @@ export const BANDIT_PHOTOS = {
     height: 864,
     aspect: "4/3" as const,
   },
+  boxWirePallet: {
+    src: "/images/bandit/box-wire-black-annealed-pallet.jpg",
+    alt: "Pallet of black annealed box wire cartons with a wire strand feeding from one carton",
+    width: 1152,
+    height: 864,
+    aspect: "4/3" as const,
+  },
+  stumpSpoolHighTensile: {
+    src: "/images/bandit/stump-spool-high-tensile.jpg",
+    alt: "High tensile stump wire spool on a wooden pallet with a steel carrier stem",
+    width: 1152,
+    height: 864,
+    aspect: "4/3" as const,
+  },
+  stumpSpoolBlackAnnealed: {
+    src: "/images/bandit/stump-spool-black-annealed.jpg",
+    alt: "Black annealed stump wire spool on a wooden pallet with a steel carrier stem",
+    width: 1152,
+    height: 864,
+    aspect: "4/3" as const,
+  },
 } as const;
 
 /** Authentic product close-ups already in the repo. */
