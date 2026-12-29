@@ -37,7 +37,7 @@ export default function WireGaugeIndicator({
       data-gauge-stroke={stroke}
     >
       {showLabel && (
-        <span className="font-semibold tracking-[0.08em] text-[0.8em] uppercase whitespace-nowrap">
+        <span className="inline-block min-w-[3.4rem] font-semibold tracking-[0.08em] text-[0.8em] uppercase whitespace-nowrap">
           {label}
         </span>
       )}
