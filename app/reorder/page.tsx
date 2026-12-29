@@ -7,6 +7,7 @@ import ImageSlot from "@/components/ImageSlot";
 import { AUTO_DELIVERY_COPY } from "@/lib/auto-delivery";
 import { isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 import { readLastOrder, type LastOrderSnapshot } from "@/lib/last-order";
+import { publicBanditSku } from "@/lib/bandit-sku";
 
 export default function ReorderPage() {
   const [saved, setSaved] = useState<LastOrderSnapshot | null>(null);
@@ -33,7 +34,7 @@ export default function ReorderPage() {
             {saved?.lines?.length ? (
               <ul className="text-sm text-gray-400 space-y-1 mb-4">
                 {saved.lines.map((l) => (
-                  <li key={l.sku}>{l.quantity} × {l.sku}</li>
+                  <li key={l.sku}>{l.quantity} × {publicBanditSku(l.sku) || l.sku}</li>
                 ))}
               </ul>
             ) : (
@@ -63,7 +64,7 @@ export default function ReorderPage() {
         <h2 className="text-2xl font-black text-white mb-4">
           {isDirectCheckoutEnabled() ? "Checkout or request a quote" : "Request a delivered quote"}
         </h2>
-        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} restoreLastOrder />
+        <WireQuoteBuilder initialSku={saved?.lines?.[0]?.sku} restoreLastOrder includeHorizontalWire />
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { BRAND } from "@/lib/brand";
 import { drawBanditPdfLogo, embedBanditPdfLogo } from "@/lib/pdf-logo";
 import { formatUsdFromCents } from "@/lib/pricing";
 import type { PurchaseOrderRecord, PurchaseOrderLineItem, PurchaseOrderShipTo } from "@/lib/purchase-orders";
+import { getVendorSku, publicBanditSku } from "@/lib/bandit-sku";
 
 export const BANDIT_PO_ADDRESS = BRAND.fulfillment;
 
@@ -241,8 +242,8 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   y -= 16;
 
   const columns = [
-    { key: "sku", label: "SKU", x: MARGIN, width: 78, align: "left" as const },
-    { key: "spec", label: "WIRE SPEC", x: MARGIN + 78, width: 176, align: "left" as const },
+    { key: "sku", label: "SKU", x: MARGIN, width: 118, align: "left" as const },
+    { key: "spec", label: "WIRE SPEC", x: MARGIN + 118, width: 136, align: "left" as const },
     { key: "qty", label: "QTY", x: MARGIN + 254, width: 40, align: "right" as const },
     { key: "unit", label: "UNIT", x: MARGIN + 294, width: 54, align: "left" as const },
     { key: "cost", label: "UNIT COST", x: MARGIN + 348, width: 92, align: "right" as const },
@@ -274,7 +275,10 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
   po.line_items.forEach((item, index) => {
     const spec = wireSpec(item);
     const specLines = wrapText(spec, font, 8, columns[1].width - 8);
-    const rowHeight = Math.max(18, specLines.length * 11 + 8);
+    const banditSku = publicBanditSku(item.sku) || item.sku;
+    const vendorSku = getVendorSku(banditSku, po.vendor_name) || banditSku;
+    const skuLines = vendorSku !== banditSku ? [vendorSku, banditSku] : [banditSku || "—"];
+    const rowHeight = Math.max(18, Math.max(specLines.length, skuLines.length) * 11 + 8);
     ensureSpace(rowHeight + 4);
     if (index % 2 === 0) {
       page.drawRectangle({
@@ -286,7 +290,15 @@ export async function generatePurchaseOrderPdf(po: PurchaseOrderRecord): Promise
       });
     }
     const textY = y;
-    page.drawText(item.sku || "—", { x: columns[0].x + 4, y: textY, size: 8, font: fontBold, color: BLACK });
+    skuLines.forEach((line, lineIndex) => {
+      page.drawText(line, {
+        x: columns[0].x + 4,
+        y: textY - lineIndex * 11,
+        size: lineIndex === 0 ? 8 : 7,
+        font: lineIndex === 0 ? fontBold : font,
+        color: lineIndex === 0 ? BLACK : GRAY,
+      });
+    });
     specLines.forEach((line, lineIndex) => {
       page.drawText(line, { x: columns[1].x + 4, y: textY - lineIndex * 11, size: 8, font, color: BLACK });
     });

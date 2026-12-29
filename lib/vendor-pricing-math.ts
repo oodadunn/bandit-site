@@ -13,6 +13,7 @@ import {
   type PublishedRetailSnapshot,
 } from "@/lib/pricing";
 import { WIRE_CATALOG } from "@/lib/wire-catalog";
+import { lookupSkuRecord } from "@/lib/bandit-sku";
 import type { SkuCostOverride } from "@/lib/vendor-pricing-parser";
 
 export const DEFAULT_MARGIN = 0.25;
@@ -65,7 +66,7 @@ export function computeRetailFromCosts(
   const skuRetailOverrides: ComputedRetail["skuRetailOverrides"] = {};
 
   for (const product of WIRE_CATALOG) {
-    const override = parsed.skuOverrides?.[product.sku];
+    const override = lookupSkuRecord(parsed.skuOverrides, product.sku);
     const underUnit =
       override?.underPalletPriceUsd != null
         ? Math.round(retailFromCost(override.underPalletPriceUsd, margin) * 100)
@@ -116,7 +117,7 @@ function quoteFromSnapshot(
   product: (typeof WIRE_CATALOG)[number],
   snapshot: PublishedRetailSnapshot
 ): { underPalletUnitCents: number; fullPalletTotalCents: number | null } {
-  const override = snapshot.skuOverrides[product.sku];
+  const override = lookupSkuRecord(snapshot.skuOverrides, product.sku);
   const underPalletUnitCents =
     override?.underPalletUnitCents ?? unitAmountCentsForWeight(product.weightLb, snapshot.underPalletRetailPerLb);
   const fullPalletUnitCents =

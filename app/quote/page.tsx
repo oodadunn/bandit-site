@@ -16,7 +16,7 @@ import { WIRE_CATALOG } from "@/lib/wire-catalog";
 export const metadata: Metadata = {
   title: "Request a Freight-Included Wire Quote",
   description:
-    "Request a Bandit Wire quote for galvanized single-loop bale ties, 100-lb box wire, or stump / carrier wire. We confirm the delivered LTL total before payment.",
+    "Request a Bandit Wire quote for galvanized single-loop bale ties, auto-tie box wire by carton or skid, or stand / stump / stem spools. We confirm the delivered LTL total before payment.",
   keywords: [
     "bale wire quote",
     "bale ties quote",
@@ -55,7 +55,11 @@ export default async function QuotePage({
   const directCheckout = isDirectCheckoutEnabled();
   const family = quoteFamilyFromParams({ service: params.service, sku: params.sku });
   const photo =
-    family === "single-loop" ? BANDIT_PHOTOS.singleLoopBundle : BANDIT_PHOTOS.horizontalAutotie;
+    family === "single-loop"
+      ? BANDIT_PHOTOS.singleLoopBundle
+      : family === "stump"
+        ? BANDIT_PHOTOS.standStumpSpool
+        : BANDIT_PHOTOS.horizontalAutotie;
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">
@@ -111,7 +115,7 @@ export default async function QuotePage({
                 Request a freight-included wire quote
               </h1>
               <p className="text-[var(--text-secondary)] mb-6">
-                Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stump / carrier spools, or 100-lb box wire.
+                Choose {WIRE_CATALOG.length} galvanized single-loop SKUs, stand / stump / stem spools, or 50 lb and 100 lb auto-tie box wire cartons.
                 Share the street address and whether you have a loading dock or need liftgate delivery. Standard LTL liftgates commonly max out around 2,500 lb, so dock-less buyers with a full pallet near that weight should order bundles, split the pallet, or confirm liftgate capacity.{" "}
                 {directCheckout
                   ? "Then checkout with card or ACH, or request a delivered quote."

@@ -14,6 +14,7 @@ import {
   BALES_PER_WEEK_MAX,
   BALES_PER_WEEK_MIN,
   BALES_PER_WEEK_PRESETS,
+  CLOSED_DOOR_SIZES,
   DEFAULT_WIRE_BURN_INPUT,
   HORIZONTAL_CLASSES,
   LTL_LIFTGATE_LB,
@@ -21,7 +22,12 @@ import {
   VERTICAL_CLASSES,
   WEEKS_PER_MONTH,
   calculateWireBurn,
+  closedDoorGauge,
+  closedDoorLengthsForGauge,
+  defaultClosedDoorLengthFt,
+  snapClosedDoorLengthFt,
   type BalerFamily,
+  type ClosedDoorSize,
   type HorizontalClass,
   type MaterialLoad,
   type VerticalClass,
@@ -47,10 +53,19 @@ export default function HomeWireCalculator() {
   const result = useMemo(() => calculateWireBurn(input), [input]);
 
   function patch(next: Partial<WireBurnInput>) {
-    setInput((current) => ({ ...current, ...next }));
+    setInput((current) => {
+      const merged = { ...current, ...next };
+      const gauge = closedDoorGauge(merged.material);
+      return {
+        ...merged,
+        tieLengthFt: snapClosedDoorLengthFt(gauge, merged.tieLengthFt),
+      };
+    });
   }
 
   const showMaterial = input.family === "vertical" || input.horizontalClass === "closed-door";
+  const showClosedDoor = input.family === "horizontal" && input.horizontalClass === "closed-door";
+  const closedDoorLengths = closedDoorLengthsForGauge(closedDoorGauge(input.material));
 
   return (
     <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-6 lg:gap-8 items-start min-w-0">
@@ -84,6 +99,10 @@ export default function HomeWireCalculator() {
                     patch({
                       family: option.id as BalerFamily,
                       material: option.id === "horizontal" ? "heavy" : "occ",
+                      tieLengthFt:
+                        option.id === "horizontal"
+                          ? defaultClosedDoorLengthFt(input.closedDoorSize)
+                          : input.tieLengthFt,
                     })
                   }
                   className={`choice-tile min-h-[4.5rem] rounded-xl border px-4 py-3 text-left ${
@@ -133,6 +152,10 @@ export default function HomeWireCalculator() {
                       : patch({
                           horizontalClass: option.id as HorizontalClass,
                           material: option.id === "closed-door" ? "heavy" : input.material,
+                          tieLengthFt:
+                            option.id === "closed-door"
+                              ? defaultClosedDoorLengthFt(input.closedDoorSize)
+                              : input.tieLengthFt,
                         })
                   }
                   className={`choice-tile min-h-[4.75rem] rounded-xl border px-4 py-3 text-left ${
@@ -157,6 +180,38 @@ export default function HomeWireCalculator() {
           </div>
         </fieldset>
 
+        {showClosedDoor && (
+          <fieldset className="space-y-3 min-w-0">
+            <legend className="input-label">Closed-door bale size</legend>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {CLOSED_DOOR_SIZES.map((option) => {
+                const selected = input.closedDoorSize === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      patch({
+                        closedDoorSize: option.id as ClosedDoorSize,
+                        tieLengthFt: defaultClosedDoorLengthFt(option.id as ClosedDoorSize),
+                      })
+                    }
+                    className={`choice-tile min-h-[4.75rem] rounded-xl border px-4 py-3 text-left ${
+                      selected
+                        ? "border-[var(--green-accent)] bg-[var(--green-bg)]"
+                        : "border-[var(--border-default)]"
+                    }`}
+                  >
+                    <div className="font-semibold text-[var(--text-primary)]">{option.title}</div>
+                    <div className="text-xs text-[var(--text-secondary)] mt-1">{option.line}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
         {showMaterial && (
           <fieldset className="space-y-3 min-w-0">
             <legend className="input-label">Material / gauge</legend>
@@ -179,6 +234,36 @@ export default function HomeWireCalculator() {
                       {option.title}
                       <WireGaugeIndicator gauge={MATERIAL_GAUGE[option.id]} showLabel={false} barWidth={22} />
                     </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
+        {showClosedDoor && (
+          <fieldset className="space-y-3 min-w-0">
+            <legend className="input-label">Wire length</legend>
+            <p className="text-xs text-[var(--text-tertiary)]">
+              Stocked single-loop lengths for {closedDoorGauge(input.material)} ga. Defaults to{" "}
+              {defaultClosedDoorLengthFt(input.closedDoorSize)} ft for this bale size.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {closedDoorLengths.map((lengthFt) => {
+                const selected = input.tieLengthFt === lengthFt;
+                return (
+                  <button
+                    key={lengthFt}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => patch({ tieLengthFt: lengthFt })}
+                    className={`selector-chip min-h-11 min-w-11 ${
+                      selected
+                        ? "border-[var(--green-accent)] text-[var(--green-accent)] bg-[var(--green-bg)]"
+                        : "border-[var(--border-default)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {lengthFt} ft
                   </button>
                 );
               })}
@@ -309,7 +394,7 @@ export default function HomeWireCalculator() {
               <dt className="text-xs uppercase tracking-[0.12em] text-[var(--text-tertiary)]">Estimate basis</dt>
               <dd className="text-[var(--text-secondary)] mt-1">
                 {result.strandsPerBale} wires × typical bale girth, {result.gauge} ga wire weight. Confirm against
-                the current spool or box spec. Stump and box wire stay quote-only.
+                the current spool or box spec. Order box wire by carton or skid, and stem wire by spool count.
               </dd>
             </div>
           </dl>
@@ -364,7 +449,7 @@ export default function HomeWireCalculator() {
         <p className="text-xs text-[var(--text-tertiary)]">
           {result.kind === "single-loop"
             ? "Published prices are per bundle and per full pallet, before freight. Delivered totals are confirmed on the quote."
-            : "Box and stump wire are quote-only. We confirm the delivered total, including freight, before you pay."}
+            : "Published box and black annealed stem prices are confirmed with freight on the delivered quote before you pay."}
         </p>
 
         <div className="flex flex-col sm:flex-row flex-wrap gap-3">

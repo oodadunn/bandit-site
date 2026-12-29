@@ -18,6 +18,7 @@ const QUOTE_THANK_YOU = readFileSync(new URL("../app/quote/thank-you/page.tsx", 
 const QUOTE_THANK_YOU_VIEW = readFileSync(new URL("../components/QuoteThankYou.tsx", import.meta.url), "utf8");
 const WIRE_ORDER = readFileSync(new URL("../app/wire/order/page.tsx", import.meta.url), "utf8");
 const STUMP_PAGE = readFileSync(new URL("../app/wire/stump/page.tsx", import.meta.url), "utf8");
+const HORIZONTAL_CARDS = readFileSync(new URL("../components/HorizontalCatalogCards.tsx", import.meta.url), "utf8");
 const ADDRESS_AUTOFILL = readFileSync(new URL("../components/AddressAutofill.tsx", import.meta.url), "utf8");
 const ADDRESS_FIELDS = readFileSync(new URL("../components/UsAddressFields.tsx", import.meta.url), "utf8");
 const QUOTE_FORM = readFileSync(new URL("../components/QuoteForm.tsx", import.meta.url), "utf8");
@@ -46,7 +47,7 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.doesNotMatch(QUOTE_PAGE, /lead-webhook/);
     assert.match(QUOTE_BUILDER, /fetch\("\/api\/quote"/);
     assert.match(WIRE_ORDER, /WireQuoteBuilder/);
-    assert.doesNotMatch(WIRE_ORDER, /includeHorizontalWire/);
+    assert.match(WIRE_ORDER, /includeHorizontalWire/);
   });
 
   it("keeps the /quote canonical URL and stump deep links", () => {
@@ -54,7 +55,9 @@ describe("/quote Order-to-Cash wiring", () => {
     assert.match(QUOTE_LAYOUT, /canonical:\s*"\/quote"/);
     assert.match(QUOTE_PAGE, /params\.service/);
     assert.match(QUOTE_PAGE, /params\.sku/);
-    assert.match(STUMP_PAGE, /\/quote\?service=stump&sku=/);
+    assert.match(STUMP_PAGE, /StemWireCatalogCards/);
+    assert.match(HORIZONTAL_CARDS, /\/quote\?service=stump&sku=/);
+    assert.match(HORIZONTAL_CARDS, /\/quote\?service=box&sku=/);
   });
 
   it("replaces legacy baler-dispatch copy with wire-forward Bandit Wire LLC copy", () => {
@@ -137,35 +140,37 @@ describe("/quote Order-to-Cash wiring", () => {
 
 describe("quote product catalog", () => {
   it("resolves single-loop, stump, and box wire into Order-to-Cash quote items", () => {
-    const tie = getQuoteProduct("1414GV125");
-    const spool = getQuoteProduct("HT-11-1800");
-    const box = getQuoteProduct("BOX-11-BA-100");
+    const tie = getQuoteProduct("BW-SL-14GV-14F-125");
+    const spool = getQuoteProduct("BW-ST-11HT-1800");
+    const box = getQuoteProduct("BW-BX-11BA-100");
     assert.equal(tie?.kind, "single-loop");
     assert.equal(tie?.minQty, 5);
     assert.equal(spool?.kind, "stump");
     assert.equal(spool?.minQty, 1);
     assert.equal(box?.kind, "box");
-    assert.equal(box?.packageLabel, "100 lb box");
-    assert.ok(getWireSku("1414GV125"));
-    assert.ok(getStumpSpool("HT-11-1800"));
-    assert.ok(getBoxWire("BOX-12-BA-100"));
-    assert.equal(priceForQuantity("HT-11-1800", 1, null), null);
-    assert.equal(priceForQuantity("BOX-11-BA-100", 2, null), null);
+    assert.equal(box?.packageLabel, "100 lb carton · 36 / skid");
+    assert.ok(getWireSku("BW-SL-14GV-14F-125"));
+    assert.ok(getStumpSpool("BW-ST-11HT-1800"));
+    assert.ok(getBoxWire("BW-BX-12BA-100"));
+    assert.ok(getBoxWire("BW-BX-10BA-50"));
+    assert.equal(priceForQuantity("BW-ST-11HT-1800", 1, null), null);
+    assert.equal(priceForQuantity("BW-BX-11BA-100", 2, null), 139.33);
+    assert.equal(priceForQuantity("BW-ST-10BA-1800", 1, null), 2215.2);
   });
 
   it("honors stump and box deep-link families without breaking catalog SKUs", () => {
     assert.equal(quoteFamilyFromParams({ service: "stump" }), "stump");
-    assert.equal(quoteFamilyFromParams({ sku: "BA-10-1800" }), "stump");
+    assert.equal(quoteFamilyFromParams({ sku: "BW-ST-10BA-1800" }), "stump");
     assert.equal(quoteFamilyFromParams({ service: "box" }), "box");
-    assert.equal(quoteFamilyFromParams({ sku: "BOX-12-BA-100" }), "box");
-    assert.equal(quoteFamilyFromParams({ sku: "1414GV125" }), "single-loop");
+    assert.equal(quoteFamilyFromParams({ sku: "BW-BX-12BA-100" }), "box");
+    assert.equal(quoteFamilyFromParams({ sku: "BW-SL-14GV-14F-125" }), "single-loop");
     assert.equal(clampQuoteQuantity("single-loop", 1), 5);
     assert.equal(clampQuoteQuantity("stump", 1), 1);
   });
 
   it("uses the stump/box email image for box wire SKUs", () => {
-    assert.match(productImageForWireItems([{ sku: "BOX-11-BA-100" }]).src, /wire-pallet-stump-shipping/);
-    assert.match(productImageForWireItems([{ sku: "1413GV125" }]).src, /single-loop-bundle-on-pallet\.jpg/);
+    assert.match(productImageForWireItems([{ sku: "BW-BX-11BA-100" }]).src, /wire-pallet-stump-shipping/);
+    assert.match(productImageForWireItems([{ sku: "BW-SL-13GV-14F-125" }]).src, /single-loop-bundle-on-pallet\.jpg/);
   });
 });
 

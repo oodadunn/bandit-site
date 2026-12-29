@@ -8,7 +8,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { bundleTier } from "@/lib/pricing";
 import { getStripe } from "@/lib/stripe";
-import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { lookupSkuRecord, publicBanditSku } from "@/lib/bandit-sku";
 import {
   latestApprovedVendorCosts,
   listVendorProfiles,
@@ -330,7 +331,7 @@ export function computeVendorUnitCostCents(
   const product = getWireSku(sku);
   if (product) {
     const tier = bundleTier(quantity, product.bundlesPerGaylord);
-    const override = costs.skuOverrides[product.sku] || costs.skuOverrides[product.sku.toUpperCase()];
+    const override = lookupSkuRecord(costs.skuOverrides, product.sku) || lookupSkuRecord(costs.skuOverrides, sku);
     const overrideUsd = tier === "full_pallet" ? override?.fullPalletPriceUsd : override?.underPalletPriceUsd;
     if (overrideUsd != null && Number.isFinite(overrideUsd)) {
       return {
@@ -360,6 +361,18 @@ export function computeVendorUnitCostCents(
       description: product.name,
       gauge: product.gaugeLabel,
       length: product.lengthLabel,
+    };
+  }
+
+  const box = getBoxWire(sku);
+  if (box) {
+    return {
+      unitCostCents: 0,
+      costTbd: true,
+      unitType: "box",
+      description: box.name,
+      gauge: String(box.gauge),
+      length: `${box.weightLb} lb carton`,
     };
   }
 
@@ -401,7 +414,7 @@ export function buildLineItems(
 ): PurchaseOrderLineItem[] {
   return items
     .map((item) => {
-      const sku = item.sku.trim();
+      const sku = publicBanditSku(item.sku.trim()) || item.sku.trim();
       const qty = Math.max(0, Math.floor(Number(item.quantity) || 0));
       if (!sku || qty <= 0) return null;
       const cost = computeVendorUnitCostCents(sku, qty, costs);

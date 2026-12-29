@@ -8,19 +8,24 @@ import {
   type StumpSpool,
   type WireSku,
 } from "./wire-catalog";
-import { STANDARD_TIES_PER_BUNDLE } from "./wire-selector";
+import { formatSingleLoopSku } from "./bandit-sku";
+import { closestLength, lengthsForGauge, STANDARD_TIES_PER_BUNDLE } from "./wire-selector";
 
 export const WEEKS_PER_MONTH = 4.33;
 export const LTL_LIFTGATE_LB = 2500;
 export const LIFTGATE_APPROACH_LB = 2000;
 export const BALES_PER_WEEK_MIN = 1;
 export const BALES_PER_WEEK_MAX = 200;
-export const BALES_PER_WEEK_PRESETS = [10, 25, 50, 100, 200] as const;
+export const BALES_PER_WEEK_PRESETS = [5, 10, 25, 50, 100, 200] as const;
 export const DEFAULT_BALES_PER_WEEK = 25;
+export const CLOSED_DOOR_LENGTHS_FT = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22] as const;
+export const DEFAULT_CLOSED_DOOR_SIZE: ClosedDoorSize = "60x30";
+export const DEFAULT_CLOSED_DOOR_LENGTH_FT = 14;
 
 export type BalerFamily = "vertical" | "horizontal";
-export type VerticalClass = "compact" | "48x30" | "60x30" | "72x30";
+export type VerticalClass = "60x30" | "72x30";
 export type HorizontalClass = "closed-door" | "open-end-autotie" | "two-ram";
+export type ClosedDoorSize = "60x30" | "72x30";
 export type MaterialLoad = "occ" | "heavy" | "plastic";
 export type WireFormatKind = "single-loop" | "box" | "stump";
 
@@ -28,7 +33,9 @@ export type WireBurnInput = {
   family: BalerFamily;
   verticalClass: VerticalClass;
   horizontalClass: HorizontalClass;
+  closedDoorSize: ClosedDoorSize;
   material: MaterialLoad;
+  tieLengthFt: number;
   balesPerWeek: number;
 };
 
@@ -36,7 +43,9 @@ export const DEFAULT_WIRE_BURN_INPUT: WireBurnInput = {
   family: "vertical",
   verticalClass: "60x30",
   horizontalClass: "closed-door",
+  closedDoorSize: DEFAULT_CLOSED_DOOR_SIZE,
   material: "occ",
+  tieLengthFt: DEFAULT_CLOSED_DOOR_LENGTH_FT,
   balesPerWeek: DEFAULT_BALES_PER_WEEK,
 };
 
@@ -45,10 +54,16 @@ export const VERTICAL_CLASSES: Array<{
   title: string;
   line: string;
 }> = [
-  { id: "compact", title: "30″–36″ Compact", line: "Small retail verticals · 10 ft ties" },
-  { id: "48x30", title: "48×30 Mid-Size", line: "Typically 4 ties · 13–14 ft" },
-  { id: "60x30", title: "60×30 Standard Mill-Size", line: "Typically 4–6 ties · 14 ft" },
-  { id: "72x30", title: "72×30 Heavy-Duty", line: "Typically 5–6 ties · 14 ft" },
+  {
+    id: "60x30",
+    title: "Standard Mill-Size (60×30)",
+    line: "60×30×40–48 in bales · typically 4–6 ties · 14 ft",
+  },
+  {
+    id: "72x30",
+    title: "Heavy-Duty (72×30 / 72×40)",
+    line: "72×30 or 72×40 · typically 5–6 ties · 14–16 ft",
+  },
 ];
 
 export const HORIZONTAL_CLASSES: Array<{
@@ -56,9 +71,22 @@ export const HORIZONTAL_CLASSES: Array<{
   title: string;
   line: string;
 }> = [
-  { id: "closed-door", title: "Closed-Door Manual-Tie", line: "12–13 ga single-loop ties" },
+  {
+    id: "closed-door",
+    title: "Closed-Door Manual-Tie",
+    line: "60×30, 72×30, 72×40 · 12–13 ga single-loop ties",
+  },
   { id: "open-end-autotie", title: "Open-End Auto-Tie", line: "Box wire or stump / carrier spools" },
   { id: "two-ram", title: "Two-Ram Auto-Tie", line: "Hi-tensile carrier / stump spools" },
+];
+
+export const CLOSED_DOOR_SIZES: Array<{
+  id: ClosedDoorSize;
+  title: string;
+  line: string;
+}> = [
+  { id: "60x30", title: "Standard 60×30", line: "Default 14 ft single-loop ties" },
+  { id: "72x30", title: "Heavy-Duty 72×30 / 72×40", line: "Default 16 ft single-loop ties" },
 ];
 
 export const MATERIAL_LOADS: Array<{
@@ -143,38 +171,52 @@ export function steelWireLbPerFt(gauge: number): number {
   return STEEL_LB_PER_FT_FACTOR * diameter * diameter;
 }
 
+export function closedDoorGauge(material: MaterialLoad): number {
+  return material === "plastic" ? 12 : 13;
+}
+
+export function defaultClosedDoorLengthFt(size: ClosedDoorSize): number {
+  return size === "72x30" ? 16 : 14;
+}
+
+export function closedDoorLengthsForGauge(gauge: number): number[] {
+  const stocked = new Set(lengthsForGauge(gauge));
+  return CLOSED_DOOR_LENGTHS_FT.filter((lengthFt) => stocked.has(lengthFt));
+}
+
+export function snapClosedDoorLengthFt(gauge: number, preferred: number): number {
+  const available = closedDoorLengthsForGauge(gauge);
+  return closestLength(available, preferred) ?? DEFAULT_CLOSED_DOOR_LENGTH_FT;
+}
+
+export function closedDoorSku(gauge: number, lengthFt: number): string {
+  return formatSingleLoopSku({
+    gauge,
+    finish: "Galvanized",
+    lengthFt,
+    tiesPerBundle: STANDARD_TIES_PER_BUNDLE,
+  });
+}
+
 function verticalSku(verticalClass: VerticalClass, material: MaterialLoad): string {
-  if (verticalClass === "compact") {
-    if (material === "plastic") return "1012GV125";
-    if (material === "heavy") return "1013GV125";
-    return "1014GV250";
-  }
   if (verticalClass === "72x30") {
-    return material === "plastic" ? "1412GV125" : "1413GV125";
+    return material === "plastic" ? "BW-SL-12GV-14F-125" : "BW-SL-13GV-14F-125";
   }
-  if (material === "plastic") return "1412GV125";
-  if (material === "heavy") return "1413GV125";
-  return "1414GV125";
+  if (material === "plastic") return "BW-SL-12GV-14F-125";
+  if (material === "heavy") return "BW-SL-13GV-14F-125";
+  return "BW-SL-14GV-14F-125";
 }
 
 function verticalStrands(verticalClass: VerticalClass): { strands: number; label: string } {
-  if (verticalClass === "compact") return { strands: 3, label: "3 ties per bale, one direction only" };
-  if (verticalClass === "48x30") return { strands: 4, label: "4 ties per bale, one direction only" };
   if (verticalClass === "60x30") return { strands: 5, label: "Typically 4–6 ties per bale; math uses 5" };
   return { strands: 6, label: "Typically 5–6 ties per bale; math uses 6" };
 }
 
 function verticalLengthNote(verticalClass: VerticalClass): string {
-  if (verticalClass === "compact") {
-    return "Compact 30 in verticals often use 7–10 ft. Harmony 30 lists 9.5 ft, which is not a stocked SKU; 10 ft is the closest common stocked length. Confirm the current bundle.";
-  }
-  if (verticalClass === "48x30") {
-    return "Max-Pak 48 in verticals typically use 13–14 ft single-loop ties. Confirm with the current bundle.";
-  }
   if (verticalClass === "72x30") {
-    return "Standard 72×30×48 bales typically use 14 ft ties. Extra-deep 72×42 chambers need 15–16 ft. Confirm with the current bundle.";
+    return "Heavy-duty 72×30 or 72×40 vertical bales typically use 14–16 ft ties. Extra-deep 72×42 chambers need 15–16 ft. Confirm with the current bundle.";
   }
-  return "Standard 60×30×48 vertical bales typically use 14 ft single-loop ties. Confirm with the current bundle.";
+  return "Standard US mill-size 60×30×40–48 in vertical bales typically use 14 ft single-loop ties. Confirm with the current bundle.";
 }
 
 export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
@@ -190,21 +232,23 @@ export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
   }
 
   if (input.horizontalClass === "closed-door") {
-    const sku = input.material === "plastic" ? "1412GV125" : "1413GV125";
+    const gauge = closedDoorGauge(input.material);
+    const lengthFt = snapClosedDoorLengthFt(gauge, input.tieLengthFt);
+    const sku = closedDoorSku(gauge, lengthFt);
+    const sizeLabel = input.closedDoorSize === "72x30" ? "72×30 / 72×40" : "60×30";
     return {
       kind: "single-loop",
       sku,
       strandsPerBale: 5,
       strandLabel: "4–5 ties per bale, one direction only; math uses 5",
-      lengthNote:
-        "Closed-door horizontal manual-tie machines typically use 14 ft × 12–13 ga galvanized single-loop ties. Measure finished bale girth and confirm.",
+      lengthNote: `Closed-door ${sizeLabel} manual-tie machines use ${lengthFt} ft × ${gauge} ga galvanized single-loop ties. Standard 60×30 bales typically start at 14 ft; heavy-duty 72×30 / 72×40 bales typically start at 16 ft. Measure finished bale girth and confirm.`,
     };
   }
 
   if (input.horizontalClass === "two-ram") {
     return {
       kind: "stump",
-      sku: "HT-12-1800",
+      sku: "BW-ST-12HT-1800",
       strandsPerBale: 6,
       strandLabel: "Continuous auto-tie · typically 6 carrier wires",
       baleWidthIn: 60,
@@ -217,7 +261,7 @@ export function resolveMachineSpec(input: WireBurnInput): MachineSpec {
 
   return {
     kind: "box",
-    sku: "BOX-12-BA-100",
+    sku: "BW-BX-12BA-100",
     strandsPerBale: 4,
     strandLabel: "Continuous auto-tie · typically 4 wires",
     baleWidthIn: 42,
@@ -318,8 +362,12 @@ function continuousWireFtPerBale(strands: number, widthIn: number, heightIn: num
 }
 
 export function calculateWireBurn(raw: WireBurnInput): WireBurnResult {
+  const closedDoorSize = raw.closedDoorSize === "72x30" ? "72x30" : "60x30";
+  const gauge = closedDoorGauge(raw.material);
   const input: WireBurnInput = {
     ...raw,
+    closedDoorSize,
+    tieLengthFt: snapClosedDoorLengthFt(gauge, raw.tieLengthFt ?? defaultClosedDoorLengthFt(closedDoorSize)),
     balesPerWeek: clampBalesPerWeek(raw.balesPerWeek),
   };
   const spec = resolveMachineSpec(input);
@@ -435,23 +483,25 @@ export function calculateWireBurn(raw: WireBurnInput): WireBurnResult {
     catalogHref: `/quote?service=stump&sku=${encodeURIComponent(spool.id)}&qty=${packagesPerMonth}`,
     secondaryHref: "/wire/stump",
     secondaryLabel: "View stump wire",
-    alternateSku: "HT-11-1800",
+    alternateSku: "BW-ST-11HT-1800",
     alternateName: "11 GA High Tensile Spool",
-    alternateQuoteHref: "/quote?service=stump&sku=HT-11-1800&qty=1",
+    alternateQuoteHref: "/quote?service=stump&sku=BW-ST-11HT-1800&qty=1",
   };
 }
 
 export function catalogHasCalculatorSkus(): boolean {
   const ids = [
-    "1014GV250",
-    "1013GV125",
-    "1012GV125",
-    "1414GV125",
-    "1413GV125",
-    "1412GV125",
-    "BOX-12-BA-100",
-    "HT-12-1800",
-    "HT-11-1800",
+    "BW-SL-14GV-14F-125",
+    "BW-SL-13GV-14F-125",
+    "BW-SL-12GV-14F-125",
+    "BW-SL-13GV-16F-125",
+    "BW-SL-12GV-16F-125",
+    "BW-BX-12BA-100",
+    "BW-ST-12HT-1800",
+    "BW-ST-11HT-1800",
   ];
-  return ids.every((id) => Boolean(getWireSku(id) || getBoxWire(id) || getStumpSpool(id)));
+  const closedDoorSkus = [12, 13].flatMap((gauge) =>
+    closedDoorLengthsForGauge(gauge).map((lengthFt) => closedDoorSku(gauge, lengthFt))
+  );
+  return [...ids, ...closedDoorSkus].every((id) => Boolean(getWireSku(id) || getBoxWire(id) || getStumpSpool(id)));
 }

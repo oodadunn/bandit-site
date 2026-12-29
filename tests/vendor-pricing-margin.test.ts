@@ -15,7 +15,7 @@ describe("retail margin math", () => {
 
   it("keeps fallback bundle prices when no published row exists", () => {
     applyRetailSnapshot(getFallbackRetailSnapshot());
-    const product = getWireSku("1414GV250");
+    const product = getWireSku("BW-SL-14GV-14F-250");
     assert.ok(product);
     const quote = retailQuoteForSku(product, 5);
     assert.equal(quote.underPalletUnitCents, 11780);
@@ -31,7 +31,7 @@ describe("retail margin math", () => {
     );
     assert.equal(published.fullPalletRetailPerLb, 1.81);
     assert.equal(published.underPalletRetailPerLb, 1.95);
-    const product = getWireSku("1414GV250")!;
+    const product = getWireSku("BW-SL-14GV-14F-250")!;
     applyRetailSnapshot({
       underPalletRetailPerLb: published.underPalletRetailPerLb,
       fullPalletRetailPerLb: published.fullPalletRetailPerLb,
@@ -48,7 +48,7 @@ describe("retail margin math", () => {
   });
 
   it("prices preview bundles from the exact retail rate so they match publish to the penny", () => {
-    const product = getWireSku("1414GV250")!;
+    const product = getWireSku("BW-SL-14GV-14F-250")!;
     const underCost = 1.46;
     const published = computeRetailFromCosts(
       { fullPalletPerLb: 1.36, underPalletPerLb: underCost, stumpPerSpool: null, boxPer100lb: null },

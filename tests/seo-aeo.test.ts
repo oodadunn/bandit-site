@@ -126,10 +126,10 @@ describe("JSON-LD helpers", () => {
   it("prices products by bundle and pallet, never per pound", () => {
     const product = productOfferJsonLd({
       name: "14 ft × 14 ga galvanized single-loop bale ties",
-      sku: "1414GV125",
+      sku: "BW-SL-14GV-14F-125",
       description: "Published prices are per bundle and per full pallet.",
       image: "/wire/single-tie-approved.png",
-      url: "https://www.banditwire.com/wire/products/1414GV125",
+      url: "https://www.banditwire.com/wire/products/BW-SL-14GV-14F-125",
       bundlePrice: "57.00",
       palletPrice: "52.80",
     });

@@ -43,7 +43,7 @@ describe("vendor freight greeting and notes", () => {
       delivery_zip: "74103",
       receiving_access: "liftgate",
       customer_notes: "Need a call ahead\nReceiving: Liftgate needed",
-      items: [{ product_id: "1413GV125", product_name: "Single-loop bale ties", quantity: 5 }],
+      items: [{ product_id: "BW-SL-13GV-14F-125", product_name: "Single-loop bale ties", quantity: 5 }],
     });
     assert.equal(distinctVendorDeliveryNotes(order), "Need a call ahead");
     const draft = buildVendorFreightRequestDraft(order, { contact_name: "Kennedy Rogers" });
@@ -86,7 +86,7 @@ describe("multi-vendor RFQ comparison", () => {
       delivery_state: "OK",
       delivery_zip: "74103",
       receiving_access: "commercial_dock",
-      items: [{ product_id: "1413GV125", product_name: "Single-loop bale ties", quantity: 5 }],
+      items: [{ product_id: "BW-SL-13GV-14F-125", product_name: "Single-loop bale ties", quantity: 5 }],
     });
     await upsertVendorRfq(order.id, "vendor-a", { status: "requested", wire_cost_cents: 40000 });
     await upsertVendorRfq(order.id, "vendor-b", { status: "requested", wire_cost_cents: 42000 });

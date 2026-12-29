@@ -49,7 +49,7 @@ export default function WireCatalog({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="1414GV250, 14 ga, 14 ft..."
+              placeholder="BW-SL-14GV-14F-250, 14 ga, 14 ft..."
               className="input-field"
             />
           </div>

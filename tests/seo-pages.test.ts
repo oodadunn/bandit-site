@@ -61,7 +61,7 @@ describe("SEO page registry", () => {
     for (const spec of PRIMARY_GAUGE_SPECS) {
       assert.match(spec.typicalBreakStrengthLb, /about/);
     }
-    const brands = oemBrandPathsForSku("1414GV125").map((row) => row.href);
+    const brands = oemBrandPathsForSku("BW-SL-14GV-14F-125").map((row) => row.href);
     assert.ok(brands.includes("/balers/max-pak"));
     assert.ok(brands.includes("/balers/ptr"));
   });

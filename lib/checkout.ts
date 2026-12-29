@@ -9,7 +9,7 @@ import {
 import { directCheckoutPausedResult, isDirectCheckoutEnabled } from "@/lib/direct-checkout";
 import { getSiteBaseUrl, getStripe } from "@/lib/stripe";
 import { parseTaxExemption, taxExemptionMetadata, type TaxExemptionInput } from "@/lib/tax-exemption";
-import { getStumpSpool, getWireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { ensurePublishedRetailRates } from "@/lib/published-retail";
 import { parseSmsOptIn } from "@/lib/sms-compliance";
 
@@ -50,7 +50,10 @@ export function normalizeCheckoutItems(items: CheckoutItemInput[] | undefined):
     const sku = (item.sku || item.productId || "").trim();
     if (!sku) return { ok: false, error: "Each line needs a SKU." };
     if (getStumpSpool(sku)) {
-      return { ok: false, error: "Stump wire is quote-only. Use Request Quote for spool orders." };
+      return { ok: false, error: "Stand / stump / stem wire is quote-only. Use Request Quote for spool orders." };
+    }
+    if (getBoxWire(sku)) {
+      return { ok: false, error: "Box wire is quote-only. Use Request Quote for carton or skid orders." };
     }
     const product = getWireSku(sku);
     if (!product) return { ok: false, error: `Unknown SKU: ${sku}` };

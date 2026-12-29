@@ -1,8 +1,9 @@
 import { ALL_GAUGES, WIRE_CATALOG, getWireSku, type WireSku } from "./wire-catalog";
+import { resolveBanditSku, skuAliasNeedles } from "./bandit-sku";
 
 export const STANDARD_TIE_LENGTH_FT = 14;
 export const STANDARD_TIES_PER_BUNDLE = 125;
-export const DEFAULT_WIRE_SKU = "1414GV125";
+export const DEFAULT_WIRE_SKU = "BW-SL-14GV-14F-125";
 
 export type WireSelection = {
   gauge: number;
@@ -158,16 +159,19 @@ export function resolveInitialSelection(query: WireSelectorQuery = {}): WireSele
 export function searchWireSkus(query: string, limit = 5): WireSku[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const resolved = resolveBanditSku(query);
   const startsWith: WireSku[] = [];
   const includes: WireSku[] = [];
   for (const product of WIRE_CATALOG) {
     const sku = product.sku.toLowerCase();
-    if (sku.startsWith(q)) startsWith.push(product);
+    if (resolved && product.sku === resolved) startsWith.push(product);
+    else if (sku.startsWith(q)) startsWith.push(product);
     else if (
       sku.includes(q) ||
       product.name.toLowerCase().includes(q) ||
       `${product.gaugeLabel} ga`.includes(q) ||
-      product.lengthLabel.toLowerCase().includes(q)
+      product.lengthLabel.toLowerCase().includes(q) ||
+      skuAliasNeedles(product.sku).some((alias) => alias.includes(q))
     ) {
       includes.push(product);
     }

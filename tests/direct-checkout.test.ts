@@ -31,7 +31,7 @@ function checkoutRequest(path: string) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       mode: "payment",
-      items: [{ sku: "1211GV62", quantity: MIN_BUNDLES_PER_SKU }],
+      items: [{ sku: "BW-SL-11GV-12F-62", quantity: MIN_BUNDLES_PER_SKU }],
     }),
   });
 }
@@ -51,7 +51,7 @@ describe("direct checkout feature flag", () => {
   it("pauses createCheckoutSession with HTTP 503 by default", async () => {
     delete process.env.NEXT_PUBLIC_DIRECT_CHECKOUT_ENABLED;
     const result = await createCheckoutSession({
-      items: [{ sku: "1211GV62", quantity: MIN_BUNDLES_PER_SKU }],
+      items: [{ sku: "BW-SL-11GV-12F-62", quantity: MIN_BUNDLES_PER_SKU }],
     });
     assert.equal(result.ok, false);
     if (!result.ok) {
@@ -84,7 +84,7 @@ describe("direct checkout feature flag", () => {
   it("re-enables checkout session creation when the flag is true", async () => {
     process.env.NEXT_PUBLIC_DIRECT_CHECKOUT_ENABLED = "true";
     const result = await createCheckoutSession({
-      items: [{ sku: "1211GV62", quantity: MIN_BUNDLES_PER_SKU }],
+      items: [{ sku: "BW-SL-11GV-12F-62", quantity: MIN_BUNDLES_PER_SKU }],
     });
     if (!result.ok) {
       assert.notEqual(result.error, DIRECT_CHECKOUT_PAUSED_MESSAGE);
@@ -129,7 +129,7 @@ describe("freight-included quote confirmation", () => {
       company: "Rivera Recycling",
       zip: "39401",
       receiving: "liftgate",
-      summary: "5 x 1211GV62",
+      summary: "5 x BW-SL-11GV-12F-62",
       fulfillment: "one_time",
       orderId: "quote_123",
     });

@@ -45,7 +45,7 @@ async function seedSignedOrder() {
     delivery_city: "Tulsa",
     delivery_state: "OK",
     delivery_zip: "74103",
-    items: [{ product_id: "1414GV250", product_name: "Single-loop bale ties", quantity: 10 }],
+    items: [{ product_id: "BW-SL-14GV-14F-250", product_name: "Single-loop bale ties", quantity: 10 }],
   });
   await recordVendorQuote(order.id, {
     vendor_wire_cost_cents: 45000,
@@ -78,7 +78,7 @@ describe("pre-test order-to-cash improvements", () => {
     assert.doesNotMatch(PO_PDF, /readFile|SALES_ORDER_LOGO_FILE|process\.cwd/);
     assert.match(PO_PDF, /857-422-6348|BRAND\.phoneDisplay/);
     const created = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 10 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 10 }],
       ship_to: { city: "Tulsa", state: "OK", postal_code: "74103" },
     });
     const pdf = Buffer.from(await generatePurchaseOrderPdf(created.order)).toString("latin1");

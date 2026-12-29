@@ -170,7 +170,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
               id={searchId}
               className="input-field"
               value={searchQuery}
-              placeholder="Search SKU, e.g. 1413GV125"
+              placeholder="Search SKU, e.g. BW-SL-13GV-14F-125"
               autoComplete="off"
               onFocus={() => setSearchActive(true)}
               onChange={(e) => {

@@ -248,7 +248,7 @@ describe("vendor PO approval gate", () => {
     const created = await createPurchaseOrder({
       vendor_id: pending.id,
       vendor_email: pending.email,
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
     });
     const blocked = await sendPurchaseOrderToVendor(created.order);
     assert.equal(blocked.ok, false);

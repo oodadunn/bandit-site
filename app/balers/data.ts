@@ -199,7 +199,7 @@ export const BALERS: Baler[] = [
     wireFinish: "galvanized",
     wiresPerBale: 3,
     wireProductAnchor: "single-loop",
-    wireNote: "Harmony lists 9.5 ft × 14 ga pre-looped single-loop ties for M30/M42. 9.5 ft is not a stocked Bandit SKU; order 10 ft × 14 ga (1014GV250) or confirm the current bundle.",
+    wireNote: "Harmony lists 9.5 ft × 14 ga pre-looped single-loop ties for M30/M42. 9.5 ft is not a stocked Bandit SKU; order 10 ft × 14 ga (BW-SL-14GV-10F-250) or confirm the current bundle.",
     commonMaterials: ["OCC / Cardboard", "Newspaper", "Mixed Paper", "PET Bottles"],
     typicalUsers: ["Grocery stores", "Big-box retail", "Distribution centers"],
     throughput: "0.5–1.5 ton/day",
@@ -1225,7 +1225,7 @@ export const WIRE_FORMAT_LABELS: Record<WireFormat, string> = {
 };
 export const WIRE_FORMAT_DESCRIPTIONS: Record<WireFormat, string> = {
   "single-loop": "Galvanized single-loop • typically 13–14 ga on verticals • 14 ga standard OCC • confirm with the baler manual",
-  "auto-tie-box": "Typically 10–12 ga black annealed • 100 lb boxes for single-ram horizontal auto-tie",
+  "auto-tie-box": "Typically 10–12 ga black annealed • 50 lb or 100 lb cartons for single-ram horizontal auto-tie",
   "stand-carrier": "Two-ram stand, carrier, or stump wire • 11–12 ga hi-tensile galvanized or 10–11 ga black annealed",
 };
 export const TYPE_LABELS: Record<BalerType, string> = {

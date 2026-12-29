@@ -43,7 +43,7 @@ describe("accurate freight receiving copy", () => {
       company: "Rivera Recycling",
       zip: "74103",
       receiving: "liftgate",
-      summary: "5 x 1413GV125",
+      summary: "5 x BW-SL-13GV-14F-125",
       fulfillment: "one_time",
       orderId: "7f05facc-2107-4e04-bfee-f4e65c57cd87",
     });

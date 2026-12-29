@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { resolveBanditSku } from "@/lib/bandit-sku";
 import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
-import { getWireSku } from "@/lib/wire-catalog";
+import { getBoxWire, getStumpSpool, getWireSku } from "@/lib/wire-catalog";
 import { MIN_BUNDLES_PER_SKU, retailQuoteForSku } from "@/lib/pricing";
 import ProductOrderPanel from "@/components/ProductOrderPanel";
+import HorizontalRetailPrice from "@/components/HorizontalRetailPrice";
+import { horizontalRetailQuote } from "@/lib/horizontal-retail";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { BRAND } from "@/lib/brand";
 import { breadcrumbJsonLd, productOfferJsonLd } from "@/lib/jsonld";
@@ -19,7 +22,25 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ sku: string }> }): Promise<Metadata> {
   const { sku } = await params;
+  const canonical = resolveBanditSku(sku);
+  if (canonical && canonical !== sku) redirect(`/wire/products/${canonical}`);
   const product = getWireSku(sku);
+  const box = getBoxWire(sku);
+  const spool = getStumpSpool(sku);
+  if (box) {
+    return {
+      title: `${box.name} (${box.id})`,
+      description: `${box.gauge} ga black annealed auto-tie box wire, ${box.weightLb} lb carton, ${box.cartonsPerSkid} cartons per skid.`,
+      alternates: { canonical: `/wire/products/${box.id}` },
+    };
+  }
+  if (spool) {
+    return {
+      title: `${spool.name} (${spool.id})`,
+      description: `${spool.gauge} ga ${spool.finish} stand / stump / stem spool, about ${spool.weightLb.toLocaleString()} lb.`,
+      alternates: { canonical: `/wire/products/${spool.id}` },
+    };
+  }
   if (!product) return { title: "Wire SKU not found" };
   return {
     title: `${product.lengthLabel} × ${product.gaugeLabel} ga Galvanized Single-Loop Bale Ties (${product.tiesPerBundle}/bundle)`,
@@ -30,7 +51,88 @@ export async function generateMetadata({ params }: { params: Promise<{ sku: stri
 
 export default async function WireProductPage({ params }: { params: Promise<{ sku: string }> }) {
   const { sku } = await params;
+  const canonical = resolveBanditSku(sku);
+  if (canonical && canonical !== sku) redirect(`/wire/products/${canonical}`);
   const product = getWireSku(sku);
+  const box = getBoxWire(sku);
+  const spool = getStumpSpool(sku);
+  if (box || spool) {
+    await ensurePublishedRetailRates();
+    const horizontal = horizontalRetailQuote((box ?? spool)!.id, 1);
+    const name = box?.name ?? spool!.name;
+    const id = box?.id ?? spool!.id;
+    const quoteHref = box
+      ? `/quote?service=box&sku=${id}&qty=1`
+      : `/quote?service=stump&sku=${id}&qty=1`;
+    const photo = spool ? BANDIT_PHOTOS.standStumpSpool : BANDIT_PHOTOS.horizontalAutotie;
+    return (
+      <div className="bg-[var(--bg-primary)] py-16">
+        <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Catalog", path: "/wire/order" }, { name: id, path: `/wire/products/${id}` }])} />
+        <div className="container-site grid lg:grid-cols-2 gap-10 items-start min-w-0">
+          <CoverImage
+            src={photo.src}
+            alt={photo.alt}
+            aspect={photo.aspect}
+            sizes="(min-width: 1024px) 46vw, 90vw"
+            className="rounded-xl"
+            priority
+          />
+          <div>
+            <div className="badge-green mb-4">{box ? "Auto-tie box wire" : "Stand / stump / stem spool"}</div>
+            <h1 className="font-display text-4xl text-[var(--text-primary)] mb-2">{name}</h1>
+            <p className="text-gray-400 mb-6">SKU {id}</p>
+            <dl className="grid grid-cols-2 gap-4 mb-8">
+              {(box
+                ? [
+                    ["Gauge", `${box.gauge} ga`],
+                    ["Finish", box.finish],
+                    ["Carton weight", `${box.weightLb} lb`],
+                    ["Cartons / skid", String(box.cartonsPerSkid)],
+                    ["Order unit", "Carton or full skid"],
+                  ]
+                : [
+                    ["Gauge", `${spool!.gauge} ga`],
+                    ["Finish", spool!.finish],
+                    ["Spool weight", `about ${spool!.weightLb.toLocaleString()} lb`],
+                    ["Order unit", "Spool count"],
+                    ["Tiers", spool!.finish === "Black Annealed" ? "1–11, 12, or 24 spools" : "Quote on request"],
+                  ]
+              ).map(([k, v]) => (
+                <div key={k} className="card-dark py-4">
+                  <dt className="text-xs text-gray-500 uppercase tracking-wider">{k}</dt>
+                  <dd className="text-white font-semibold mt-1">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <HorizontalRetailPrice sku={id} />
+            {horizontal?.quoteOnRequest ? (
+              <p className="text-sm text-[var(--text-secondary)] mt-4">{horizontal.freightNote}</p>
+            ) : null}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={quoteHref} className="btn-primary">
+                Request a delivered quote
+              </Link>
+              {box && (
+                <Link href={`/quote?service=box&sku=${id}&qty=${box.cartonsPerSkid}`} className="btn-ghost-green">
+                  Quote a full skid
+                </Link>
+              )}
+              {spool?.finish === "Black Annealed" && (
+                <>
+                  <Link href={`/quote?service=stump&sku=${id}&qty=12`} className="btn-ghost-green">
+                    Quote 12 spools
+                  </Link>
+                  <Link href={`/quote?service=stump&sku=${id}&qty=24`} className="btn-ghost-green">
+                    Quote 24-spool truckload
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!product) notFound();
 
   await ensurePublishedRetailRates();

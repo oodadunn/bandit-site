@@ -62,6 +62,13 @@ export const BANDIT_PHOTOS = {
     height: 864,
     aspect: "4/3" as const,
   },
+  standStumpSpool: {
+    src: "/images/bandit/stand-stump-wire-studio.png",
+    alt: "Black annealed stand, stump, and stem wire spool on a steel carrier against a studio gray backdrop",
+    width: 1152,
+    height: 864,
+    aspect: "4/3" as const,
+  },
   boxWirePallet: {
     src: "/images/bandit/box-wire-black-annealed-pallet.jpg",
     alt: "Pallet of black annealed box wire cartons with a wire strand feeding from one carton",

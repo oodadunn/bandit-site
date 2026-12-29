@@ -26,6 +26,7 @@ const HOME = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const FINDER = readFileSync(new URL("../components/FindMyWireSelector.tsx", import.meta.url), "utf8");
 const CATALOG = readFileSync(new URL("../components/WireCatalog.tsx", import.meta.url), "utf8");
 const STUMP = readFileSync(new URL("../app/wire/stump/page.tsx", import.meta.url), "utf8");
+const HORIZONTAL_CARDS = readFileSync(new URL("../components/HorizontalCatalogCards.tsx", import.meta.url), "utf8");
 
 const ICON_CASES = [
   ["VerticalBalerIcon", VerticalBalerIcon],
@@ -143,9 +144,10 @@ describe("storefront icon placement", () => {
     assert.match(FINDER, /HorizontalManualBalerIcon/);
     assert.match(FINDER, /WireGaugeIndicator/);
     assert.match(CATALOG, /WireGaugeIndicator/);
-    assert.match(STUMP, /StumpWireIcon/);
-    assert.match(STUMP, /BoxWireIcon/);
-    assert.match(STUMP, /WireGaugeIndicator/);
+    assert.match(STUMP, /HorizontalAutoTieBalerIcon/);
+    assert.match(HORIZONTAL_CARDS, /StumpWireIcon/);
+    assert.match(HORIZONTAL_CARDS, /BoxWireIcon/);
+    assert.match(HORIZONTAL_CARDS, /WireGaugeIndicator/);
     assert.doesNotMatch(CALCULATOR, /rounded-full/);
     assert.doesNotMatch(FINDER, /rounded-full/);
   });

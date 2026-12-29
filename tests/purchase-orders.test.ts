@@ -21,7 +21,7 @@ const COSTS: VendorCostSnapshot = {
   underPalletPerLb: 1.42,
   stumpPerSpool: 210,
   skuOverrides: {
-    "1414GV250": { fullPalletPriceUsd: 81.84, underPalletPriceUsd: 88.04, weightLb: 62 },
+    "BW-SL-14GV-14F-250": { fullPalletPriceUsd: 81.84, underPalletPriceUsd: 88.04, weightLb: 62 },
   },
 };
 
@@ -47,20 +47,20 @@ describe("purchase order numbering", () => {
 
 describe("vendor cost calculation", () => {
   it("uses private SKU override bundle costs when present", () => {
-    const cost = computeVendorUnitCostCents("1414GV250", 5, COSTS);
+    const cost = computeVendorUnitCostCents("BW-SL-14GV-14F-250", 5, COSTS);
     assert.equal(cost.costTbd, false);
     assert.equal(cost.unitCostCents, 8804);
   });
 
   it("falls back to per-pound vendor cost times catalog weight", () => {
-    const product = getWireSku("1211GV62");
+    const product = getWireSku("BW-SL-11GV-12F-62");
     assert.ok(product);
-    const cost = computeVendorUnitCostCents("1211GV62", 5, COSTS);
+    const cost = computeVendorUnitCostCents("BW-SL-11GV-12F-62", 5, COSTS);
     assert.equal(cost.unitCostCents, Math.round(product!.weightLb * 1.42 * 100));
   });
 
   it("returns $0.00 / TBD instead of throwing when cost fields are missing", () => {
-    const cost = computeVendorUnitCostCents("1414GV250", 5, {
+    const cost = computeVendorUnitCostCents("BW-SL-14GV-14F-250", 5, {
       fullPalletPerLb: null,
       underPalletPerLb: null,
       stumpPerSpool: null,
@@ -68,7 +68,7 @@ describe("vendor cost calculation", () => {
     });
     assert.equal(cost.unitCostCents, 0);
     assert.equal(cost.costTbd, true);
-    const lines = buildLineItems([{ sku: "1414GV250", quantity: 5 }], {
+    const lines = buildLineItems([{ sku: "BW-SL-14GV-14F-250", quantity: 5 }], {
       fullPalletPerLb: null,
       underPalletPerLb: null,
       stumpPerSpool: null,
@@ -86,16 +86,16 @@ describe("idempotent purchase order creation", () => {
 
   it("creates sequential draft POs and reuses the same Stripe session", async () => {
     const first = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
       stripe_session_id: "cs_test_123",
       ship_to: { name: "Pat Buyer", city: "Atlanta", state: "GA" },
     });
     const retry = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
       stripe_session_id: "cs_test_123",
     });
     const second = await createPurchaseOrder({
-      items: [{ sku: "1211GV62", quantity: 5 }],
+      items: [{ sku: "BW-SL-11GV-12F-62", quantity: 5 }],
       stripe_session_id: "cs_test_456",
     });
 
@@ -110,7 +110,7 @@ describe("idempotent purchase order creation", () => {
 
   it("does not wipe vendor email or notes when patching AP status", async () => {
     const created = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
       vendor_email: "vendor@example.com",
       notes: "Keep this note",
       stripe_session_id: "cs_patch_keep",
@@ -133,7 +133,7 @@ describe("purchase order PDF", () => {
 
   it("renders a PDF with a %PDF- header", async () => {
     const created = await createPurchaseOrder({
-      items: [{ sku: "1414GV250", quantity: 5 }],
+      items: [{ sku: "BW-SL-14GV-14F-250", quantity: 5 }],
       ship_to: {
         name: "Pat Buyer",
         company: "Pine Belt Recycling",

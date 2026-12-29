@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it, beforeEach } from "node:test";
 import { WIRE_CATALOG } from "../lib/wire-catalog";
+import { getVendorSku } from "../lib/bandit-sku";
 import { writeSimpleXlsx } from "../lib/xlsx-lite";
 import { parseVendorSubmission } from "../lib/vendor-pricing-parser";
 import { retailFromCost } from "../lib/vendor-pricing-math";
@@ -28,7 +29,7 @@ function americanBalingSheet(): Buffer {
   ];
   WIRE_CATALOG.forEach((product) => {
     rows.push([
-      product.sku,
+      getVendorSku(product.sku, "american-baling") ?? product.sku,
       `${product.gaugeLabel}ga`,
       "GV",
       product.lengthLabel,
@@ -74,7 +75,7 @@ describe("generic vendor price sheet parser", () => {
     assert.equal(first?.lengthFt, 14);
     assert.equal(first?.piecesPerBundle, 62);
     assert.equal(first?.catalogSku, null);
-    assert.equal(first?.catalogSkuSuggested, "1411GV62");
+    assert.equal(first?.catalogSkuSuggested, "BW-SL-11GV-14F-62");
     assert.equal(first?.weightLb, null);
     assert.equal(first?.normalizedPricePerLb, null);
     assert.ok(first?.warnings.some((warning) => warning.code === "missing_weight"));
