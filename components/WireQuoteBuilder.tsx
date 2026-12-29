@@ -49,6 +49,7 @@ import {
   parseDestinationAccessorials,
   type DestinationAccessorials,
 } from "@/lib/freight/accessorials";
+import { parseQuotePrefillParams } from "@/lib/us-coverage";
 
 type Line = { sku: string; quantity: number };
 type ReceivingAccess = "commercial_dock" | "liftgate";
@@ -80,6 +81,8 @@ export default function WireQuoteBuilder({
   initialLength,
   initialCount,
   initialService,
+  initialState,
+  initialZip,
   includeHorizontalWire = false,
   restoreLastOrder = false,
 }: {
@@ -89,6 +92,8 @@ export default function WireQuoteBuilder({
   initialLength?: number | null;
   initialCount?: number | null;
   initialService?: string;
+  initialState?: string;
+  initialZip?: string;
   includeHorizontalWire?: boolean;
   restoreLastOrder?: boolean;
 }) {
@@ -124,7 +129,12 @@ export default function WireQuoteBuilder({
   const [message, setMessage] = useState("");
   const [receiving, setReceiving] = useState<ReceivingAccess>("commercial_dock");
   const [accessorials, setAccessorials] = useState<DestinationAccessorials>(EMPTY_DESTINATION_ACCESSORIALS);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const prefill = parseQuotePrefillParams({ state: initialState, zip: initialZip });
+  const [form, setForm] = useState({
+    ...EMPTY_FORM,
+    delivery_state: prefill.state,
+    delivery_zip: prefill.zip,
+  });
   const [checkoutTaxExemption, setCheckoutTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [quoteTaxExemption, setQuoteTaxExemption] = useState<TaxExemptionFormValue>(EMPTY_TAX_EXEMPTION);
   const [smsOptIn, setSmsOptIn] = useState(false);

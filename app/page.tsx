@@ -5,6 +5,7 @@ import CoverImage from "@/components/CoverImage";
 import JsonLd from "@/components/JsonLd";
 import Reveal from "@/components/Reveal";
 import HomeWireCalculator from "@/components/HomeWireCalculator";
+import NationwideCoverageMap from "@/components/NationwideCoverageMap";
 import {
   HorizontalAutoTieBalerIcon,
   SingleLoopTieIcon,
@@ -184,6 +185,8 @@ export default function HomePage() {
       <section className="border-y border-[var(--border-default)] bg-[var(--bg-secondary)]">
         <TrustMarquee items={trust} />
       </section>
+
+      <NationwideCoverageMap />
 
       <section className="py-16 lg:py-20 bg-[var(--bg-primary)]">
         <div className="container-site grid lg:grid-cols-2 gap-10 items-center min-w-0">
