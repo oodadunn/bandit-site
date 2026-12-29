@@ -44,6 +44,8 @@ export default async function QuotePage({
     length?: string;
     count?: string;
     service?: string;
+    state?: string;
+    zip?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -137,6 +139,8 @@ export default async function QuotePage({
             initialLength={Number.isFinite(length) ? length : null}
             initialCount={Number.isFinite(count) ? count : null}
             initialService={params.service}
+            initialState={params.state}
+            initialZip={params.zip}
             includeHorizontalWire
           />
         </div>
