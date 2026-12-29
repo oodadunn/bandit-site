@@ -8,6 +8,7 @@ import { BALER_SIZES } from "@/lib/baler-match";
 import { BANDIT_PHOTOS } from "@/lib/images";
 import { ALL_OEM_VERTICALS } from "@/lib/oem-compatibility";
 import { breadcrumbJsonLd, oemCompatibilityJsonLd } from "@/lib/jsonld";
+import { VerticalBalerIcon } from "@/components/bandit-icons";
 
 export const metadata: Metadata = {
   title: "Wire by Baler Size — 48×30, 60×30, 72×30, and OEM Compatibility",
@@ -36,7 +37,10 @@ export default function WireByBalerPage() {
       <div className="container-site space-y-12">
         <div>
           <p className="badge-green mb-4">Wire by Baler Size</p>
-          <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4">Know the baler size? Start here.</h1>
+          <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] mb-4 flex items-center gap-3">
+            <VerticalBalerIcon size={32} className="text-[var(--text-secondary)]" />
+            Know the baler size? Start here.
+          </h1>
           <p className="text-[var(--text-secondary)] max-w-2xl">
             Max-Pak 48 in verticals typically use 13–14 ft single-loop ties. 60×30 and 72×30 vertical balers typically use 14 ft ties because length follows bale height and depth. Use every tie slot; typical 60 in OCC verticals run 4–6 ties and typical 72 in verticals run 5–6, wrapped in one direction only. Extra-deep 72×42 chambers typically use 15–16 ft ties. Confirm gauge against the OEM table and your current bundle label.
           </p>

@@ -9,6 +9,8 @@ import { BANDIT_PHOTOS } from "@/lib/images";
 import { collectionPageJsonLd } from "@/lib/jsonld";
 import { getSeoPage } from "@/lib/seo-pages";
 import { filterWireCatalog } from "@/lib/wire-catalog";
+import { SingleLoopTieIcon } from "@/components/bandit-icons";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 
 export function generateStaticParams() {
   return PRIMARY_GAUGE_SPECS.map((spec) => ({ gauge: spec.slug }));
@@ -59,6 +61,10 @@ export default async function GaugeHubPage({ params }: { params: Promise<{ gauge
         sizes="(min-width: 1024px) 60vw, 90vw"
         className="rounded-xl"
       />
+      <p className="flex flex-wrap items-center gap-3 text-[var(--text-primary)]">
+        <SingleLoopTieIcon size={24} className="text-[var(--text-secondary)]" />
+        <WireGaugeIndicator gauge={spec.gauge} showDiameter />
+      </p>
       <div className="overflow-x-auto rounded-xl border border-[#1F2937]">
         <table className="w-full text-sm">
           <caption className="sr-only">{spec.gauge} gauge reference specifications</caption>

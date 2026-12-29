@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RetailPriceStack } from "@/components/RetailPrice";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 import { MIN_BUNDLES_PER_SKU } from "@/lib/pricing";
 import type { WireSku } from "@/lib/wire-catalog";
 import {
@@ -90,7 +91,7 @@ export default function WireSkuSelector({ selection, onSelectionChange, onAddBun
                 onClick={() => onSelectionChange(applyGaugeChange(selection, gauge))}
                 className={`${TILE} ${tileClass(active)}`}
               >
-                {formatGaugeLabel(gauge)}
+                <WireGaugeIndicator gauge={gauge} />
               </button>
             );
           })}

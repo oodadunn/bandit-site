@@ -5,6 +5,7 @@ import { PRIMARY_GAUGE_SPECS } from "@/lib/gauge-specs";
 import { techArticleJsonLd } from "@/lib/jsonld";
 import { getSeoPage } from "@/lib/seo-pages";
 import { filterWireCatalog } from "@/lib/wire-catalog";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
 
 const page = getSeoPage("/resources/11-vs-12-vs-13-vs-14-gauge-baling-wire")!;
 
@@ -52,8 +53,8 @@ export default function GaugeComparisonPage() {
             {PRIMARY_GAUGE_SPECS.map((spec) => (
               <tr key={spec.gauge} className="border-t border-white/5">
                 <th scope="row" className="px-4 py-3 text-white">
-                  <Link href={`/wire/gauge/${spec.slug}`} className="text-[var(--green-accent)] underline">
-                    {spec.gauge} ga
+                  <Link href={`/wire/gauge/${spec.slug}`} className="text-[var(--green-accent)] underline inline-flex items-center gap-2">
+                    <WireGaugeIndicator gauge={spec.gauge} />
                   </Link>
                 </th>
                 <td className="px-4 py-3">{spec.diameterIn}</td>

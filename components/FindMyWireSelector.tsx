@@ -15,6 +15,14 @@ import {
 } from "@/lib/oem-compatibility";
 import { getWireSku } from "@/lib/wire-catalog";
 import { RetailPriceStack } from "@/components/RetailPrice";
+import {
+  HorizontalAutoTieBalerIcon,
+  HorizontalManualBalerIcon,
+  VerticalBalerIcon,
+  WireFormatIcon,
+} from "@/components/bandit-icons";
+import WireGaugeIndicator from "@/components/WireGaugeIndicator";
+import { parsePrimaryGauge } from "@/lib/wire-gauge";
 
 type BalerKind = "48x30" | "60x30" | "72x30" | "horizontal";
 type HorizontalKind = "closed-end" | "auto-tie";
@@ -45,6 +53,13 @@ const STEP1 = [
     photo: BANDIT_PHOTOS.horizontalAutotie,
   },
 ];
+
+function FinderKindIcon({ kind }: { kind: BalerKind }) {
+  if (kind === "horizontal") {
+    return <HorizontalAutoTieBalerIcon size={22} className="shrink-0 text-[var(--text-secondary)]" />;
+  }
+  return <VerticalBalerIcon size={22} className="shrink-0 text-[var(--text-secondary)]" />;
+}
 
 function modelsFor(kind: BalerKind, brand: string) {
   if (kind === "48x30") return OEM_48X30.filter((row) => row.manufacturer === brand);
@@ -184,10 +199,13 @@ export default function FindMyWireSelector() {
                 zoom
               />
               <div className="pt-3">
-                <div className="font-display text-xl text-[var(--text-primary)]">
-                  {card.title}
-                  <span className="card-arrow" aria-hidden>
-                    →
+                <div className="font-display text-xl text-[var(--text-primary)] flex items-start gap-2">
+                  <FinderKindIcon kind={card.id} />
+                  <span className="min-w-0">
+                    {card.title}
+                    <span className="card-arrow" aria-hidden>
+                      →
+                    </span>
                   </span>
                 </div>
                 <p className="text-sm text-[var(--text-secondary)] mt-1">{card.line}</p>
@@ -267,14 +285,20 @@ export default function FindMyWireSelector() {
                 onClick={() => setHorizontalKind("auto-tie")}
                 className={`selector-chip ${horizontalKind === "auto-tie" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
-                Auto-tie / two-ram
+                <span className="inline-flex items-center gap-2">
+                  <HorizontalAutoTieBalerIcon size={18} />
+                  Auto-tie / two-ram
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setHorizontalKind("closed-end")}
                 className={`selector-chip ${horizontalKind === "closed-end" ? "border-[var(--green-accent)] text-[var(--green-accent)]" : "border-[var(--border-default)]"}`}
               >
-                Closed-end manual tie
+                <span className="inline-flex items-center gap-2">
+                  <HorizontalManualBalerIcon size={18} />
+                  Closed-end manual tie
+                </span>
               </button>
             </div>
           )}
@@ -318,7 +342,12 @@ export default function FindMyWireSelector() {
           />
           <div className="space-y-4 min-w-0">
             <div className="badge-green">Recommended match</div>
-            <h2 className="font-display text-3xl text-[var(--text-primary)]">
+            <h2 className="font-display text-3xl text-[var(--text-primary)] flex items-center gap-2">
+              <WireFormatIcon
+                format={kind === "horizontal" && horizontalKind === "auto-tie" ? "stump" : "single-loop"}
+                size={28}
+                className="text-[var(--green-accent)]"
+              />
               {kind === "horizontal" && horizontalKind === "auto-tie" ? "Stump / auto-tie wire" : "Single-loop bale ties"}
             </h2>
             <dl className="grid sm:grid-cols-2 gap-4">
@@ -330,7 +359,16 @@ export default function FindMyWireSelector() {
               ].map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs uppercase tracking-[0.14em] text-[var(--text-tertiary)]">{label}</dt>
-                  <dd className="text-[var(--text-primary)] mt-1">{value}</dd>
+                  <dd className="text-[var(--text-primary)] mt-1">
+                    {label === "Gauge" && parsePrimaryGauge(value) != null ? (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <WireGaugeIndicator gauge={parsePrimaryGauge(value)!} />
+                        <span>{value}</span>
+                      </span>
+                    ) : (
+                      value
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>
