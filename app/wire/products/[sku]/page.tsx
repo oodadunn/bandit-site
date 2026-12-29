@@ -62,14 +62,15 @@ export default async function WireProductPage({ params }: { params: Promise<{ sk
     const quoteHref = box
       ? `/quote?service=box&sku=${id}&qty=1`
       : `/quote?service=stump&sku=${id}&qty=1`;
+    const photo = spool ? BANDIT_PHOTOS.standStumpSpool : BANDIT_PHOTOS.horizontalAutotie;
     return (
       <div className="bg-[var(--bg-primary)] py-16">
         <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Catalog", path: "/wire/order" }, { name: id, path: `/wire/products/${id}` }])} />
         <div className="container-site grid lg:grid-cols-2 gap-10 items-start min-w-0">
           <CoverImage
-            src={BANDIT_PHOTOS.horizontalAutotie.src}
-            alt={BANDIT_PHOTOS.horizontalAutotie.alt}
-            aspect={BANDIT_PHOTOS.horizontalAutotie.aspect}
+            src={photo.src}
+            alt={photo.alt}
+            aspect={photo.aspect}
             sizes="(min-width: 1024px) 46vw, 90vw"
             className="rounded-xl"
             priority

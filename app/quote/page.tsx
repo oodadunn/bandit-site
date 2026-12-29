@@ -55,7 +55,11 @@ export default async function QuotePage({
   const directCheckout = isDirectCheckoutEnabled();
   const family = quoteFamilyFromParams({ service: params.service, sku: params.sku });
   const photo =
-    family === "single-loop" ? BANDIT_PHOTOS.singleLoopBundle : BANDIT_PHOTOS.horizontalAutotie;
+    family === "single-loop"
+      ? BANDIT_PHOTOS.singleLoopBundle
+      : family === "stump"
+        ? BANDIT_PHOTOS.standStumpSpool
+        : BANDIT_PHOTOS.horizontalAutotie;
 
   return (
     <div className="bg-[var(--bg-primary)] py-16">

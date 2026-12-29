@@ -1,7 +1,9 @@
 import Link from "next/link";
+import CoverImage from "@/components/CoverImage";
 import HorizontalRetailPrice from "@/components/HorizontalRetailPrice";
 import { BOX_WIRE, STUMP_SPOOLS } from "@/lib/wire-catalog";
 import { HORIZONTAL_RETAIL_EFFECTIVE_LABEL } from "@/lib/horizontal-retail";
+import { BANDIT_PHOTOS } from "@/lib/images";
 
 export function BoxWireCatalogCards() {
   return (
@@ -52,6 +54,13 @@ export function StemWireCatalogCards() {
       <div className="grid md:grid-cols-2 gap-4">
         {STUMP_SPOOLS.map((spool) => (
           <div key={spool.id} className="card-dark min-w-0">
+            <CoverImage
+              src={BANDIT_PHOTOS.standStumpSpool.src}
+              alt={BANDIT_PHOTOS.standStumpSpool.alt}
+              aspect={BANDIT_PHOTOS.standStumpSpool.aspect}
+              sizes="(min-width: 768px) 40vw, 90vw"
+              className="rounded-xl mb-4"
+            />
             <div className="text-xs uppercase tracking-[0.14em] text-[var(--green-accent)] mb-2">{spool.id}</div>
             <h3 className="text-lg font-bold text-[var(--text-primary)] mb-2">{spool.name}</h3>
             <p className="text-sm text-[var(--text-secondary)] mb-3">

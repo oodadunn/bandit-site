@@ -82,6 +82,28 @@ describe("approved Bandit Wire photography", () => {
     }
   });
 
+  it("uses the approved studio spool photo on stand / stump / stem pages and cards", () => {
+    assert.equal(BANDIT_PHOTOS.standStumpSpool.src, "/images/bandit/stand-stump-wire-studio.png");
+    assert.equal(BANDIT_PHOTOS.standStumpSpool.width, 1152);
+    assert.equal(BANDIT_PHOTOS.standStumpSpool.height, 864);
+    assert.equal(existsSync(publicFile(BANDIT_PHOTOS.standStumpSpool.src)), true);
+
+    const spoolPages = [
+      "../app/wire/products/[sku]/page.tsx",
+      "../app/wire/stump/page.tsx",
+      "../components/HorizontalCatalogCards.tsx",
+      "../app/quote/page.tsx",
+      "../app/wire/page.tsx",
+    ];
+    for (const page of spoolPages) {
+      const source = readFileSync(new URL(page, import.meta.url), "utf8");
+      assert.match(source, /BANDIT_PHOTOS\.standStumpSpool/);
+    }
+
+    const productPage = readFileSync(new URL("../app/wire/products/[sku]/page.tsx", import.meta.url), "utf8");
+    assert.match(productPage, /spool \? BANDIT_PHOTOS\.standStumpSpool : BANDIT_PHOTOS\.horizontalAutotie/);
+  });
+
   it("does not leave catalog pages pointing at retired baler PNGs", () => {
     const pages = [
       "../app/page.tsx",
